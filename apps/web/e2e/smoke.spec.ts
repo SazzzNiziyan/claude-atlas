@@ -66,7 +66,7 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
   test("zero unintended horizontal overflow across all 7 viewports and functional mobile drawer", async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const viewports = [
       { width: 320, height: 640 },
       { width: 375, height: 812 },

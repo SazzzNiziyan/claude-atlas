@@ -156,6 +156,24 @@ Chronological engineering log of all stages built in **Claude Atlas**.
 
 ---
 
+## Product Experience, Ecosystem Expansion & Discovery Redesign
+**Date**: 2026-12-12
+
+### Files Added / Modified
+- **Expanded Catalog Harvest (`daf84e0`)**:
+  - `services/genai/app/sources/connectors.py` & `services/genai/scripts/harvest_verified_catalog.py` — Added `fetch_anthropic_cookbooks` (`anthropics/claude-cookbooks`), expanded English Claude Code Docs to `227/227` (`complete`), Anthropic Platform docs to `400`, Smithery MCP to `400`, bringing `verified_ecosystem_catalog.json` to **1,764** unique verified resources (**416** duplicates merged, `0` rejected, `165` SPDX-licensed) across **14 sources**.
+- **Universal Video Recommendations & Reusable Learning/Builder Components (`daf84e0`)**:
+  - `apps/web/src/lib/videos.ts` & `apps/web/src/components/videos/RelatedVideosSection.tsx` — Topic/keyword video matching and universal inline/embed + bookmark-capable YouTube card grid.
+  - `apps/web/src/components/interactive/{WorkflowVisualizer,KnowledgeQuiz,BuilderPlayground}.tsx` & `apps/web/src/app/build/page.tsx` — Clickable workflow stage explorer, instant-feedback educational knowledge quizzes, MCP Config Generator (`.mcp.json`), `SKILL.md` Structure Explorer, and Messages API + Token/Cost Estimator utilities.
+- **Claude Product Pages & Official Resource Hub (`daf84e0`)**:
+  - `apps/web/src/lib/products.ts` & `apps/web/src/app/products/{page,[slug]/page}.tsx` — Dedicated pages for 16 Claude products/primitives (`Claude`, `Claude Cowork`, `Claude Code`, `Claude Code Review`, `Claude Platform & API`, `Claude Console`, `Claude Managed Agents`, `Claude Agent SDK`, `Claude Plugins`, `Agent Skills`, `MCP`, `Subagents`, `Hooks`, `Connectors`, `Claude Academy`, `Claude Cookbook & Developer Blog`) plus 8 official external resource destinations.
+- **Interactive Creative Studio (`c04f37f`)**:
+  - `apps/web/src/lib/creative-studio.ts`, `apps/web/src/components/creative/CreativeDiagram.tsx`, `apps/web/src/app/creative-studio/{page,[slug]/page}.tsx`, & `apps/web/public/images/creative/*.jpg` — All **13 clickable creative categories** with interactive stage explorers, vector flow diagrams, explicitly labeled generated visual demonstrations, skills/tools/docs queries, copy-ready prompts, exercises, capstone projects, troubleshooting, and `<RelatedVideosSection>`.
+- **Homepage Hero & Module Redesign (`0d36d9c`)**:
+  - `apps/web/src/app/page.tsx`, `SiteHeaderClient.tsx`, `development/page.tsx`, `automation/page.tsx`, `mastery/page.tsx`, `learn/{page,[slug]/page}.tsx`, & `e2e/smoke.spec.ts` — Clean search-first editorial hero with topic suggestions & 12 data-backed sections, clickable cards across `/development`, `/automation`, and `/mastery`, fixed `/automation` real connector/n8n/agent listings, added quizzes + videos to `/learn/[slug]`, and updated Playwright E2E coverage.
+
+---
+
 ## CI `db-integration` Fix — `SEED_DEV_FIXTURES` & Hardening Test Diagnostic
 **Date**: 2026-12-12
 
@@ -190,3 +208,21 @@ Chronological engineering log of all stages built in **Claude Atlas**.
   - `services/genai/app/rag/ingestion.py` — Added `format_resource_rag_document` & `ingest_verified_catalog_to_rag`.
   - `apps/web/src/app/api/admin/sources/route.ts`, `apps/web/src/app/admin/page.tsx`, `apps/web/src/components/admin/AdminConsoleClient.tsx` — Added Data-Quality & Source Monitoring snapshot cards, full pipeline health columns, and `Run Scheduled Refresh` control.
   - `services/genai/tests/test_scheduler_and_rag_catalog.py` & `apps/web/e2e/smoke.spec.ts` — Unit & E2E verification updated for real harvested slugs and 1,249 catalog size.
+
+---
+
+## Product Experience, Ecosystem Expansion & Discovery Redesign
+**Date**: 2026-12-12
+
+### Files Added / Modified
+- **Expanded Catalog Harvest (`daf84e0`)**:
+  - `services/genai/app/sources/connectors.py` & `services/genai/scripts/harvest_verified_catalog.py` — Added `fetch_anthropic_cookbooks` (`anthropics/claude-cookbooks`), expanded English Claude Code Docs to `227/227` (`complete`), Anthropic Platform docs to `400`, Smithery MCP to `400`, bringing `verified_ecosystem_catalog.json` to **1,764** unique verified resources (**416** duplicates merged, `0` rejected, `165` SPDX-licensed) across **14 sources**.
+- **Universal Video Recommendations & Reusable Learning/Builder Components (`daf84e0`)**:
+  - `apps/web/src/lib/videos.ts` & `apps/web/src/components/videos/RelatedVideosSection.tsx` — Topic/keyword video matching and universal inline/embed + bookmark-capable YouTube card grid.
+  - `apps/web/src/components/interactive/{WorkflowVisualizer,KnowledgeQuiz,BuilderPlayground}.tsx` & `apps/web/src/app/build/page.tsx` — Clickable workflow stage explorer, instant-feedback educational knowledge quizzes, MCP Config Generator (`.mcp.json`), `SKILL.md` Structure Explorer, and Messages API + Token/Cost Estimator utilities.
+- **Claude Product Pages & Official Resource Hub (`daf84e0`)**:
+  - `apps/web/src/lib/products.ts` & `apps/web/src/app/products/{page,[slug]/page}.tsx` — Dedicated pages for 16 Claude products/primitives (`Claude`, `Claude Cowork`, `Claude Code`, `Claude Code Review`, `Claude Platform & API`, `Claude Console`, `Claude Managed Agents`, `Claude Agent SDK`, `Claude Plugins`, `Agent Skills`, `MCP`, `Subagents`, `Hooks`, `Connectors`, `Claude Academy`, `Claude Cookbook & Developer Blog`) plus 8 official external resource destinations.
+- **Interactive Creative Studio (`c04f37f`)**:
+  - `apps/web/src/lib/creative-studio.ts`, `apps/web/src/components/creative/CreativeDiagram.tsx`, `apps/web/src/app/creative-studio/{page,[slug]/page}.tsx`, & `apps/web/public/images/creative/*.jpg` — All **13 clickable creative categories** with interactive stage explorers, vector flow diagrams, explicitly labeled generated visual demonstrations, skills/tools/docs queries, copy-ready prompts, exercises, capstone projects, troubleshooting, and `<RelatedVideosSection>`.
+- **Homepage Hero & Module Redesign (`0d36d9c`)**:
+  - `apps/web/src/app/page.tsx`, `SiteHeaderClient.tsx`, `development/page.tsx`, `automation/page.tsx`, `mastery/page.tsx`, `learn/{page,[slug]/page}.tsx`, & `e2e/smoke.spec.ts` — Clean search-first editorial hero with topic suggestions & 12 data-backed sections, clickable cards across `/development`, `/automation`, and `/mastery`, fixed `/automation` real connector/n8n/agent listings, added quizzes + videos to `/learn/[slug]`, and updated Playwright E2E coverage.

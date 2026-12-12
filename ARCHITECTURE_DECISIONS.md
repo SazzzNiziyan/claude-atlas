@@ -69,3 +69,10 @@ Architectural Decision Records (ADRs) for **Claude Atlas**.
   3. Display `"No reviews yet"` whenever `ratingCount === 0` and omit popularity numbers when upstream sources do not publish verifiable star/usage metrics.
   4. Persist `origin_kind`, `license_spdx`, `validated_count`, `rejected_count`, `broken_links_count`, `outdated_count`, `failed_count`, and `api_quota_note` (`0004`), refreshed idempotently by `app/sources/scheduler.py` without ever auto-publishing unapproved AI/external discoveries.
 - **Trade-offs**: Newly seeded or empty modules display honest zero/empty states until genuine community activity or database ingestion runs, prioritizing truthfulness over cosmetic density.
+
+## ADR-015: Reusable Product, Creative Studio & Client-Side Builder Architecture Without Bloat
+- **Context**: Turning `/creative-studio`, `/development`, `/automation`, `/mastery`, `/products`, and `/build` into rich, interactive educational destinations needed clear architectural separation without adding heavy third-party diagramming bundles or misleading fake "run AI" mocks.
+- **Decision**:
+  1. Reuse native React/Tailwind + Lucide + `CodeBlock` to deliver interactive `WorkflowVisualizer`, `KnowledgeQuiz`, `BuilderPlayground`, and inline SVG architecture topologies with zero additional runtime dependencies.
+  2. Explicitly label offline config/cost utilities (`Client-Side Utility Only — does not invoke live remote LLMs`) and Creative Studio visuals (`Generated visual demonstration`) so educational tools never masquerade as live execution or unverified external captures.
+  3. Match real ecosystem tools and indexed YouTube videos dynamically per category/product via structured keyword & taxonomy scoring (`getRelatedVideosForTopic`) rather than static unrelated lists.
