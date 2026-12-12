@@ -22,6 +22,7 @@ import { ToolCard } from "@/components/catalog/ToolCard";
 import { MotionReveal } from "@/components/ui/motion-reveal";
 import { AlertBanner, Badge, Card, Input } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
+import { HomeHeroPixelBlast } from "@/components/visuals/HomeHeroPixelBlast";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
 import { CREATIVE_CATEGORIES } from "@/lib/creative-studio";
 import { CLAUDE_PRODUCTS, OFFICIAL_EXTERNAL_RESOURCES } from "@/lib/products";
@@ -112,10 +113,11 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* 1. Editorial Search-First Hero */}
+      {/* 1. Editorial Search-First Hero (with exclusive PixelBlast WebGL2 background) */}
       <MotionReveal>
-        <section className="rounded-2xl border border-edge bg-surface p-6 shadow-[var(--shadow-card)] sm:p-10 lg:p-12">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
+        <section className="relative overflow-hidden rounded-2xl border border-edge bg-surface p-6 shadow-[var(--shadow-card)] sm:p-10 lg:p-12">
+          <HomeHeroPixelBlast />
+          <div className="relative z-10 grid items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <p className="text-xs font-semibold uppercase tracking-wider text-accent-text">
                 Independent Educational Ecosystem · Not an Official Anthropic Product

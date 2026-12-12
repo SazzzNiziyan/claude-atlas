@@ -1,30 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useReducedMotion } from "motion/react";
 
-/**
- * WebGPU-guarded Hero Background Wrapper for Marketly.
- *
- * `vgpu` (0.6.0) is installed in `apps/web/package.json`. Because the supplied
- * React Bits `AeroShards` source was not present in the workspace or conversation
- * files, this component renders a WebGPU-capable, reduced-motion-aware,
- * IntersectionObserver-guarded container with a consistent static theme-aware
- * fallback so Marketly renders cleanly with zero hydration or GPU errors.
- */
+const AeroShards = dynamic(
+  () => import("@/components/marketly/AeroShards/AeroShards"),
+  { ssr: false },
+);
+
 export function AeroShardsBackground() {
   const prefersReduced = useReducedMotion();
-  const containerRef = useRef<HTMLDivElement>(null);
   const [webGpuReady, setWebGpuReady] = useState(false);
+  const [gpuFailed, setGpuFailed] = useState(false);
+  const [isDark, setIsDark] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    if (prefersReduced) return;
-    if (typeof navigator === "undefined" || !("gpu" in navigator)) return;
-
     let cancelled = false;
     const checkAdapter = async () => {
+      if (typeof navigator === "undefined" || !("gpu" in navigator)) return;
       try {
-        const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu;
+        const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } })
+          .gpu;
         const adapter = await gpu?.requestAdapter();
         if (!cancelled && adapter) {
           setWebGpuReady(true);
@@ -35,19 +33,38 @@ export function AeroShardsBackground() {
     };
     void checkAdapter();
 
+    const updateTheme = () => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    };
+    const updateViewport = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    updateTheme();
+    updateViewport();
+
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    window.addEventListener("resize", updateViewport, { passive: true });
     return () => {
       cancelled = true;
+      observer.disconnect();
+      window.removeEventListener("resize", updateViewport);
     };
-  }, [prefersReduced]);
+  }, []);
+
+  const showWebGpu = webGpuReady && !gpuFailed;
 
   return (
     <div
-      ref={containerRef}
       aria-hidden="true"
-      data-webgpu-ready={webGpuReady ? "true" : "false"}
+      data-webgpu-ready={showWebGpu ? "true" : "false"}
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      {/* Subtle dotted grid consistent across dark near-black and light themes */}
+      {/* Consistent theme-aware static dotted-grid + radial glow fallback */}
       <div
         className="absolute inset-0 opacity-70 dark:opacity-60"
         style={{
@@ -56,8 +73,32 @@ export function AeroShardsBackground() {
           backgroundSize: "24px 24px",
         }}
       />
-      {/* Restrained vignette & warm terracotta ambient glow */}
-      <div className="absolute inset-x-0 top-1/2 mx-auto h-80 max-w-3xl -translate-y-1/2 rounded-full bg-terracotta/10 blur-3xl dark:bg-terracotta/12" />
+
+      {showWebGpu && (
+        <AeroShards
+          shardColor={isDark ? "#4A3B35" : "#C9B4AA"}
+          accentColor={isDark ? "#D97757" : "#B95032"}
+          backgroundColor="transparent"
+          lightMode={!isDark}
+          placement="full"
+          material="glass"
+          markers="dots"
+          count={isMobile ? 450 : 800}
+          speed={0.5}
+          glow={0.22}
+          depthOfField={0.75}
+          vignette={0.4}
+          mouseInteraction={!prefersReduced}
+          pulseOnClick={false}
+          holdToGather={false}
+          paused={Boolean(prefersReduced)}
+          intro={!prefersReduced}
+          dpr={isMobile ? 1.25 : 1.75}
+          onError={() => setGpuFailed(true)}
+        />
+      )}
+
+      {/* Restrained vignette & readability scrim */}
       <div
         className="absolute inset-0"
         style={{
