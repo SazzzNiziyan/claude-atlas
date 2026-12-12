@@ -3,7 +3,9 @@ import { eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { roles, userRoles, users } from "@/db/schema";
-import { hashPassword } from "@/lib/password";
+import { getClientIp } from "@/lib/client-ip";
+import { hashPasswordAsync } from "@/lib/password";
+import { rateLimit } from "@/lib/rate-limit";
 import { recordAuditLog } from "@/lib/rbac";
 import { errorResponse } from "@/lib/api-errors";
 
@@ -19,6 +21,14 @@ const registerSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = await rateLimit(`register:${getClientIp(request.headers)}`, 5, 60 * 60);
+  if (!limited.allowed) {
+    return NextResponse.json(
+      { error: "Too many registration attempts. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(limited.retryAfterSeconds) } },
+    );
+  }
+
   try {
     const body = await request.json();
     const parsed = registerSchema.safeParse(body);
@@ -51,7 +61,7 @@ export async function POST(request: Request) {
         name: parsed.data.name.trim(),
         username,
         email,
-        passwordHash: hashPassword(parsed.data.password),
+        passwordHash: await hashPasswordAsync(parsed.data.password),
       })
       .returning({ id: users.id, name: users.name, username: users.username, email: users.email });
 

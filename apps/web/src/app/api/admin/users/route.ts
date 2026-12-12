@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { roles, userRoles } from "@/db/schema";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
-import { errorResponse } from "@/lib/api-errors";
+import { ApiError, errorResponse } from "@/lib/api-errors";
 
 const roleUpdateSchema = z.object({
   userId: z.string().uuid(),
@@ -38,6 +38,25 @@ export async function POST(request: Request) {
     }
 
     await db.transaction(async (tx) => {
+      if (parsed.data.roleSlug !== "admin") {
+        // Serialise role changes so two concurrent demotions cannot both pass the check.
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('admin-role-change'))`);
+        const [{ remainingAdmins }] = await tx
+          .select({ remainingAdmins: sql<number>`count(DISTINCT ${userRoles.userId})::int` })
+          .from(userRoles)
+          .innerJoin(roles, eq(userRoles.roleId, roles.id))
+          .where(and(eq(roles.slug, "admin"), ne(userRoles.userId, parsed.data.userId)));
+        const [targetIsAdmin] = await tx
+          .select({ userId: userRoles.userId })
+          .from(userRoles)
+          .innerJoin(roles, eq(userRoles.roleId, roles.id))
+          .where(and(eq(roles.slug, "admin"), eq(userRoles.userId, parsed.data.userId)))
+          .limit(1);
+        if (targetIsAdmin && remainingAdmins === 0) {
+          throw new ApiError(409, "Cannot remove the last remaining admin.");
+        }
+      }
+
       await tx.delete(userRoles).where(eq(userRoles.userId, parsed.data.userId));
       await tx.insert(userRoles).values({
         userId: parsed.data.userId,

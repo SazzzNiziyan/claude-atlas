@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { db } from "@/db";
@@ -30,6 +30,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    let created = true;
     await db.transaction(async (tx) => {
       await tx
         .insert(ratings)
@@ -43,14 +44,35 @@ export async function POST(request: Request) {
           set: { score: parsed.data.score, updatedAt: new Date() },
         });
 
-      await tx.insert(reviews).values({
-        userId: session.user.id,
-        toolId: parsed.data.toolId,
+      // One review per user per tool: resubmitting edits the existing review.
+      // The advisory lock serialises concurrent submissions from the same user.
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${`review:${session.user.id}:${parsed.data.toolId}`}))`,
+      );
+      const content = {
         title: parsed.data.title.trim(),
         body: parsed.data.body.trim(),
         pros: parsed.data.pros?.trim() ?? null,
         cons: parsed.data.cons?.trim() ?? null,
-      });
+      };
+      const [existing] = await tx
+        .select({ id: reviews.id })
+        .from(reviews)
+        .where(and(eq(reviews.userId, session.user.id), eq(reviews.toolId, parsed.data.toolId)))
+        .limit(1);
+      if (existing) {
+        await tx
+          .update(reviews)
+          .set({ ...content, updatedAt: new Date() })
+          .where(eq(reviews.id, existing.id));
+        created = false;
+      } else {
+        await tx.insert(reviews).values({
+          userId: session.user.id,
+          toolId: parsed.data.toolId,
+          ...content,
+        });
+      }
 
       const [agg] = await tx
         .select({
@@ -72,7 +94,7 @@ export async function POST(request: Request) {
       }
     });
 
-    return NextResponse.json({ ok: true }, { status: 201 });
+    return NextResponse.json({ ok: true, updated: !created }, { status: created ? 201 : 200 });
   } catch (err) {
     return errorResponse(err, "reviews");
   }

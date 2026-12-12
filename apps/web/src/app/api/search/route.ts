@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
+import { listPublishedTools, listTutorialsMetadata, MAX_SEARCH_QUERY_LENGTH } from "@/lib/catalog";
 import { listPublishedVideos, listVideoLearningPaths } from "@/lib/videos";
+
+const SEARCH_TOOL_LIMIT = 60;
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const q = searchParams.get("q") ?? "";
+  const q = (searchParams.get("q") ?? "").trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
   const scope = searchParams.get("scope") ?? "all";
   const difficulty = searchParams.get("difficulty") ?? "all";
   const origin = searchParams.get("origin") ?? "all";
@@ -12,10 +14,10 @@ export async function GET(request: Request) {
 
   const [{ videos }, { tools, totalCount: toolsTotal }, { tutorials }, learningPaths] = await Promise.all([
     scope === "all" || scope === "videos"
-      ? listPublishedVideos({ q, difficulty })
+      ? listPublishedVideos({ q, difficulty, limit: SEARCH_TOOL_LIMIT })
       : Promise.resolve({ videos: [] }),
     scope === "all" || scope === "tools"
-      ? listPublishedTools({ q, difficulty, origin, toolType })
+      ? listPublishedTools({ q, difficulty, origin, toolType, limit: SEARCH_TOOL_LIMIT })
       : Promise.resolve({ tools: [], totalCount: 0 }),
     scope === "all" || scope === "tutorials"
       ? listTutorialsMetadata({ difficulty })
@@ -51,7 +53,7 @@ export async function GET(request: Request) {
       learningPaths: matchedPaths.length,
     },
     videos,
-    tools: tools.slice(0, 60),
+    tools,
     tutorials: matchedTutorials,
     learningPaths: matchedPaths,
   });

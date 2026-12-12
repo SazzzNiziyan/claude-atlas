@@ -80,7 +80,11 @@ export function ToolDetailInteractions({
       if (!res.ok) throw new Error(data.error ?? "Review failed");
       setReviewTitle("");
       setReviewBody("");
-      setStatusMsg("Review published. Refresh to see updated aggregate.");
+      setStatusMsg(
+        data.updated
+          ? "Your existing review was updated. Refresh to see updated aggregate."
+          : "Review published. Refresh to see updated aggregate.",
+      );
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : "Failed to submit review.");
     } finally {

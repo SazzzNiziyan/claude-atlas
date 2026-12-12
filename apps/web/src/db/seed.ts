@@ -148,6 +148,11 @@ async function seed() {
   }
 
   // 2. Demo Users (development credentials documented in docs/DEPLOYMENT.md)
+  if (!process.env.SEED_USER_PASSWORD && process.env.NODE_ENV === "production") {
+    throw new Error(
+      "SEED_USER_PASSWORD must be set when seeding with NODE_ENV=production; refusing to create demo accounts with the publicly documented development password.",
+    );
+  }
   const devPassword = process.env.SEED_USER_PASSWORD ?? "AtlasDev!2026";
   const userSeeds = [
     {

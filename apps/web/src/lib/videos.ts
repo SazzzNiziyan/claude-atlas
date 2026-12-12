@@ -1,5 +1,6 @@
 import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
+import { escapeLikePattern, MAX_SEARCH_QUERY_LENGTH } from "@/lib/catalog";
 import {
   tools,
   tutorialsMetadata,
@@ -662,6 +663,8 @@ export async function listPublishedVideos(filters?: {
   channelId?: string;
   officialOnly?: boolean;
   sort?: "recent" | "popular";
+  /** Optional SQL row cap (used by the public search API). */
+  limit?: number;
 }): Promise<{ videos: CatalogVideo[]; dbConnected: boolean }> {
   try {
     const conditions = [
@@ -677,8 +680,9 @@ export async function listPublishedVideos(filters?: {
     if (filters?.channelId && filters.channelId !== "all") {
       conditions.push(eq(videos.channelId, filters.channelId));
     }
-    if (filters?.q && filters.q.trim()) {
-      const pattern = `%${filters.q.trim()}%`;
+    const searchTerm = filters?.q?.trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
+    if (searchTerm) {
+      const pattern = `%${escapeLikePattern(searchTerm)}%`;
       conditions.push(
         or(
           ilike(videos.title, pattern),
@@ -726,7 +730,8 @@ export async function listPublishedVideos(filters?: {
       .where(and(...conditions))
       .orderBy(
         filters?.sort === "recent" ? desc(videos.publishedAt) : desc(videos.popularityScore),
-      );
+      )
+      .limit(filters?.limit && filters.limit > 0 ? filters.limit : Number.MAX_SAFE_INTEGER);
 
     const videoIds = rows.map((r) => r.id);
     const topicRows =

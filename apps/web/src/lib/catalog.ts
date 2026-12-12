@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, exists, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import verifiedCatalogRaw from "@/db/data/verified_ecosystem_catalog.json";
 import {
@@ -521,6 +521,14 @@ const VERIFIED_ECOSYSTEM_TOOLS: CatalogTool[] = (() => {
   return [...REFERENCE_TOOLS, ...harvestedTools];
 })();
 
+/** Maximum accepted search-term length; longer input is truncated. */
+export const MAX_SEARCH_QUERY_LENGTH = 200;
+
+/** Escape LIKE/ILIKE wildcards so user input is matched literally. */
+export function escapeLikePattern(input: string): string {
+  return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 export async function listPublishedTools(filters?: {
   q?: string;
   toolType?: string;
@@ -561,8 +569,28 @@ export async function listPublishedTools(filters?: {
     if (filters?.category && filters.category !== "all") {
       conditions.push(eq(categories.slug, filters.category));
     }
-    if (filters?.q && filters.q.trim()) {
-      const pattern = `%${filters.q.trim()}%`;
+    const searchTerm = filters?.q?.trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
+    if (filters?.surface && filters.surface !== "all") {
+      conditions.push(
+        exists(
+          db
+            .select({ one: sql`1` })
+            .from(toolCompatibility)
+            .where(
+              and(
+                eq(toolCompatibility.toolId, tools.id),
+                eq(
+                  toolCompatibility.surface,
+                  filters.surface as (typeof toolCompatibility.surface.enumValues)[number],
+                ),
+                eq(toolCompatibility.status, "supported"),
+              ),
+            ),
+        ),
+      );
+    }
+    if (searchTerm) {
+      const pattern = `%${escapeLikePattern(searchTerm)}%`;
       conditions.push(
         or(
           ilike(tools.name, pattern),
@@ -579,7 +607,8 @@ export async function listPublishedTools(filters?: {
           ? [desc(tools.averageRating), desc(tools.popularityScore)]
           : [desc(tools.isFeatured), desc(tools.popularityScore), desc(tools.averageRating)];
 
-    const rows = await db
+    const whereClause = and(...conditions);
+    const rowsQuery = db
       .select({
         id: tools.id,
         slug: tools.slug,
@@ -616,8 +645,22 @@ export async function listPublishedTools(filters?: {
       .from(tools)
       .innerJoin(categories, eq(tools.categoryId, categories.id))
       .leftJoin(sources, eq(tools.sourceId, sources.id))
-      .where(and(...conditions))
-      .orderBy(...orderByClauses);
+      .where(whereClause)
+      .orderBy(...orderByClauses, asc(tools.id))
+      .$dynamic();
+
+    // Paginate in SQL rather than loading every published tool and slicing in JS.
+    const rows = limit > 0 ? await rowsQuery.limit(limit).offset((page - 1) * limit) : await rowsQuery;
+    const totalCount =
+      limit > 0
+        ? (
+            await db
+              .select({ n: sql<number>`count(*)::int` })
+              .from(tools)
+              .innerJoin(categories, eq(tools.categoryId, categories.id))
+              .where(whereClause)
+          )[0].n
+        : rows.length;
 
     if (rows.length === 0 && !filters?.q && !filters?.toolType) {
       return { tools: [], totalCount: 0, page: 1, totalPages: 1, dbConnected: true };
@@ -644,27 +687,30 @@ export async function listPublishedTools(filters?: {
             .where(inArray(toolTags.toolId, toolIds))
         : [];
 
-    let hydrated: CatalogTool[] = rows.map((r) => ({
-      ...r,
-      verifiedAt: r.verifiedAt ? r.verifiedAt.toISOString() : null,
-      latestVersion: verRows.find((v) => v.toolId === r.id)?.version ?? null,
-      compatibility: compatRows
-        .filter((c) => c.toolId === r.id)
-        .map((c) => ({ surface: c.surface, status: c.status, notes: c.notes })),
-      tags: tagRows.filter((t) => t.toolId === r.id).map((t) => t.slug),
-    }));
-
-    if (filters?.surface && filters.surface !== "all") {
-      hydrated = hydrated.filter((t) =>
-        t.compatibility.some((c) => c.surface === filters.surface && c.status === "supported"),
-      );
+    const latestVersionByTool = new Map(verRows.map((v) => [v.toolId, v.version]));
+    const compatByTool = new Map<string, CatalogTool["compatibility"]>();
+    for (const c of compatRows) {
+      const list = compatByTool.get(c.toolId) ?? [];
+      list.push({ surface: c.surface, status: c.status, notes: c.notes });
+      compatByTool.set(c.toolId, list);
+    }
+    const tagsByTool = new Map<string, string[]>();
+    for (const t of tagRows) {
+      const list = tagsByTool.get(t.toolId) ?? [];
+      list.push(t.slug);
+      tagsByTool.set(t.toolId, list);
     }
 
-    const totalCount = hydrated.length;
-    const totalPages = limit > 0 ? Math.max(1, Math.ceil(totalCount / limit)) : 1;
-    const sliced = limit > 0 ? hydrated.slice((page - 1) * limit, page * limit) : hydrated;
+    const hydrated: CatalogTool[] = rows.map((r) => ({
+      ...r,
+      verifiedAt: r.verifiedAt ? r.verifiedAt.toISOString() : null,
+      latestVersion: latestVersionByTool.get(r.id) ?? null,
+      compatibility: compatByTool.get(r.id) ?? [],
+      tags: tagsByTool.get(r.id) ?? [],
+    }));
 
-    return { tools: sliced, totalCount, page, totalPages, dbConnected: true };
+    const totalPages = limit > 0 ? Math.max(1, Math.ceil(totalCount / limit)) : 1;
+    return { tools: hydrated, totalCount, page, totalPages, dbConnected: true };
   } catch {
     let items = VERIFIED_ECOSYSTEM_TOOLS;
     if (filters?.toolType && filters.toolType !== "all") {

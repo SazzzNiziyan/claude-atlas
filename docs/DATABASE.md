@@ -58,6 +58,21 @@ PostgreSQL (`pgvector/pgvector:pg17`) is the structured application database and
 - `tool_source_provenance`: Many-to-many attribution joining deduplicated tools with every upstream source (`external_url`, `external_id`, `last_verified_at`).
 - `source_discovery_logs`: Per-sync audit records storing discovered, imported, duplicate, and restricted/inaccessible section telemetry.
 
+### 8. Source Monitoring, Licensing & Origin Classification (`0004_source_monitoring_provenance.sql`)
+- New enum `resource_origin_kind`: `official_anthropic`, `third_party`, `community`, `open_source`, `educational`, `user_submitted`.
+- `tools`: `license_spdx` (nullable SPDX id), `origin_kind` (NOT NULL, default `community`; moderator-approved submissions are stored as `user_submitted`), `discovered_at`; indexes `tools_origin_kind_idx (origin_kind, publication_status)` and `tools_availability_idx (availability_status, publication_status)`.
+- `sources`: data-quality counters `validated_count`, `rejected_count`, `broken_links_count`, `outdated_count`, `failed_count`, plus `api_quota_note`.
+- `source_discovery_logs`: per-run `validated_count`, `rejected_count`, `broken_links_count`, `failed_count`.
+- History: added in `724f280`, accidentally reverted in `99c4cbb`, restored 2026-12-12. Every statement is `IF NOT EXISTS`-guarded, so it is safe on databases that applied it during the 6 minutes it originally existed.
+- Not yet populated by any connector (see `KNOWN_LIMITATIONS.md`).
+
+## Migration Workflow (read before changing the schema)
+1. Add a new numbered file `apps/web/src/db/migrations/000N_<name>.sql`. Make every statement idempotent (`IF NOT EXISTS`, `DO $$ … IF NOT EXISTS (SELECT 1 FROM pg_type …)`, `ALTER TYPE … ADD VALUE IF NOT EXISTS`). Never edit, rename or delete a migration that may have been applied: `migrate.ts` records applied files by **filename** in `_atlas_migrations`.
+2. Mirror the change in `apps/web/src/db/schema.ts` in the same commit.
+3. `drizzle-kit generate` writes to `apps/web/drizzle-generated/` (gitignored) and is only a reference; it is never applied.
+4. Verify with the live drift test (`RUN_DB_INTEGRATION=1 pnpm test` against a throwaway DB, see `docs/DEPLOYMENT.md`). CI's `db-integration` job fails if any Drizzle table, column, NOT NULL or enum value disagrees with the migrated database.
+5. Integrity rules currently enforced in code rather than constraints (one review per user per tool, one report per reporter per comment, review-queue decide-once, last-admin guard) are described in `ARCHITECTURE_DECISIONS.md` ADR-012.
+
 ## Running Migrations & Seeds
 ```bash
 # Start Postgres + pgvector and Redis

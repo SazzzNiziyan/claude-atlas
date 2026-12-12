@@ -4,12 +4,12 @@ Chronological engineering log of all stages built in **Claude Atlas**.
 
 ---
 
-## Core Platform (Commits `18e0ea4` → `7745cc2`)
-- **Stage 1 (`18e0ea4`)**: Monorepo, Docker Compose, `.env.example`, CI pipeline, mentor docs.
-- **Stage 2 (`c0f3740`)**: 32-table PostgreSQL + `pgvector` schema, `0001_initial.sql`, seed script, Sanity Studio schemas, GROQ client.
-- **Stage 3 (`2b52bda`)**: FastAPI GenAI service, hybrid pgvector+FTS RAG, hard/soft guardrails, cost optimization, 7-node LangGraph Discovery w/ HITL `interrupt()`, UserAssistant, evals, Redis worker.
-- **Stage 4 (`e25dd93`)**: Read-only MCP server (`services/mcp`) and standalone A2A agent (`services/a2a`).
-- **Stages 5–7 (`7745cc2`)**: Warm ivory/terracotta/charcoal editorial UI, Auth.js v5 + RBAC, Marketplace, Community, Dashboard, Admin Console, Vitest & Playwright E2E verification.
+## Core Platform (Commits `53abdce` → `37aa17e`)
+- **Stage 1 (`53abdce`)**: Monorepo, Docker Compose, `.env.example`, CI pipeline, mentor docs.
+- **Stage 2 (`3d844c6`)**: 32-table PostgreSQL + `pgvector` schema, `0001_initial.sql`, seed script, Sanity Studio schemas, GROQ client.
+- **Stage 3 (`5e253b8`)**: FastAPI GenAI service, hybrid pgvector+FTS RAG, hard/soft guardrails, cost optimization, 7-node LangGraph Discovery w/ HITL `interrupt()`, UserAssistant, evals, Redis worker.
+- **Stage 4 (`581015f`)**: Read-only MCP server (`services/mcp`) and standalone A2A agent (`services/a2a`).
+- **Stages 5–7 (`37aa17e`)**: Warm ivory/terracotta/charcoal editorial UI, Auth.js v5 + RBAC, Marketplace, Community, Dashboard, Admin Console, Vitest & Playwright E2E verification.
 
 ---
 
@@ -77,3 +77,55 @@ Chronological engineering log of all stages built in **Claude Atlas**.
   - `apps/web/src/components/ui/{button,primitives,code-block,motion-reveal}.tsx` — Standardized `Select`, `Breadcrumbs`, `AlertBanner`, `ProgressBar`, `EmptyState`, `Skeleton`, `CodeBlock`, reduced-motion support.
   - Migrated all pages & interactive components (`/`, `/discover*`, `/learn*` w/ `65ch` reading width + sticky TOC sidebar, `/videos*`, `/creative-studio`, `/development`, `/automation`, `/mastery`, `/marketplace*`, `/community*`, `/assistant`, `/dashboard` w/ theme selector, `/admin` w/ source & queue table filtering).
 - **Verification**: Updated `security-and-api.test.ts` and `apps/web/e2e/smoke.spec.ts` (navbar height check, Light/Dark/System reload FOUC test, 7-viewport overflow check across 320px–1920px).
+
+---
+
+## CI Repair, Migration 0004 Restore & Security Hardening
+**Date**: 2026-12-12
+
+> **Git history note**: On 2026-12-12 every commit was rewritten to author **Sajal Singh <as3199432@gmail.com>** and force-pushed. All hashes in this file use the rewritten IDs. Old → new: `18e0ea4→53abdce`, `c0f3740→3d844c6`, `2b52bda→5e253b8`, `e25dd93→581015f`, `7745cc2→37aa17e`, `9949ca2→191a867`, `3d12450→c202cd1`, `20a853b→7b97667`, `0d8b6b1→06d7896`, `94d5d75→724f280`, `311facc→99c4cbb`, `7f98739→0f1f1e0`, `b31db01→d8d3591`.
+
+### Why GitHub Actions was failing (root causes)
+| # | Failure | Root cause | Fix |
+|---|---|---|---|
+| 1 | Web job never started | `pnpm/action-setup@v4` got `version: 10` **and** root `packageManager: pnpm@10.0.0` → "Multiple versions of pnpm specified" | Removed `with: version`; `packageManager` is the single source of truth |
+| 2 | `ModuleNotFoundError: No module named 'app'` / `'src'` | One `pytest` process from repo root; test dirs have no `__init__.py`, so service roots were never on `sys.path`. `services/mcp/src` and `services/a2a/src` are **both** top-level `src` packages and collide if put on one path | Matrix job per service, `working-directory: services/<svc>`, `python -m pytest`; `pythonpath = ["."]` in each service's `pyproject.toml` |
+| 3 | `eslint .` crashed (hidden until #1 fixed) | pnpm 10 no longer hoists ESLint plugins; `eslint-config-next` (via FlatCompat) cannot resolve `eslint-plugin-react-hooks` from `apps/web` | Root `.npmrc` with `public-hoist-pattern[]=*eslint*` and `@next/eslint-plugin-next` |
+| 4 | a2a import error (hidden while all services shared one venv) | `a2a-sdk` HTTP server needs the `[http-server]` extra (`starlette`, `sse-starlette`); genai deps had masked it. The a2a Docker image would also crash at startup | `a2a-sdk[http-server]>=1.0.0` |
+| 5 | Migration 0004 + schema fields missing | Commit `99c4cbb` (old `311facc`, message "feat: add database schema…") was an exact revert of `724f280` 6 minutes later | Restored via `git revert --no-commit 311facc` (same filename; SQL is fully `IF NOT EXISTS`, safe on fresh and already-migrated DBs) |
+
+### Files added / modified
+- **CI**: `.github/workflows/ci.yml` — jobs `web-ci` (typecheck, lint, vitest, build), **new** `db-integration` (pgvector service → `db:migrate` ×2 for idempotence → `db:seed` → `pnpm test` with `RUN_DB_INTEGRATION=1`), `python-ci` matrix `[genai, mcp, a2a]` (ruff + pytest, per-service venv). Actions bumped to Node-24 releases (`checkout@v5`, `setup-node@v5`, `setup-python@v6`). `.npmrc` added.
+- **Python test config**: `services/{genai,mcp,a2a}/pyproject.toml` (`pythonpath = ["."]`, ruff config), `services/genai/tests/conftest.py` (sets a non-placeholder `INTERNAL_SERVICE_TOKEN` before `app` import), `services/a2a/requirements.txt`.
+- **Database**: `apps/web/src/db/migrations/0004_source_monitoring_provenance.sql`, `schema.ts`, `__tests__/schema.test.ts` restored; `drizzle.config.ts` `out` → `./drizzle-generated` (gitignored scratch); `seed.ts` refuses the documented dev password when `NODE_ENV=production`.
+- **New live-DB tests** (skip unless `RUN_DB_INTEGRATION=1` + `DATABASE_URL`):
+  - `apps/web/src/db/__tests__/live-schema.integration.test.ts` — every Drizzle table/column/nullability and enum matches the migrated DB; `_atlas_migrations` contains 0004 exactly once; seed produced tools, provenance rows, and no NULL `origin_kind`.
+  - `apps/web/src/db/__tests__/hardening.integration.test.ts` — comment-report threshold/dedupe, OAuth linking rules, deactivated user loses session, review-queue decide-once + slug-collision refusal, last-admin guard.
+- **GenAI security**: `app/config.py` (no default internal token), `app/security/guardrails.py` (`is_internal_token_configured`, fail-closed `verify_internal_service_token`, `ssrf_guarded_client`), `app/main.py` (`/v1/assistant/query` now requires internal token + server-computed `rate_limit_key`; cached Redis client wired into rate limiter/semantic cache; no raw DB error text), `app/graphs/assistant_graph.py` (threads `redis_client`), `app/sources/{pipeline,connectors}.py` (SSRF-guarded default clients validate every redirect hop). Tests: `tests/test_guardrails.py`, `test_rag_and_cost.py`, `test_discovery_and_evals.py`, `test_sources.py`.
+- **Web security / integrity** (`apps/web/src`):
+  - `lib/internal-service.ts` (no token fallback; GenAI fetch timeouts), `lib/client-ip.ts` (never trusts left-most `X-Forwarded-For`), `lib/api-errors.ts` (`ApiError`, `errorResponse`: logs server-side, maps PG `23505→409`, `23503/23502/23514/22P02→400`, connection errors→503, else generic 500) — applied to all 16 API routes that previously returned `err.message`.
+  - `auth.ts` + `lib/auth-users.ts` — JWT claims (roles/permissions/username/isActive) re-read from DB every 60 s; deleted/deactivated users get `null` token; `maxAge` 7 days; OAuth sign-ins upsert a `users` row (+ `accounts`, `member` role); unverified provider email never links to an existing account (GitHub is treated as unverified).
+  - `lib/rate-limit.ts` (Redis fixed window, in-memory fallback) used by credentials sign-in (20/15 min per IP, 10/15 min per account) and `/api/auth/register` (5/h per IP). `lib/password.ts` adds non-blocking `hashPasswordAsync`/`verifyPasswordAsync`.
+  - `app/api/admin/review-queue/route.ts` — atomic `UPDATE … WHERE status='pending' RETURNING` claim inside one transaction; 409 when already decided; refuses slug collisions (previously upserted and re-published existing/archived tools); 409 when no categories; GenAI resume only after commit, claim released on failure (502); approved submissions get `origin_kind='user_submitted'`.
+  - `lib/comment-reports.ts` (used by `POST /api/reports` and `PATCH /api/comments`) — advisory-locked, one report per reporter per comment, comment hidden (`flagged`) only after `REPORTS_TO_AUTO_FLAG = 3` distinct reporters.
+  - `app/api/comments/route.ts` — `targetType` must match the supplied id; `parentId` must be on the same target.
+  - `app/api/reviews/route.ts` — one review per user per tool (resubmission edits; 200 `updated: true`); UI message in `components/catalog/ToolDetailInteractions.tsx`.
+  - `app/api/admin/users/route.ts` — cannot demote the last admin (409).
+  - `app/api/webhooks/sanity/route.ts` + `lib/sanity-signature.ts` — real Sanity format `t=<ms>,v1=<base64url HMAC-SHA256("t.body")>` (verified against `@sanity/webhook@4.0.4` source), 5-minute replay window, malformed JSON → 400. The old hex-of-body format (which rejected every genuine delivery) is now explicitly rejected by tests.
+  - `lib/catalog.ts` / `lib/videos.ts` / `app/api/search/route.ts` — SQL `LIMIT/OFFSET` + count query, surface filter as SQL `EXISTS`, `escapeLikePattern`, `MAX_SEARCH_QUERY_LENGTH = 200`, O(1) hydration maps; `/api/search` asks for 60 rows.
+  - Unit tests: `lib/__tests__/hardening.test.ts`; `app/api/__tests__/security-and-api.test.ts` (Sanity tests now sign with the real format).
+- **Infra**: `docker-compose.yml` binds GenAI to `127.0.0.1:8000`.
+
+### Verification (actual results)
+- GitHub Actions run on `d8d3591`: web, db-integration, genai, mcp green; a2a failed (root cause #4, fixed afterwards — re-check the next run).
+- Local: `tsc` ✓, `eslint .` ✓ (0 problems), `next build` ✓, vitest **25 passed / 8 skipped** without DB and **33/33** with `RUN_DB_INTEGRATION=1` against a fresh `pgvector/pgvector:pg17` (run twice — cleanup is idempotent); migrate ×2 + seed ✓ (646 tools); pytest genai **31**, mcp **1**, a2a **1** (a2a/mcp also in clean isolated venvs); `ruff check` ✓ on all three.
+
+### Agent handoff — rules for working in this repo
+1. **Never commit or push unless the user asks.** All commits must show **Sajal Singh <as3199432@gmail.com>** (global git config). Do not set a repo-local `user.name`/`user.email`. The user commits work-in-progress frequently from their IDE, so check `git log` before `git checkout -- <file>` (it restores the *latest commit*, which may already contain your change).
+2. **Python tests**: always run per service from its own directory: `cd services/<svc> && python -m pytest`. Never combine `mcp` and `a2a` in one process (`src` package collision). Each service must declare its own runtime deps (CI uses isolated venvs).
+3. **Migrations** are hand-written, numbered, idempotent SQL in `apps/web/src/db/migrations/` applied by `src/db/migrate.ts` (ledger table `_atlas_migrations`, keyed by filename). Never rename/delete an applied migration; add `000N_*.sql` and update `schema.ts` in the same change. `drizzle-kit generate` output (`apps/web/drizzle-generated/`) is reference only. The live drift test will fail CI if `schema.ts` and SQL disagree.
+4. **Local DB verification** without touching real data: `docker run -d --rm --name atlas-test-pg -e POSTGRES_USER=claude_atlas -e POSTGRES_PASSWORD=testpassword -e POSTGRES_DB=claude_atlas -p 55432:5432 pgvector/pgvector:pg17`, then in `apps/web` with `DATABASE_URL=postgresql://claude_atlas:testpassword@localhost:55432/claude_atlas`: `pnpm db:migrate && pnpm db:migrate && pnpm db:seed && RUN_DB_INTEGRATION=1 pnpm test`. (Port 5432 on the dev machine is an unrelated local Postgres with different credentials.)
+5. **Internal service auth**: `INTERNAL_SERVICE_TOKEN` must be set identically for web and GenAI, ≥16 chars and not a placeholder, or every internal GenAI endpoint (including the assistant) returns 401 by design. Tests set it in `services/genai/tests/conftest.py`.
+6. **API routes**: return errors via `errorResponse(err, "<route>")`; throw `ApiError(status, safeMessage)` for expected failures. Outbound GenAI calls use `internalServiceToken()` and `AbortSignal.timeout(GENAI_TIMEOUT_MS.*)`. Outbound fetches of user-influenced URLs in Python must use `ssrf_guarded_client`.
+7. **Do not "fix" CI by deleting tests or features.** Provenance (`tool_source_provenance`, `origin_kind`, `license_spdx`) and source-monitoring counters are required capabilities.
+8. Open items are tracked in `KNOWN_LIMITATIONS.md` → "Deferred Hardening".

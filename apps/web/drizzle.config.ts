@@ -2,7 +2,11 @@ import { defineConfig } from "drizzle-kit";
 
 export default defineConfig({
   schema: "./src/db/schema.ts",
-  out: "./src/db/migrations",
+  // Migrations in src/db/migrations are hand-written, idempotent SQL applied by
+  // src/db/migrate.ts. drizzle-kit output goes to a scratch folder so `db:generate`
+  // can never drop an un-journaled 0000_*.sql into the applied migration set.
+  // Use generated SQL only as a reference when writing the next numbered migration.
+  out: "./drizzle-generated",
   dialect: "postgresql",
   dbCredentials: {
     url:

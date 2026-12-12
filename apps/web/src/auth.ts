@@ -12,7 +12,9 @@ import {
   OAuthLinkRefusedError,
   resolveOAuthUser,
 } from "@/lib/auth-users";
-import { verifyPassword } from "@/lib/password";
+import { getClientIp } from "@/lib/client-ip";
+import { verifyPasswordAsync } from "@/lib/password";
+import { rateLimit } from "@/lib/rate-limit";
 
 declare module "next-auth" {
   interface Session {
@@ -37,21 +39,30 @@ const providers = [
       email: { label: "Email", type: "email" },
       password: { label: "Password", type: "password" },
     },
-    async authorize(raw) {
+    async authorize(raw, request) {
       const parsed = credentialsSchema.safeParse(raw);
       if (!parsed.success) return null;
+
+      // Throttle brute force per client IP and per targeted account.
+      const email = parsed.data.email.toLowerCase();
+      const ip = request instanceof Request ? getClientIp(request.headers) : "unknown";
+      const [byIp, byAccount] = await Promise.all([
+        rateLimit(`signin:ip:${ip}`, 20, 15 * 60),
+        rateLimit(`signin:account:${email}`, 10, 15 * 60),
+      ]);
+      if (!byIp.allowed || !byAccount.allowed) return null;
 
       const [user] = await db
         .select()
         .from(users)
-        .where(eq(users.email, parsed.data.email.toLowerCase()))
+        .where(eq(users.email, email))
         .limit(1);
 
       if (!user || !user.isActive || !user.passwordHash) {
         return null;
       }
 
-      const valid = verifyPassword(parsed.data.password, user.passwordHash);
+      const valid = await verifyPasswordAsync(parsed.data.password, user.passwordHash);
       if (!valid) return null;
 
       return {
