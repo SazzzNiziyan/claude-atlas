@@ -310,7 +310,17 @@ export function AdminConsoleClient({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => void manageSource({ action: "verify_links", limit: 25 })}
+              onClick={() => void manageSource({ action: "refresh_scheduled", force: false })}
+              disabled={busy}
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Run Scheduled Refresh
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void manageSource({ action: "verify_links", limit: 25, staleDays: 30 })}
               disabled={busy}
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -365,7 +375,8 @@ export function AdminConsoleClient({
             <thead className="border-b border-edge text-ink-subtle">
               <tr>
                 <th className="py-2 pr-3">Source</th>
-                <th className="py-2 pr-3">Coverage</th>
+                <th className="py-2 pr-3">Pipeline Counts</th>
+                <th className="py-2 pr-3">Link Health &amp; Quota</th>
                 <th className="py-2 pr-3">Status &amp; Restrictions</th>
                 <th className="py-2 pr-3">Last Sync</th>
                 <th className="py-2">Controls</th>
@@ -381,8 +392,21 @@ export function AdminConsoleClient({
                       <p className="font-mono-code text-[11px] text-ink-subtle">{src.baseUrl}</p>
                     </td>
                     <td className="py-2.5 pr-3 font-mono-code text-ink">
-                      {src.importedCount} imported
-                      {src.totalAvailableEstimate ? ` / ~${src.totalAvailableEstimate}` : ""}
+                      <div>
+                        disc {src.discoveredCount} · val {src.validatedCount} · imp {src.importedCount}
+                      </div>
+                      <div className="text-[11px] text-ink-subtle">
+                        rej {src.rejectedCount}
+                        {src.totalAvailableEstimate ? ` · est ~${src.totalAvailableEstimate}` : ""}
+                      </div>
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono-code text-ink-muted">
+                      <div>
+                        broken {src.brokenLinksCount} · stale {src.outdatedCount} · fail {src.failedCount}
+                      </div>
+                      {src.apiQuotaNote && (
+                        <div className="text-[11px] text-ink-subtle">{src.apiQuotaNote}</div>
+                      )}
                     </td>
                     <td className="py-2.5 pr-3">
                       <Badge

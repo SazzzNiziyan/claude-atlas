@@ -13,6 +13,11 @@ from app.db import get_db_connection
 from app.graphs.discovery_graph import build_discovery_graph
 from app.rag.embeddings import get_live_embedder
 from app.rag.ingestion import ingest_approved_document
+from app.sources.pipeline import sync_external_source
+from app.sources.scheduler import (
+    detect_broken_and_stale_resources,
+    run_scheduled_source_refresh,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [worker] %(levelname)s %(message)s")
 logger = logging.getLogger("claude_atlas.worker")
@@ -61,6 +66,31 @@ def process_job_payload(payload: dict[str, Any], redis_client: Any | None = None
             is_approved=bool(payload.get("is_approved", True)),
         )
         outcome = {"status": "indexed", "document_id": res.document_id, "chunks": res.chunks_indexed}
+    elif job_type == "source_sync":
+        summary = sync_external_source(
+            payload["base_url"],
+            source_id=payload.get("source_id"),
+            triggered_by_id=payload.get("triggered_by_id"),
+            persist_to_db=bool(payload.get("persist_to_db", True)),
+        )
+        outcome = {
+            "status": summary.access_status,
+            "source_name": summary.source_name,
+            "discovered": summary.discovered_count,
+            "validated": summary.validated_count,
+            "imported": summary.imported_count,
+            "rejected": summary.rejected_count,
+        }
+    elif job_type == "verify_links":
+        outcome = detect_broken_and_stale_resources(
+            stale_days=int(payload.get("stale_days", 30)),
+            limit=int(payload.get("limit", 50)),
+        )
+    elif job_type == "scheduled_refresh":
+        outcome = run_scheduled_source_refresh(
+            force=bool(payload.get("force", False)),
+            triggered_by_id=payload.get("triggered_by_id"),
+        )
     else:
         raise ValueError(f"Unsupported job_type: {job_type}")
 

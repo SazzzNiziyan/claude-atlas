@@ -264,6 +264,22 @@ export default async function AdminPage() {
     sourcesList = fallbackSources.sources;
   }
 
+  const sourceQuality = {
+    registered: sourcesList.length,
+    accessed: sourcesList.filter(
+      (s) => s.lastDiscoveryStatus === "success" || s.accessStatus === "complete" || s.accessStatus === "partial",
+    ).length,
+    failed: sourcesList.filter((s) => s.failedCount > 0 || s.lastDiscoveryStatus === "failed").length,
+    discovered: sourcesList.reduce((acc, s) => acc + s.discoveredCount, 0),
+    validated: sourcesList.reduce((acc, s) => acc + s.validatedCount, 0),
+    imported: sourcesList.reduce((acc, s) => acc + s.importedCount, 0),
+    rejected: sourcesList.reduce((acc, s) => acc + s.rejectedCount, 0),
+    duplicatesLogged: sourceLogs.reduce((acc, l) => acc + l.duplicateCount, 0),
+    pendingApproval: queueItems.filter((q) => q.status === "pending").length,
+    brokenLinks: sourcesList.reduce((acc, s) => acc + s.brokenLinksCount, 0),
+    outdated: sourcesList.reduce((acc, s) => acc + s.outdatedCount, 0),
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Admin Console" }]} />
@@ -332,6 +348,56 @@ export default async function AdminPage() {
           </p>
         </Card>
       </div>
+
+      {/* Data-Quality & Source Import Monitoring */}
+      <Card className="mt-6 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-editorial text-lg font-semibold text-ink">
+            Data-Quality &amp; Source Monitoring Snapshot
+          </h2>
+          <span className="text-xs text-ink-subtle">
+            Live counts across registered external sources &amp; review queue
+          </span>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6 text-xs">
+          <div className="rounded-lg border border-edge bg-elevated p-3">
+            <span className="text-ink-subtle">Sources (OK / Fail)</span>
+            <p className="font-mono-code mt-1 text-lg font-semibold text-ink">
+              {sourceQuality.accessed}/{sourceQuality.registered} · {sourceQuality.failed} fail
+            </p>
+          </div>
+          <div className="rounded-lg border border-edge bg-elevated p-3">
+            <span className="text-ink-subtle">Discovered / Validated</span>
+            <p className="font-mono-code mt-1 text-lg font-semibold text-ink">
+              {sourceQuality.discovered} / {sourceQuality.validated}
+            </p>
+          </div>
+          <div className="rounded-lg border border-edge bg-elevated p-3">
+            <span className="text-ink-subtle">Imported / Dups Logged</span>
+            <p className="font-mono-code mt-1 text-lg font-semibold text-verified">
+              {sourceQuality.imported} / {sourceQuality.duplicatesLogged}
+            </p>
+          </div>
+          <div className="rounded-lg border border-edge bg-elevated p-3">
+            <span className="text-ink-subtle">Rejected / Pending Review</span>
+            <p className="font-mono-code mt-1 text-lg font-semibold text-accent-text">
+              {sourceQuality.rejected} / {sourceQuality.pendingApproval}
+            </p>
+          </div>
+          <div className="rounded-lg border border-edge bg-elevated p-3">
+            <span className="text-ink-subtle">Broken External Links</span>
+            <p className="font-mono-code mt-1 text-lg font-semibold text-ink">
+              {sourceQuality.brokenLinks}
+            </p>
+          </div>
+          <div className="rounded-lg border border-edge bg-elevated p-3">
+            <span className="text-ink-subtle">Outdated (&gt;30d)</span>
+            <p className="font-mono-code mt-1 text-lg font-semibold text-ink">
+              {sourceQuality.outdated}
+            </p>
+          </div>
+        </div>
+      </Card>
 
       <div className="mt-8">
         <AdminConsoleClient

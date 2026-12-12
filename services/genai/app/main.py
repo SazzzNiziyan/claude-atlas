@@ -22,7 +22,11 @@ from app.security.guardrails import (
     is_internal_token_configured,
     verify_internal_service_token,
 )
-from app.sources.pipeline import sync_external_source, verify_published_tool_links
+from app.sources.pipeline import sync_external_source
+from app.sources.scheduler import (
+    detect_broken_and_stale_resources,
+    run_scheduled_source_refresh,
+)
 from app.youtube.discovery import (
     discover_youtube_videos,
     ingest_video_to_rag,
@@ -142,7 +146,13 @@ class SourceSyncRequest(BaseModel):
 
 
 class VerifyLinksRequest(BaseModel):
-    limit: int = Field(default=25, ge=1, le=100)
+    limit: int = Field(default=25, ge=1, le=200)
+    stale_days: int = Field(default=30, ge=1, le=365)
+
+
+class RefreshSourcesRequest(BaseModel):
+    force: bool = False
+    triggered_by_id: str | None = None
 
 
 # Shared in-process discovery graph instance (uses PostgresSaver in production when configured)
@@ -357,4 +367,12 @@ def sync_source_endpoint(req: SourceSyncRequest) -> dict[str, Any]:
 
 @app.post("/v1/sources/verify-links", dependencies=[Depends(require_internal_auth)])
 def verify_links_endpoint(req: VerifyLinksRequest) -> dict[str, Any]:
-    return verify_published_tool_links(limit=req.limit)
+    return detect_broken_and_stale_resources(stale_days=req.stale_days, limit=req.limit)
+
+
+@app.post("/v1/sources/refresh-all", dependencies=[Depends(require_internal_auth)])
+def refresh_all_sources_endpoint(req: RefreshSourcesRequest) -> dict[str, Any]:
+    return run_scheduled_source_refresh(
+        force=req.force,
+        triggered_by_id=req.triggered_by_id,
+    )

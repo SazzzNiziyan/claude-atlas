@@ -71,6 +71,11 @@ const sourceActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("verify_links"),
     limit: z.number().int().min(1).max(200).default(25),
+    staleDays: z.number().int().min(1).max(365).default(30),
+  }),
+  z.object({
+    action: z.literal("refresh_scheduled"),
+    force: z.boolean().default(false),
   }),
   z.object({
     action: z.literal("update_tool_metadata"),
@@ -264,6 +269,30 @@ export async function POST(request: Request) {
       return NextResponse.json(data, { status: upstream.status });
     }
 
+    if (payload.action === "refresh_scheduled") {
+      const upstream = await fetch(`${genaiUrl}/v1/sources/refresh-all`, {
+        signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.admin),
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${internalToken}`,
+        },
+        body: JSON.stringify({
+          force: payload.force,
+          triggered_by_id: session.user.id,
+        }),
+      });
+      const data = await upstream.json();
+      await recordAuditLog({
+        actorId: session.user.id,
+        action: "source.scheduled_refresh_triggered",
+        resourceType: "source",
+        resourceId: "scheduled",
+        metadata: { force: payload.force, upstreamStatus: upstream.status },
+      });
+      return NextResponse.json(data, { status: upstream.status });
+    }
+
     const upstream = await fetch(`${genaiUrl}/v1/sources/verify-links`, {
       signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.admin),
       method: "POST",
@@ -271,7 +300,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${internalToken}`,
       },
-      body: JSON.stringify({ limit: payload.limit }),
+      body: JSON.stringify({ limit: payload.limit, stale_days: payload.staleDays }),
     });
     const data = await upstream.json();
     await recordAuditLog({
