@@ -15,16 +15,16 @@ export function ResourceCard({
   const TypeIcon = meta.Icon;
 
   return (
-    <Card variant="interactive" className="group flex h-full flex-col justify-between p-5">
-      <div>
+    <Card variant="interactive" className="group flex h-full min-w-0 flex-col justify-between p-5">
+      <div className="min-w-0">
         {/* Top Row: Icon + Metadata Badges */}
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-edge bg-surface-secondary text-accent-text transition-colors group-hover:border-edge-strong group-hover:bg-elevated">
               <TypeIcon className="h-4 w-4" aria-hidden="true" />
             </div>
-            <div className="min-w-0">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-ink-subtle">
+            <div className="min-w-0 flex-1">
+              <span className="block truncate text-[11px] font-medium uppercase tracking-wider text-ink-subtle">
                 {meta.label}
               </span>
               {tool.sourceName && (
@@ -51,7 +51,7 @@ export function ResourceCard({
         </div>
 
         {/* Title & Concise Summary */}
-        <Link href={`/discover/${tool.slug}`} className="mt-3.5 block focus-visible:outline-2">
+        <Link href={`/discover/${tool.slug}`} prefetch={false} className="mt-3.5 block focus-visible:outline-2">
           <h3 className="font-editorial line-clamp-1 text-lg font-semibold text-ink transition-colors group-hover:text-accent-text">
             {tool.name}
           </h3>
@@ -106,6 +106,7 @@ export function ResourceCard({
           {compareHref && (
             <Link
               href={compareHref}
+              prefetch={false}
               className="text-xs font-medium text-ink-muted transition-colors hover:text-ink"
             >
               Compare
@@ -113,6 +114,7 @@ export function ResourceCard({
           )}
           <Link
             href={`/discover/${tool.slug}`}
+            prefetch={false}
             className="inline-flex items-center gap-1 text-xs font-medium text-accent-text transition-colors hover:underline"
           >
             Details
@@ -137,7 +139,7 @@ export function ResourceListRow({
   return (
     <Card
       variant="interactive"
-      className="group flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center"
+      className="group flex min-w-0 flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center"
     >
       <div className="flex min-w-0 items-start gap-3.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-edge bg-surface-secondary text-accent-text transition-colors group-hover:border-edge-strong group-hover:bg-elevated">
@@ -145,7 +147,7 @@ export function ResourceListRow({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/discover/${tool.slug}`} className="focus-visible:outline-2">
+            <Link href={`/discover/${tool.slug}`} prefetch={false} className="focus-visible:outline-2">
               <h3 className="font-editorial text-base font-semibold text-ink transition-colors group-hover:text-accent-text">
                 {tool.name}
               </h3>
@@ -182,6 +184,7 @@ export function ResourceListRow({
         {compareHref && (
           <Link
             href={compareHref}
+            prefetch={false}
             className="rounded-lg border border-edge bg-surface-secondary px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-edge-strong hover:text-ink"
           >
             Compare
@@ -189,6 +192,7 @@ export function ResourceListRow({
         )}
         <Link
           href={`/discover/${tool.slug}`}
+          prefetch={false}
           className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover"
         >
           View Details

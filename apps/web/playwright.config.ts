@@ -16,5 +16,12 @@ export default defineConfig({
     url: "http://127.0.0.1:3100/api/health",
     reuseExistingServer: false,
     timeout: 60000,
+    env: {
+      ...process.env,
+      AUTH_SECRET: process.env.AUTH_SECRET ?? "e2e-local-verification-secret-32chars",
+      DATABASE_URL:
+        process.env.DATABASE_URL ??
+        "postgresql://claude_atlas:offline@127.0.0.1:59999/claude_atlas",
+    },
   },
 });

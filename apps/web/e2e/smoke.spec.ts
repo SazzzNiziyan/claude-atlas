@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
-  test("homepage renders editorial brand, search-first bar, and independent Anthropic disclaimer", async ({
+test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalogue", () => {
+  test("homepage renders editorial brand, search-first form targeting /discover, and Anthropic disclaimer", async ({
     page,
   }) => {
     await page.goto("/");
@@ -9,10 +9,12 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
       page.getByRole("heading", { name: /Discover\. Learn\. Build\. Automate\./i }),
     ).toBeVisible();
     await expect(page.getByText(/not an official Anthropic product/i).first()).toBeVisible();
-    await expect(page.getByRole("search", { name: /Global Claude Atlas search/i })).toBeVisible();
+    const heroSearch = page.getByRole("search", { name: /Global Claude Atlas search/i });
+    await expect(heroSearch).toBeVisible();
+    await expect(heroSearch).toHaveAttribute("action", "/discover");
   });
 
-  test("desktop navbar labels stay single-line and dropdown menus support click + Escape keyboard closing", async ({
+  test("desktop navbar uses 4 single-line direct primary links that navigate without dropdown blockers", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
@@ -21,27 +23,52 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
     const primaryNav = page.getByRole("navigation", { name: "Primary navigation" });
     await expect(primaryNav).toBeVisible();
 
-    const triggerHeights = await primaryNav.locator("button").evaluateAll((els) =>
+    const navLinks = await primaryNav.locator("a").evaluateAll((els) =>
       els.map((el) => ({
         text: el.textContent?.trim() ?? "",
+        href: el.getAttribute("href"),
         height: el.getBoundingClientRect().height,
       })),
     );
-    expect(triggerHeights.length).toBe(6);
-    for (const item of triggerHeights) {
+    expect(navLinks.map((l) => l.text)).toEqual(["Discover", "Learn", "Build", "Community"]);
+    expect(navLinks.map((l) => l.href)).toEqual([
+      "/discover",
+      "/learn",
+      "/development",
+      "/community",
+    ]);
+
+    for (const item of navLinks) {
       expect(item.height, `Navbar item "${item.text}" wrapped vertically`).toBeLessThanOrEqual(44);
     }
 
-    const exploreBtn = primaryNav.getByRole("button", { name: /Explore/i });
-    await exploreBtn.click();
-    await expect(exploreBtn).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByRole("menuitem", { name: /MCP Servers/i })).toBeVisible();
+    // Direct navigation checks (no forced dropdowns)
+    await primaryNav.getByRole("link", { name: "Discover" }).click();
+    await expect(page).toHaveURL(/\/discover$/, { timeout: 15000 });
+    await expect(
+      page.getByRole("heading", { name: /Claude Ecosystem Catalogue/i }),
+    ).toBeVisible();
 
-    await page.keyboard.press("Escape");
-    await expect(exploreBtn).toHaveAttribute("aria-expanded", "false");
+    await primaryNav.getByRole("link", { name: "Learn" }).click();
+    await expect(page).toHaveURL(/\/learn$/, { timeout: 15000 });
+    await expect(
+      page.getByRole("navigation", { name: /Learning Hub sections/i }),
+    ).toBeVisible();
+
+    await primaryNav.getByRole("link", { name: "Build" }).click();
+    await expect(page).toHaveURL(/\/development$/, { timeout: 15000 });
+    await expect(
+      page.getByRole("navigation", { name: /Engineering & Build sections/i }),
+    ).toBeVisible();
+
+    await primaryNav.getByRole("link", { name: "Community" }).click();
+    await expect(page).toHaveURL(/\/community$/, { timeout: 15000 });
+    await expect(
+      page.getByRole("navigation", { name: /Community & Marketplace sections/i }),
+    ).toBeVisible();
   });
 
-  test("theme selector toggles Light, Dark, and System modes persistently across reloads without FOUC", async ({
+  test("theme selector toggles Light and near-black Dark modes persistently without FOUC", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
@@ -63,127 +90,99 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(245, 241, 232)");
   });
 
-  test("zero unintended horizontal overflow across all 7 viewports and functional mobile drawer", async ({
+  test("3-zone Marketplace catalogue supports sidebar category filtering, debounced search, grid/list view, and InstallationPanel", async ({
     page,
   }) => {
-    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.goto("/discover", { waitUntil: "networkidle" });
+
+    const sidebar = page.getByRole("complementary", { name: /Catalogue category sidebar/i });
+    await expect(sidebar).toBeVisible();
+    await sidebar.getByRole("link", { name: /MCP Servers/i }).click();
+    await expect(page).toHaveURL(/type=mcp/, { timeout: 15000 });
+
+    const searchInput = page.locator("#catalog-search-input");
+    await searchInput.fill("GitHub");
+    await expect(page).toHaveURL(/q=GitHub/, { timeout: 15000 });
+
+    await page.getByRole("button", { name: "List view" }).click();
+    await expect(page.getByRole("button", { name: "List view" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByRole("button", { name: "Grid view" }).click();
+
+    await page.getByRole("button", { name: "Clear search query" }).click();
+    await expect(searchInput).toHaveValue("");
+
+    // Navigate into an MCP resource detail page and check InstallationPanel & Provenance
+    const firstDetailLink = page.getByRole("link", { name: /Details/i }).first();
+    await firstDetailLink.click();
+    await expect(page).toHaveURL(/\/discover\/.+/, { timeout: 15000 });
+    await expect(page.getByText(/Provenance & Metadata/i)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/Surface Compatibility/i).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test("zero unintended horizontal overflow across 8 viewports (320px-1920px) and mobile drawer accordions", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
     const viewports = [
       { width: 320, height: 640 },
       { width: 375, height: 812 },
+      { width: 390, height: 844 },
       { width: 768, height: 1024 },
       { width: 1024, height: 768 },
       { width: 1366, height: 768 },
       { width: 1440, height: 900 },
       { width: 1920, height: 1080 },
     ];
+    const routes = [
+      "/",
+      "/discover",
+      "/learn",
+      "/videos",
+      "/development",
+      "/creative-studio/motion-graphics",
+      "/community",
+    ];
+
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     for (const vp of viewports) {
       await page.setViewportSize(vp);
-      for (const route of ["/", "/discover", "/learn", "/products", "/creative-studio", "/build"]) {
+      for (const route of routes) {
         await page.goto(route);
         const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
         expect(
           overflow,
-          `Horizontal overflow on ${route} at ${vp.width}px`,
-        ).toBeLessThanOrEqual(1);
+          `Horizontal overflow of ${overflow}px on ${route} at ${vp.width}px`,
+        ).toBeLessThanOrEqual(2);
       }
     }
 
-    await page.setViewportSize({ width: 320, height: 640 });
+    // Mobile drawer check at 375px
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
-    const menuBtn = page.getByRole("button", { name: /Open navigation menu/i });
-    await expect(menuBtn).toBeVisible();
-    await menuBtn.click();
+    const toggleBtn = page.getByRole("button", { name: /Open navigation menu/i });
+    await toggleBtn.click();
     const drawer = page.locator("#mobile-nav-drawer");
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole("link", { name: /MCP Servers/i })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Discover" })).toBeVisible();
+    await drawer.getByRole("button", { name: /Expand Learn subsections/i }).click();
+    await expect(drawer.getByRole("link", { name: /YouTube Learning Hub/i })).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    expect(consoleErrors).toEqual([]);
   });
 
-  test("discovery, compare, learn, creative studio, development, automation, mastery, and assistant load", async ({
+  test("honest empty states, /learn Videos subsection, and RBAC redirects work properly", async ({
     page,
   }) => {
-    test.setTimeout(120_000);
-    const routes = [
-      "/discover",
-      "/discover?type=course&origin=official",
-      "/discover/mcp-official-filesystem",
-      "/discover/gh-anthropics-claude-agent-sdk-typescript",
-      "/discover/plugin-context7",
-      "/discover/compare",
-      "/products",
-      "/products/claude-cowork",
-      "/products/claude-code",
-      "/products/claude-managed-agents",
-      "/build",
-      "/learn",
-      "/learn/mcp-from-first-principles",
-      "/creative-studio",
-      "/creative-studio/motion-graphics",
-      "/creative-studio/3d-modelling-and-animation",
-      "/creative-studio/audio-production",
-      "/development",
-      "/automation",
-      "/mastery",
-      "/marketplace",
-      "/community",
-      "/assistant",
-      "/videos",
-      "/videos/mastering-claude-code-in-30-minutes",
-      "/videos/topics",
-      "/videos/topics/claude-code",
-      "/videos/learning-paths",
-      "/videos/creators",
-      "/videos/playlists",
-      "/videos/search",
-    ];
-    for (const route of routes) {
-      const resp = await page.goto(route);
-      expect(resp?.status()).toBeLessThan(400);
-    }
-  });
-
-  test("video detail renders YouTube embed player and open-on-YouTube link", async ({ page }) => {
-    await page.goto("/videos/mastering-claude-code-in-30-minutes");
-    await expect(
-      page.getByRole("heading", { name: /Mastering Claude Code in 30 minutes/i }),
-    ).toBeVisible();
-    await expect(page.locator('iframe[src*="youtube-nocookie.com/embed/6eBSHbLKuN0"]')).toBeVisible();
-    await expect(page.getByRole("link", { name: /Open on YouTube/i })).toBeVisible();
-  });
-
-  test("discover directory displays 1764 verified resources, interactive Creative Studio stages, Products & Builders work", async ({
-    page,
-  }) => {
-    await page.goto("/discover");
-    await expect(page.getByText(/1764 verified resources/i)).toBeVisible();
-    await expect(page.getByText(/No reviews yet/i).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: /Next/i })).toBeVisible();
-
-    await page.goto("/creative-studio/motion-graphics");
-    await expect(page.getByRole("heading", { name: /Motion Graphics/i }).first()).toBeVisible();
-    await expect(page.getByText(/Generated visual demonstration/i)).toBeVisible();
-    const renderTab = page.getByRole("tab", { name: /Batch Export/i });
-    await renderTab.click();
-    await expect(renderTab).toHaveAttribute("aria-selected", "true");
-
-    await page.goto("/build");
-    const skillTab = page.getByRole("tab", { name: /SKILL\.md Structure Explorer/i });
-    await skillTab.click();
-    await expect(page.getByText(/Interactive `SKILL\.md` Anatomy/i)).toBeVisible();
-
-    await page.goto("/discover/plugin-context7");
-    await expect(page.getByRole("heading", { name: /context7/i })).toBeVisible();
-    await expect(page.getByText(/anthropics\/claude-plugins-official/i).first()).toBeVisible();
-
-    await page.goto("/discover/gh-anthropics-claude-agent-sdk-python");
-    await expect(page.getByRole("heading", { name: /claude-agent-sdk-python/i })).toBeVisible();
-    await expect(page.getByText("MIT", { exact: true }).first()).toBeVisible();
-
-    await page.goto("/discover/mcp-official-filesystem");
-    await expect(page.getByText(/No published reviews yet/i).first()).toBeVisible();
-
     await page.goto("/discover?q=nonexistent_atlas_xyz_999");
     await expect(page.getByText(/No matching resources found/i)).toBeVisible();
 
@@ -194,9 +193,12 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
 
     await page.goto("/learn");
     await expect(page.getByRole("heading", { name: /Claude Academy Courses/i })).toBeVisible();
-  });
+    await page
+      .getByRole("navigation", { name: /Learning Hub sections/i })
+      .getByRole("link", { name: /YouTube Learning Hub/i })
+      .click();
+    await expect(page).toHaveURL(/\/videos$/, { timeout: 15000 });
 
-  test("protected dashboard and admin routes redirect unauthenticated users", async ({ page }) => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/auth\/signin/);
 

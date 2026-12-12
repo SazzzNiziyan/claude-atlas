@@ -5,7 +5,7 @@ import type { CreativeCategoryEntry } from "@/lib/creative-studio";
 export function CreativeDiagram({ category }: { category: CreativeCategoryEntry }) {
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      <Card className="p-6 lg:col-span-7">
+      <Card className="min-w-0 p-6 lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge tone="terracotta">Architecture &amp; Pipeline Topology</Badge>
           <span className="font-mono-code text-[11px] text-ink-subtle">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, List, Loader2, Search, X } from "lucide-react";
 import { Select } from "@/components/ui/primitives";
@@ -32,16 +32,18 @@ export function CatalogueSearch({
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState(initialSort);
-  const [isPending, startTransition] = useTransition();
+  const [isNavigating, setIsNavigating] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setQuery(initialQuery);
+    setIsNavigating(false);
   }, [initialQuery]);
 
   useEffect(() => {
     setSort(initialSort);
+    setIsNavigating(false);
   }, [initialSort]);
 
   useEffect(() => {
@@ -70,9 +72,8 @@ export function CatalogueSearch({
     if (currentSurface !== "all") sp.set("surface", currentSurface);
     if (nextSort && nextSort !== "popular") sp.set("sort", nextSort);
     const qs = sp.toString();
-    startTransition(() => {
-      router.push(qs ? `/discover?${qs}` : "/discover");
-    });
+    setIsNavigating(true);
+    router.push(qs ? `/discover?${qs}` : "/discover");
   }
 
   function handleQueryChange(val: string) {
@@ -127,7 +128,7 @@ export function CatalogueSearch({
           />
 
           <div className="absolute top-1/2 right-2.5 flex -translate-y-1/2 items-center gap-1.5">
-            {isPending && (
+            {isNavigating && (
               <Loader2
                 className="h-4 w-4 animate-spin text-accent-text"
                 aria-label="Updating catalogue"

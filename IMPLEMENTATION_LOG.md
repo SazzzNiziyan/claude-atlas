@@ -226,3 +226,25 @@ Chronological engineering log of all stages built in **Claude Atlas**.
   - `apps/web/src/lib/creative-studio.ts`, `apps/web/src/components/creative/CreativeDiagram.tsx`, `apps/web/src/app/creative-studio/{page,[slug]/page}.tsx`, & `apps/web/public/images/creative/*.jpg` — All **13 clickable creative categories** with interactive stage explorers, vector flow diagrams, explicitly labeled generated visual demonstrations, skills/tools/docs queries, copy-ready prompts, exercises, capstone projects, troubleshooting, and `<RelatedVideosSection>`.
 - **Homepage Hero & Module Redesign (`0d36d9c`)**:
   - `apps/web/src/app/page.tsx`, `SiteHeaderClient.tsx`, `development/page.tsx`, `automation/page.tsx`, `mastery/page.tsx`, `learn/{page,[slug]/page}.tsx`, & `e2e/smoke.spec.ts` — Clean search-first editorial hero with topic suggestions & 12 data-backed sections, clickable cards across `/development`, `/automation`, and `/mastery`, fixed `/automation` real connector/n8n/agent listings, added quizzes + videos to `/learn/[slug]`, and updated Playwright E2E coverage.
+
+---
+
+## Marketplace UI/UX Redesign & 4-Destination Navigation Simplification
+**Date**: 2026-12-12
+
+### Files Added / Modified
+- **Stage 1 — Near-Black Design Tokens & Primitives (`51829d5`)**:
+  - `apps/web/src/app/globals.css` — Recalibrated `.dark` near-black hierarchy (`#111111` canvas, `#171717` surface, `#1d1d1d` secondary, `#242424` elevated, `#2a2a2a` hover, `#303030`/`#414141` borders, `#f5f5f2`/`#b5b3ad`/`#94918a` ink, `#d97757` terracotta) + added `bg-surface-secondary` & `bg-surface-hover` Tailwind v4 tokens in `:root` & `@theme inline`.
+  - `apps/web/src/components/ui/primitives.tsx` — Updated `Skeleton` / exported `LoadingSkeleton`.
+- **Stage 2 — 4-Destination Minimal Navbar & Contextual Subnavigation (`3b28c36`)**:
+  - `apps/web/src/components/layout/{navigation-config,NavigationDrawer,SectionNav,SiteHeaderClient}.tsx` — Consolidated 6 overlapping dropdown triggers into 4 direct single-line `<Link>` hubs (`Discover`, `Learn`, `Build`, `Community`), pointing navbar Search to `/discover`, isolating contextual mobile accordions to `<md` `NavigationDrawer`, and rendering `SectionNav` across `/learn`, `/videos*`, `/mastery`, `/development`, `/build`, `/automation`, `/creative-studio`, `/community`, and `/marketplace`.
+- **Stage 3 — 3-Zone Marketplace Discover Catalogue (`3ac13ef`)**:
+  - `apps/web/src/lib/catalog.ts` — Added `getPublishedToolCountsByType()` returning genuine grouped PostgreSQL / catalog counts.
+  - `apps/web/src/components/catalog/{tool-type-meta,discover-params,CatalogueLayout,CatalogueSidebar,CatalogueSearch,CatalogueResultsShell,ResourceCard,ToolCard}.tsx` & `apps/web/src/app/discover/{page,loading}.tsx` — Sticky collapsible category sidebar + mobile drawer, debounced live search w/ clear button & `/` shortcut, active filter chips, Grid/List toggle, pagination, and optional `2xl:` context rail.
+- **Stage 4 — Resource Detail `InstallationPanel` & Global Search Alignment (`a5ca24c`)**:
+  - `apps/web/src/components/catalog/{ResourceDetailHeader,InstallationPanel,ResourceMetadata}.tsx` & `apps/web/src/app/discover/[slug]/page.tsx` — Type-adaptive setup/CTA rail with copyable CLI & `.mcp.json` snippets, prominent `Start Learning` CTAs for courses/docs, `Permissions & Security`, surface compatibility, provenance metadata, and related `<RelatedVideosSection>`.
+  - `apps/web/src/app/page.tsx` — Unified homepage hero search form target to `/discover`.
+- **Stage 5 — Multi-Viewport E2E, Responsive Overflow Fixes, DB Backoff Fix & Documentation**:
+  - `apps/web/src/components/catalog/ResourceCard.tsx`, `apps/web/src/app/videos/page.tsx`, `apps/web/src/app/creative-studio/[slug]/page.tsx`, & `apps/web/src/components/creative/CreativeDiagram.tsx` — Added `min-w-0` on CSS Grid item wrappers so long repository/source names, video titles, and `<CodeBlock>` prompt blocks never cause horizontal overflow down to `320px` mobile.
+  - `apps/web/src/db/index.ts` — Disabled `postgres.js` exponential reconnect `backoff: false` so offline fallback paths trigger immediately (`~43ms`) instead of queuing multi-second pool retries.
+  - `apps/web/e2e/smoke.spec.ts` & `apps/web/playwright.config.ts` — Verified 4 direct navbar destinations, near-black dark mode `rgb(17, 17, 17)`, `/discover` 3-zone filtering/search/view-switch, `/discover/[slug]` `InstallationPanel`, mobile drawer accordions, and zero horizontal overflow/console errors across all 8 viewports (`320px`, `375px`, `390px`, `768px`, `1024px`, `1366px`, `1440px`, `1920px`).

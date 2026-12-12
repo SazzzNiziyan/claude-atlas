@@ -16,6 +16,7 @@ export const pgClient =
     max: 10,
     idle_timeout: 20,
     connect_timeout: 2,
+    backoff: false,
   });
 
 if (process.env.NODE_ENV !== "production") {

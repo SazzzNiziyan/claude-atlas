@@ -83,7 +83,7 @@ export default async function CreativeCategoryDetailPage({
 
       {/* Introduction & Practical Use Cases */}
       <section className="mt-8 grid gap-6 lg:grid-cols-3">
-        <Card className="p-6 lg:col-span-2">
+        <Card className="min-w-0 p-6 lg:col-span-2">
           <h2 className="font-editorial text-2xl font-semibold text-ink">
             How Claude Accelerates {category.name}
           </h2>
@@ -102,7 +102,7 @@ export default async function CreativeCategoryDetailPage({
           </ul>
         </Card>
 
-        <Card className="p-6">
+        <Card className="min-w-0 p-6">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-accent-text">
             <Wrench className="h-4 w-4" aria-hidden="true" />
             Prerequisites &amp; Software
@@ -159,7 +159,7 @@ export default async function CreativeCategoryDetailPage({
         </h2>
         <div className="mt-4 grid gap-5 md:grid-cols-3">
           {category.workflowTiers.map((tier) => (
-            <Card key={tier.level} className="flex flex-col justify-between p-5">
+            <Card key={tier.level} className="flex min-w-0 flex-col justify-between p-5">
               <div>
                 <Badge
                   tone={
@@ -213,7 +213,7 @@ export default async function CreativeCategoryDetailPage({
         </h2>
         <div className="grid gap-5">
           {category.examplePrompts.map((ex) => (
-            <Card key={ex.title} className="p-6">
+            <Card key={ex.title} className="min-w-0 p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-editorial text-xl font-semibold text-ink">{ex.title}</h3>
                 <Badge tone="neutral" className="capitalize">
@@ -281,7 +281,7 @@ export default async function CreativeCategoryDetailPage({
 
       {/* Exercises, Capstone Project & Troubleshooting */}
       <section className="mt-12 grid gap-6 lg:grid-cols-2">
-        <Card className="p-6">
+        <Card className="min-w-0 p-6">
           <h2 className="font-editorial text-2xl font-semibold text-ink">
             Practical Exercises &amp; Capstone Project
           </h2>
@@ -308,7 +308,7 @@ export default async function CreativeCategoryDetailPage({
           </div>
         </Card>
 
-        <Card className="p-6">
+        <Card className="min-w-0 p-6">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-accent-text">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             Common Mistakes &amp; Troubleshooting

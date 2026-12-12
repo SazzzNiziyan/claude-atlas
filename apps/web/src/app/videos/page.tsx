@@ -116,7 +116,7 @@ export default async function VideosHubPage() {
 
       {/* 2. Recently Added & 3. Popular Learning Videos */}
       <section className="mt-12 grid gap-10 lg:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           <h2 className="font-editorial text-2xl font-semibold text-ink">
             2. Recently Added
           </h2>
@@ -137,7 +137,7 @@ export default async function VideosHubPage() {
           </div>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h2 className="font-editorial text-2xl font-semibold text-ink">
             3. Popular Learning Videos
           </h2>
@@ -184,7 +184,7 @@ export default async function VideosHubPage() {
 
       {/* 6. Official Anthropic & 7. Community-Recommended */}
       <section className="mt-12 grid gap-10 lg:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           <h2 className="font-editorial flex items-center gap-2 text-2xl font-semibold text-ink">
             <ShieldCheck className="h-5 w-5 text-verified" aria-hidden="true" />
             6. Official Anthropic Videos
@@ -201,7 +201,7 @@ export default async function VideosHubPage() {
           </div>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h2 className="font-editorial text-2xl font-semibold text-ink">
             7. Ecosystem &amp; Community-Recommended
           </h2>
