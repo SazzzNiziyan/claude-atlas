@@ -289,7 +289,8 @@ def observability_summary() -> dict[str, Any]:
                 evals = cur.fetchall()
         return {"usage": usage, "guardrails": guardrails, "recent_evaluations": evals}
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
+        logger.exception("observability_summary failed")
+        raise HTTPException(status_code=503, detail="Database unavailable.") from exc
 
 
 @app.post("/v1/videos/discover", dependencies=[Depends(require_internal_auth)])
