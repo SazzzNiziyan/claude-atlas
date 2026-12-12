@@ -50,12 +50,33 @@ class SoftGuardrailResult:
     score: float
 
 
+# Well-known placeholder values that must never authenticate a request.
+INSECURE_INTERNAL_TOKENS = frozenset(
+    {
+        "dev-internal-token-change-me",
+        "replace_with_internal_hmac_or_bearer_token",
+        "change_me",
+        "changeme",
+    }
+)
+MIN_INTERNAL_TOKEN_LENGTH = 16
+
+
+def is_internal_token_configured() -> bool:
+    expected = get_settings().internal_service_token.strip()
+    return len(expected) >= MIN_INTERNAL_TOKEN_LENGTH and expected not in INSECURE_INTERNAL_TOKENS
+
+
 def verify_internal_service_token(provided_token: str | None) -> bool:
-    """Constant-time verification of internal service-to-service bearer token."""
-    expected = get_settings().internal_service_token
-    if not provided_token or not expected:
+    """Constant-time verification of internal service-to-service bearer token.
+
+    Fails closed: if the configured token is missing, too short, or a known
+    placeholder, no request is authenticated.
+    """
+    if not provided_token or not is_internal_token_configured():
         return False
-    return hmac.compare_digest(provided_token.strip(), expected.strip())
+    expected = get_settings().internal_service_token.strip()
+    return hmac.compare_digest(provided_token.strip().encode(), expected.encode())
 
 
 def redact_secrets(text: str) -> tuple[str, bool]:

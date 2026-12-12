@@ -37,6 +37,7 @@ def build_user_assistant_graph(
     retriever_fn: Callable[[str], list[RetrievedChunk]] | None = None,
     llm_fn: Callable[[str, str, str], tuple[str, int, int, int]] | None = None,
     video_recommender_fn: Callable[[str], list[dict[str, Any]]] | None = None,
+    redis_client: Any = None,
 ):
     """Stateful UserAssistant LangGraph orchestrating intent routing + RAG synthesis."""
 
@@ -58,6 +59,7 @@ def build_user_assistant_graph(
             retriever_fn=retriever_fn,
             llm_fn=llm_fn,
             video_recommender_fn=video_recommender_fn,
+            redis_client=redis_client,
         )
         return {
             "rag_response": {

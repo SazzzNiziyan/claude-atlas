@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
 
 import httpx
 from a2a.server.agent_execution import AgentExecutor, RequestContext

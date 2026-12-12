@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { videoTutorialLinks, videos } from "@/db/schema";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
+import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
 
 const manageSchema = z.discriminatedUnion("action", [
   z.object({
@@ -86,8 +87,9 @@ export async function POST(request: Request) {
         .onConflictDoNothing();
     } else if (payload.action === "recheck") {
       const genaiUrl = process.env.GENAI_SERVICE_URL ?? "http://localhost:8000";
-      const internalToken = process.env.INTERNAL_SERVICE_TOKEN ?? "dev-internal-token-change-me";
+      const internalToken = internalServiceToken();
       const res = await fetch(`${genaiUrl}/v1/videos/recheck`, {
+      signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.admin),
         method: "POST",
         headers: {
           "Content-Type": "application/json",

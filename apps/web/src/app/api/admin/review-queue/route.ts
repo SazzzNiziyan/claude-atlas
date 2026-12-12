@@ -14,6 +14,7 @@ import {
   videos,
 } from "@/db/schema";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
+import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
 
 const decisionSchema = z.object({
   queueId: z.string().uuid(),
@@ -55,8 +56,9 @@ export async function POST(request: Request) {
 
       if (run) {
         const genaiUrl = process.env.GENAI_SERVICE_URL ?? "http://localhost:8000";
-        const internalToken = process.env.INTERNAL_SERVICE_TOKEN ?? "dev-internal-token-change-me";
+        const internalToken = internalServiceToken();
         await fetch(`${genaiUrl}/v1/discovery/resume`, {
+      signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.admin),
           method: "POST",
           headers: {
             "Content-Type": "application/json",

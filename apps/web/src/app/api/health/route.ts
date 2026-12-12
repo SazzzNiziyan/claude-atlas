@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { GENAI_TIMEOUT_MS } from "@/lib/internal-service";
 
 export async function GET() {
   let dbOk = false;
@@ -14,7 +15,10 @@ export async function GET() {
   let genaiStatus: Record<string, unknown> = { reachable: false };
   const genaiUrl = process.env.GENAI_SERVICE_URL ?? "http://localhost:8000";
   try {
-    const res = await fetch(`${genaiUrl}/health`, { cache: "no-store" });
+    const res = await fetch(`${genaiUrl}/health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.health),
+    });
     if (res.ok) {
       genaiStatus = { reachable: true, ...(await res.json()) };
     }

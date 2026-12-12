@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { sources, toolSourceProvenance, tools } from "@/db/schema";
 import { listEcosystemSources } from "@/lib/catalog";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
+import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
 
 function isSafeExternalHttpsUrl(raw: string): boolean {
   try {
@@ -121,7 +122,7 @@ export async function POST(request: Request) {
   }
 
   const genaiUrl = process.env.GENAI_SERVICE_URL ?? "http://localhost:8000";
-  const internalToken = process.env.INTERNAL_SERVICE_TOKEN ?? "dev-internal-token-change-me";
+  const internalToken = internalServiceToken();
 
   try {
     const payload = parsed.data;
@@ -238,6 +239,7 @@ export async function POST(request: Request) {
 
     if (payload.action === "sync_source") {
       const upstream = await fetch(`${genaiUrl}/v1/sources/sync`, {
+      signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.admin),
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -262,6 +264,7 @@ export async function POST(request: Request) {
     }
 
     const upstream = await fetch(`${genaiUrl}/v1/sources/verify-links`, {
+      signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.admin),
       method: "POST",
       headers: {
         "Content-Type": "application/json",

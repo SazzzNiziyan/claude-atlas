@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { tutorialsMetadata } from "@/db/schema";
 import { recordAuditLog } from "@/lib/rbac";
+import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
 
 const sanityWebhookSchema = z.object({
   _id: z.string().min(1),
@@ -110,8 +111,9 @@ export async function POST(request: Request) {
     if (doc.plainTextBody && doc.plainTextBody.length >= 20) {
       const genaiUrl = process.env.GENAI_SERVICE_URL ?? "http://localhost:8000";
       const internalToken =
-        process.env.INTERNAL_SERVICE_TOKEN ?? "dev-internal-token-change-me";
+        internalServiceToken();
       await fetch(`${genaiUrl}/v1/rag/ingest`, {
+      signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.admin),
         method: "POST",
         headers: {
           "Content-Type": "application/json",

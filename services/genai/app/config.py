@@ -30,8 +30,8 @@ class Settings(BaseSettings):
     langsmith_api_key: str = Field(default="")
     langsmith_project: str = Field(default="claude-atlas")
 
-    # Internal Auth
-    internal_service_token: str = Field(default="dev-internal-token-change-me")
+    # Internal Auth — no default: when unset, every internal endpoint rejects requests.
+    internal_service_token: str = Field(default="")
 
     # Guardrails & Cost Controls
     daily_ai_budget_usd: float = Field(default=25.0)

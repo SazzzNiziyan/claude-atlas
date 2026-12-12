@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from conftest import TEST_INTERNAL_TOKEN
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import MemorySaver
 
@@ -96,7 +97,7 @@ def test_reproducible_evals_suite():
 
     auth = client.post(
         "/v1/evals/run?persist=false",
-        headers={"Authorization": "Bearer dev-internal-token-change-me"},
+        headers={"Authorization": f"Bearer {TEST_INTERNAL_TOKEN}"},
     )
     assert auth.status_code == 200
     assert auth.json()["passed"] == 5

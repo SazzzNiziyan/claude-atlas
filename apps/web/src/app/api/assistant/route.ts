@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { GENAI_TIMEOUT_MS } from "@/lib/internal-service";
 
 const bodySchema = z.object({
   query: z.string().min(2).max(8000),
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
 
   try {
     const upstream = await fetch(`${genaiUrl}/v1/assistant/query`, {
+      signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.interactive),
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

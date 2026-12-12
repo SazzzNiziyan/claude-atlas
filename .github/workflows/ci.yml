@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   web-ci:
     name: Next.js & Drizzle Checks
@@ -15,15 +22,15 @@ jobs:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v4
+      # pnpm version comes from the root package.json "packageManager" field.
+      # Do not also pass `version:` here — pnpm/action-setup@v4 fails on a mismatch.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile || pnpm install
+        run: pnpm install --frozen-lockfile
       - name: Typecheck
         run: pnpm typecheck
       - name: Lint
@@ -38,8 +45,8 @@ jobs:
           NEXT_PUBLIC_SANITY_DATASET: production
         run: pnpm build
 
-  python-ci:
-    name: GenAI, MCP & A2A Service Checks
+  db-integration:
+    name: Database Migrations, Seed & Schema Drift
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -55,30 +62,58 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      redis:
-        image: redis:7.4-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://claude_atlas:testpassword@localhost:5432/claude_atlas
+      SEED_USER_PASSWORD: ci-seed-password-not-secret
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Apply migrations
+        run: pnpm db:migrate
+      - name: Re-apply migrations (idempotence check)
+        run: pnpm db:migrate
+      - name: Seed database
+        run: pnpm db:seed
+      - name: Live schema drift & seed integration tests
+        env:
+          RUN_DB_INTEGRATION: "1"
+        run: pnpm test
+
+  python-ci:
+    name: ${{ matrix.service }} service checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each service runs in its own job: mcp and a2a both expose a
+        # top-level `src` package and cannot share one pytest process.
+        service: [genai, mcp, a2a]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install Python services
+          cache: pip
+          cache-dependency-path: services/${{ matrix.service }}/requirements.txt
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r services/genai/requirements.txt
-          pip install -r services/mcp/requirements.txt
-          pip install -r services/a2a/requirements.txt
-      - name: Run GenAI, Guardrail, RAG, Eval & Security Tests
+          pip install -r requirements.txt ruff
+      - name: Ruff
+        run: ruff check .
+      - name: Pytest
         env:
-          DATABASE_URL: postgresql://claude_atlas:testpassword@localhost:5432/claude_atlas
-          REDIS_URL: redis://localhost:6379/0
           INTERNAL_SERVICE_TOKEN: ci-internal-token
-        run: |
-          pytest services/genai/tests services/mcp/tests services/a2a/tests -v
+        run: python -m pytest -v

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from conftest import TEST_INTERNAL_TOKEN
 from fastapi.testclient import TestClient
 
 from app.cost.tracker import (
@@ -105,6 +106,31 @@ def test_fastapi_honestly_reports_missing_credentials():
     assert health.status_code == 200
     assert health.json()["providers"]["anthropic_configured"] is False
 
-    resp = client.post("/v1/assistant/query", json={"query": "Explain MCP tools"})
+    resp = client.post(
+        "/v1/assistant/query",
+        json={"query": "Explain MCP tools", "rate_limit_key": "ip:203.0.113.7"},
+        headers={"Authorization": f"Bearer {TEST_INTERNAL_TOKEN}"},
+    )
     assert resp.status_code == 503
     assert resp.json()["detail"]["error"] == "SERVICE_NOT_CONFIGURED"
+
+
+def test_assistant_endpoint_requires_internal_token():
+    """The assistant spends LLM budget, so it must only be callable by the web proxy."""
+    client = TestClient(app)
+    payload = {"query": "Explain MCP tools", "rate_limit_key": "ip:203.0.113.7"}
+    assert client.post("/v1/assistant/query", json=payload).status_code == 401
+    wrong = client.post(
+        "/v1/assistant/query", json=payload, headers={"Authorization": "Bearer wrong-token"}
+    )
+    assert wrong.status_code == 401
+
+
+def test_assistant_endpoint_requires_server_computed_rate_limit_key():
+    client = TestClient(app)
+    resp = client.post(
+        "/v1/assistant/query",
+        json={"query": "Explain MCP tools"},
+        headers={"Authorization": f"Bearer {TEST_INTERNAL_TOKEN}"},
+    )
+    assert resp.status_code == 422

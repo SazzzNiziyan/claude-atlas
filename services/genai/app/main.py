@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+import time
 import uuid
 from typing import Any, Literal
 
@@ -15,7 +17,11 @@ from app.graphs.discovery_graph import build_discovery_graph, resume_discovery_a
 from app.rag.embeddings import MissingEmbeddingConfigError, get_live_embedder
 from app.rag.ingestion import ingest_approved_document
 from app.rag.pipeline import MissingLLMConfigError
-from app.security.guardrails import GuardrailViolation, verify_internal_service_token
+from app.security.guardrails import (
+    GuardrailViolation,
+    is_internal_token_configured,
+    verify_internal_service_token,
+)
 from app.sources.pipeline import sync_external_source, verify_published_tool_links
 from app.youtube.discovery import (
     discover_youtube_videos,
@@ -24,6 +30,8 @@ from app.youtube.discovery import (
 )
 from app.youtube.providers import extract_youtube_video_id
 
+logger = logging.getLogger("claude_atlas.genai")
+
 app = FastAPI(
     title="Claude Atlas GenAI Service",
     version="1.0.0",
@@ -31,12 +39,29 @@ app = FastAPI(
 )
 
 
+_REDIS_CLIENT: Any | None = None
+_REDIS_RETRY_AFTER = 0.0
+
+
 def _get_redis_client() -> Any | None:
+    """Shared Redis client for rate limiting and caching.
+
+    Falls back to None (in-process limits) when Redis is unreachable, retrying at
+    most every 30 seconds so an outage does not add a connect timeout to every request.
+    """
+    global _REDIS_CLIENT, _REDIS_RETRY_AFTER
+    if _REDIS_CLIENT is not None:
+        return _REDIS_CLIENT
+    if time.monotonic() < _REDIS_RETRY_AFTER:
+        return None
     try:
         client = redis.from_url(get_settings().redis_url, decode_responses=True, socket_connect_timeout=1)
         client.ping()
+        _REDIS_CLIENT = client
         return client
     except Exception:
+        _REDIS_RETRY_AFTER = time.monotonic() + 30
+        logger.warning("Redis unavailable; using in-process rate limiting and cache.")
         return None
 
 
@@ -48,10 +73,18 @@ def require_internal_auth(authorization: str | None = Header(default=None)) -> N
         raise HTTPException(status_code=401, detail="Invalid or missing internal service token.")
 
 
+if not is_internal_token_configured():
+    logger.error(
+        "INTERNAL_SERVICE_TOKEN is unset, too short, or a placeholder. "
+        "All internal endpoints (including /v1/assistant/query) will reject requests."
+    )
+
+
 class AssistantQueryRequest(BaseModel):
     query: str = Field(..., min_length=2, max_length=8000)
     user_id: str | None = None
-    rate_limit_key: str = Field(default="anonymous")
+    # Computed server-side by the trusted web proxy (session id or client IP).
+    rate_limit_key: str = Field(..., min_length=1, max_length=200)
     source_type_filter: str | None = None
 
 
@@ -132,9 +165,9 @@ def health_check() -> dict[str, Any]:
     }
 
 
-@app.post("/v1/assistant/query")
+@app.post("/v1/assistant/query", dependencies=[Depends(require_internal_auth)])
 def assistant_query(req: AssistantQueryRequest) -> dict[str, Any]:
-    graph = build_user_assistant_graph()
+    graph = build_user_assistant_graph(redis_client=_get_redis_client())
     try:
         out = graph.invoke(
             {

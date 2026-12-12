@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
+import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
 
 const discoverSchema = z.object({
   query: z.string().max(250).default(""),
@@ -26,10 +27,11 @@ export async function POST(request: Request) {
   }
 
   const genaiUrl = process.env.GENAI_SERVICE_URL ?? "http://localhost:8000";
-  const internalToken = process.env.INTERNAL_SERVICE_TOKEN ?? "dev-internal-token-change-me";
+  const internalToken = internalServiceToken();
 
   try {
     const upstream = await fetch(`${genaiUrl}/v1/videos/discover`, {
+      signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.admin),
       method: "POST",
       headers: {
         "Content-Type": "application/json",

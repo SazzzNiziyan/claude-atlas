@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from conftest import TEST_INTERNAL_TOKEN
 
 from app.security.guardrails import (
     GuardrailViolation,
@@ -83,5 +84,18 @@ def test_citation_validation_and_internal_token():
     assert bad_ok is False
     assert "c99" in bad_ids
 
-    assert verify_internal_service_token("dev-internal-token-change-me") is True
+    assert verify_internal_service_token(TEST_INTERNAL_TOKEN) is True
     assert verify_internal_service_token("wrong-token") is False
+    assert verify_internal_service_token(None) is False
+
+
+@pytest.mark.parametrize(
+    "configured",
+    ["", "short", "dev-internal-token-change-me", "replace_with_internal_hmac_or_bearer_token"],
+)
+def test_internal_token_fails_closed_when_unset_or_placeholder(monkeypatch, configured):
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "internal_service_token", configured)
+    # Even presenting the exact configured value must not authenticate.
+    assert verify_internal_service_token(configured or "anything") is False

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
+import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
 
 export async function POST() {
   const session = await auth();
@@ -12,10 +13,11 @@ export async function POST() {
   }
 
   const genaiUrl = process.env.GENAI_SERVICE_URL ?? "http://localhost:8000";
-  const internalToken = process.env.INTERNAL_SERVICE_TOKEN ?? "dev-internal-token-change-me";
+  const internalToken = internalServiceToken();
 
   try {
     const upstream = await fetch(`${genaiUrl}/v1/evals/run?persist=true`, {
+      signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.admin),
       method: "POST",
       headers: { Authorization: `Bearer ${internalToken}` },
       cache: "no-store",
