@@ -1,0 +1,235 @@
+import { redirect } from "next/navigation";
+import { desc, eq, sql } from "drizzle-orm";
+import { auth } from "@/auth";
+import { AdminConsoleClient } from "@/components/admin/AdminConsoleClient";
+import { Badge, Card } from "@/components/ui/primitives";
+import { db } from "@/db";
+import {
+  aiUsage,
+  evaluations,
+  guardrailEvents,
+  reviewQueues,
+  roles,
+  userRoles,
+  users,
+} from "@/db/schema";
+import { hasAnyRole } from "@/lib/rbac";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminPage() {
+  const session = await auth().catch(() => null);
+  if (!session?.user) {
+    redirect("/auth/signin");
+  }
+  if (!hasAnyRole(session.user.roles, ["admin", "moderator"])) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16">
+        <Card className="p-8 text-center">
+          <Badge tone="warning">403 Forbidden</Badge>
+          <h1 className="font-editorial mt-3 text-3xl font-semibold text-[#1A1918]">
+            Administrator or Moderator Role Required
+          </h1>
+          <p className="mt-2 text-sm text-[#5E5A54]">
+            Your current role ({session.user.roles.join(", ")}) cannot access governance queues or AI observability.
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  let queueItems: Array<{
+    id: string;
+    queueType: string;
+    candidateTitle: string;
+    status: string;
+    evidence: Record<string, unknown>;
+  }> = [];
+  let usersList: Array<{
+    id: string;
+    name: string;
+    email: string;
+    username: string;
+    roleSlug: string;
+  }> = [];
+  let usageStats = {
+    totalRequests: 0,
+    totalCostUsd: "0.0000",
+    cachedTokens: 0,
+    cacheHits: 0,
+  };
+  let recentEvals: Array<{
+    id: string;
+    datasetName: string;
+    metricName: string;
+    score: string;
+    passed: boolean;
+  }> = [];
+  let recentGuardrails: Array<{
+    id: string;
+    eventType: string;
+    severity: string;
+    ruleName: string;
+    blocked: boolean;
+  }> = [];
+
+  try {
+    queueItems = await db
+      .select({
+        id: reviewQueues.id,
+        queueType: reviewQueues.queueType,
+        candidateTitle: reviewQueues.candidateTitle,
+        status: reviewQueues.status,
+        evidence: reviewQueues.evidence,
+      })
+      .from(reviewQueues)
+      .orderBy(desc(reviewQueues.createdAt))
+      .limit(20);
+
+    const userRows = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        username: users.username,
+        roleSlug: roles.slug,
+      })
+      .from(users)
+      .leftJoin(userRoles, eq(users.id, userRoles.userId))
+      .leftJoin(roles, eq(userRoles.roleId, roles.id))
+      .limit(25);
+
+    usersList = userRows.map((u) => ({
+      ...u,
+      roleSlug: u.roleSlug ?? "member",
+    }));
+
+    const [agg] = await db
+      .select({
+        totalRequests: sql<number>`COUNT(*)::int`,
+        totalCostUsd: sql<string>`COALESCE(SUM(${aiUsage.estimatedCostUsd}), 0)::numeric(10,4)::text`,
+        cachedTokens: sql<number>`COALESCE(SUM(${aiUsage.cachedInputTokens}), 0)::int`,
+        cacheHits: sql<number>`COALESCE(SUM(CASE WHEN ${aiUsage.cacheHit} THEN 1 ELSE 0 END), 0)::int`,
+      })
+      .from(aiUsage);
+    if (agg) usageStats = agg;
+
+    recentEvals = await db
+      .select({
+        id: evaluations.id,
+        datasetName: evaluations.datasetName,
+        metricName: evaluations.metricName,
+        score: evaluations.score,
+        passed: evaluations.passed,
+      })
+      .from(evaluations)
+      .orderBy(desc(evaluations.createdAt))
+      .limit(10);
+
+    recentGuardrails = await db
+      .select({
+        id: guardrailEvents.id,
+        eventType: guardrailEvents.eventType,
+        severity: guardrailEvents.severity,
+        ruleName: guardrailEvents.ruleName,
+        blocked: guardrailEvents.blocked,
+      })
+      .from(guardrailEvents)
+      .orderBy(desc(guardrailEvents.createdAt))
+      .limit(10);
+  } catch {
+    // DB offline handled cleanly
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="border-b border-[#E5DEC9] pb-8">
+        <Badge tone="terracotta">Governance &amp; Observability</Badge>
+        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+          Claude Atlas Administration Console
+        </h1>
+        <p className="mt-2 text-sm text-[#5E5A54]">
+          Human-in-the-loop discovery approvals, community moderation, AI cost tracking, evaluations, and RBAC.
+        </p>
+      </div>
+
+      {/* AI Cost & Observability Summary */}
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="p-5">
+          <span className="text-xs uppercase tracking-wider text-[#767067]">Total AI Calls</span>
+          <p className="font-mono-code mt-2 text-3xl font-semibold text-[#1A1918]">
+            {usageStats.totalRequests}
+          </p>
+        </Card>
+        <Card className="p-5">
+          <span className="text-xs uppercase tracking-wider text-[#767067]">Tracked AI Spend</span>
+          <p className="font-mono-code mt-2 text-3xl font-semibold text-[#C2593F]">
+            ${usageStats.totalCostUsd}
+          </p>
+        </Card>
+        <Card className="p-5">
+          <span className="text-xs uppercase tracking-wider text-[#767067]">Prompt Cached Tokens</span>
+          <p className="font-mono-code mt-2 text-3xl font-semibold text-[#2F6F4E]">
+            {usageStats.cachedTokens}
+          </p>
+        </Card>
+        <Card className="p-5">
+          <span className="text-xs uppercase tracking-wider text-[#767067]">Semantic Cache Hits</span>
+          <p className="font-mono-code mt-2 text-3xl font-semibold text-[#1A1918]">
+            {usageStats.cacheHits}
+          </p>
+        </Card>
+      </div>
+
+      <div className="mt-8">
+        <AdminConsoleClient queueItems={queueItems} usersList={usersList} />
+      </div>
+
+      <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <Card className="p-6">
+          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+            Recent Evaluation Metrics ({recentEvals.length})
+          </h2>
+          {recentEvals.length === 0 ? (
+            <p className="mt-3 text-sm text-[#5E5A54]">
+              Run the reproducible eval baseline above to record metric snapshots.
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-2 text-xs">
+              {recentEvals.map((ev) => (
+                <li key={ev.id} className="flex items-center justify-between border-b border-[#EDE7D9] pb-2">
+                  <span>
+                    <strong>{ev.metricName}</strong> ({ev.datasetName})
+                  </span>
+                  <Badge tone={ev.passed ? "verified" : "warning"}>
+                    {ev.score} {ev.passed ? "PASS" : "FAIL"}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card className="p-6">
+          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+            Guardrail Events ({recentGuardrails.length})
+          </h2>
+          {recentGuardrails.length === 0 ? (
+            <p className="mt-3 text-sm text-[#5E5A54]">No guardrail violations recorded.</p>
+          ) : (
+            <ul className="mt-4 space-y-2 text-xs">
+              {recentGuardrails.map((g) => (
+                <li key={g.id} className="flex items-center justify-between border-b border-[#EDE7D9] pb-2">
+                  <span>
+                    <strong>{g.ruleName}</strong> ({g.eventType})
+                  </span>
+                  <Badge tone="warning">{g.severity}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

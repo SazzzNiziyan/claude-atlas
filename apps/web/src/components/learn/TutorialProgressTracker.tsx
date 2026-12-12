@@ -1,0 +1,145 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Bookmark, CheckCircle2, Circle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/primitives";
+
+export function TutorialProgressTracker({
+  tutorialMetadataId,
+  steps,
+  initialCompletedSteps,
+  initialBookmarked,
+  isAuthenticated,
+}: {
+  tutorialMetadataId: string;
+  steps: Array<{ stepKey: string; heading: string; instructions?: string }>;
+  initialCompletedSteps: string[];
+  initialBookmarked: boolean;
+  isAuthenticated: boolean;
+}) {
+  const [completed, setCompleted] = useState<string[]>(initialCompletedSteps);
+  const [bookmarked, setBookmarked] = useState(initialBookmarked);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const percent =
+    steps.length > 0 ? Math.round((completed.length / steps.length) * 100) : 0;
+
+  async function toggleStep(stepKey: string) {
+    if (!isAuthenticated) {
+      setFeedback("Sign in to track personal learning progress.");
+      return;
+    }
+    const next = completed.includes(stepKey)
+      ? completed.filter((k) => k !== stepKey)
+      : [...completed, stepKey];
+    setCompleted(next);
+    const nextPercent =
+      steps.length > 0 ? Math.round((next.length / steps.length) * 100) : 100;
+
+    const res = await fetch("/api/progress", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tutorialMetadataId,
+        completedSteps: next,
+        progressPercent: nextPercent,
+      }),
+    });
+    if (!res.ok) {
+      setFeedback("Could not persist progress to database.");
+    } else {
+      setFeedback(`Saved progress (${nextPercent}%).`);
+    }
+  }
+
+  async function toggleBookmark() {
+    if (!isAuthenticated) {
+      setFeedback("Sign in to bookmark tutorials.");
+      return;
+    }
+    const res = await fetch("/api/bookmarks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetType: "tutorial", tutorialMetadataId }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setBookmarked(Boolean(data.bookmarked));
+    }
+  }
+
+  return (
+    <Card className="p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-editorial text-lg font-semibold text-[#1A1918]">
+            Project Checklist &amp; Progress
+          </h3>
+          <p className="text-xs text-[#5E5A54]">
+            {completed.length} of {steps.length} steps completed ({percent}%)
+          </p>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant={bookmarked ? "primary" : "outline"}
+          onClick={toggleBookmark}
+        >
+          <Bookmark className="h-3.5 w-3.5" />
+          {bookmarked ? "Saved" : "Save"}
+        </Button>
+      </div>
+
+      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#EDE7D9]">
+        <div
+          className="h-full bg-[#C2593F] transition-all"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+
+      <ul className="mt-5 space-y-3">
+        {steps.map((step) => {
+          const done = completed.includes(step.stepKey);
+          return (
+            <li key={step.stepKey}>
+              <button
+                type="button"
+                onClick={() => toggleStep(step.stepKey)}
+                className="flex w-full items-start gap-3 rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] p-3 text-left hover:border-[#C2593F]/60 cursor-pointer"
+              >
+                {done ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2F6F4E]" />
+                ) : (
+                  <Circle className="mt-0.5 h-4 w-4 shrink-0 text-[#8A8378]" />
+                )}
+                <div>
+                  <span className="block text-sm font-medium text-[#1A1918]">
+                    {step.heading}
+                  </span>
+                  {step.instructions && (
+                    <span className="mt-1 block text-xs text-[#5E5A54]">
+                      {step.instructions}
+                    </span>
+                  )}
+                </div>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      {feedback && (
+        <p className="mt-3 text-xs text-[#5E5A54]">
+          {feedback}{" "}
+          {!isAuthenticated && (
+            <Link href="/auth/signin" className="text-[#C2593F] underline">
+              Sign in
+            </Link>
+          )}
+        </p>
+      )}
+    </Card>
+  );
+}
