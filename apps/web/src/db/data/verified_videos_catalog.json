@@ -1,0 +1,1651 @@
+{
+  "harvestedAt": "2026-12-12T11:56:34.758583+00:00",
+  "verifiedCount": 47,
+  "unavailableCount": 0,
+  "channels": [
+    {
+      "youtubeChannelId": "UCrDwWp7EBBv4NwvScIpBDOA",
+      "handle": "@anthropic-ai",
+      "name": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "description": "Official Anthropic YouTube channel covering Claude models, Claude Code, MCP, and safety research.",
+      "officialClassification": "official",
+      "topicsCovered": [
+        "Claude Code",
+        "Claude Fundamentals",
+        "MCP Development",
+        "Context Engineering"
+      ],
+      "lastVerifiedAt": "2026-12-12T11:56:34.758583+00:00"
+    },
+    {
+      "youtubeChannelId": "UCC-lyoTfSrcJzA1ab3APAgw",
+      "handle": "@LangChain",
+      "name": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "description": "Official LangChain & LangGraph channel covering stateful agent architectures, RAG, memory, and LangSmith evals.",
+      "officialClassification": "official",
+      "topicsCovered": [
+        "LangGraph",
+        "RAG & Context Memory",
+        "Agent Evaluation",
+        "Context Engineering"
+      ],
+      "lastVerifiedAt": "2026-12-12T11:56:34.758583+00:00"
+    },
+    {
+      "youtubeChannelId": "UCiHVTkJtWSdc9N3h0nUGWLg",
+      "handle": "@n8n-io",
+      "name": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "description": "Official n8n workflow automation channel covering AI agents, MCP integrations, webhooks, and debugging.",
+      "officialClassification": "official",
+      "topicsCovered": [
+        "n8n Workflows",
+        "Workflow Automation",
+        "MCP Development"
+      ],
+      "lastVerifiedAt": "2026-12-12T11:56:34.758583+00:00"
+    },
+    {
+      "youtubeChannelId": "oembed-ai-engineer",
+      "handle": null,
+      "name": "AI Engineer",
+      "channelUrl": "https://www.youtube.com/@aiDotEngineer",
+      "description": "Creator verified via YouTube oEmbed (https://www.youtube.com/@aiDotEngineer).",
+      "officialClassification": "community",
+      "topicsCovered": [
+        "MCP Development",
+        "RAG & Context Memory",
+        "Context Engineering"
+      ],
+      "lastVerifiedAt": "2026-12-12T11:56:34.758583+00:00"
+    }
+  ],
+  "videos": [
+    {
+      "youtubeVideoId": "eog15BLdmh4",
+      "slug": "what-could-ai-help-us-discover",
+      "canonicalUrl": "https://www.youtube.com/watch?v=eog15BLdmh4",
+      "title": "What could AI help us discover?",
+      "description": "Could AI compress a century of scientific progress into a decade? Meet the scientists trying to make that happen, and hear the story behind one of their first findings.\n\nWhat do you want to know about AI? Send your questions to podcast@anthropic.com. \n\nhttps://anthropic.com/podcast/what-could-ai-help-us-discover",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/eog15BLdmh4/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-11T14:44:44+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "RgXOg5SzkWM",
+      "slug": "welcome-to-anthropic",
+      "canonicalUrl": "https://www.youtube.com/watch?v=RgXOg5SzkWM",
+      "title": "Welcome to Anthropic",
+      "description": "One of the first things every new employee hears is that \u201cAnthropic is not a normal company\u201d in an onboarding talk from our co-founder, Jack Clark. Join us for orientation and listen for yourself.\n\nWhat do you want to ask us? Send your questions to podcast@anthropic.com.\n\nhttps://www.anthropic.com/podcast/welcome-to-anthropic",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/RgXOg5SzkWM/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-11T14:43:36+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "qLA1x2ytak8",
+      "slug": "inside-anthropic-our-new-podcast",
+      "canonicalUrl": "https://www.youtube.com/watch?v=qLA1x2ytak8",
+      "title": "Inside Anthropic: Our new podcast",
+      "description": "How can AI make our lives better? How could it go wrong? And how can we make sure we build it safely? We started Anthropic to answer questions like these.\n\nOn Inside Anthropic, you\u2019ll meet the people researching and building AI here. We\u2019ll share the discoveries we\u2019re making and the debates we\u2019re having along the way.\n\nLearn more: https://anthropic.com/podcast\nSpotify: https://open.spotify.com/show/0xcodJK8TuTn9EEJUUt8dP\nApple Podcasts: https://podcasts.apple.com/us/podcast/inside-anthropic/id6845693117",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/qLA1x2ytak8/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-11T14:41:51+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "sof3vW4mHTs",
+      "slug": "the-making-of-anthropic",
+      "canonicalUrl": "https://www.youtube.com/watch?v=sof3vW4mHTs",
+      "title": "The making of Anthropic",
+      "description": "Anthropic\u2019s co-founders on why they started the company, what they\u2019ve learned, and the work still ahead. \n\nTold by Dario Amodei, Daniela Amodei, Tom Brown, Jack Clark, Jared Kaplan, Sam McCandlish, and Chris Olah.",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/sof3vW4mHTs/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-19T21:03:23+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "JDsFHmq9hlA",
+      "slug": "what-we-make-of-this-moment-will-make-this-moment",
+      "canonicalUrl": "https://www.youtube.com/watch?v=JDsFHmq9hlA",
+      "title": "What we make of this moment, will make this moment.",
+      "description": "What we* make of this moment, will make this moment.\n\n*a food bank in Texas, a PhD student in Tokyo with a floating fish robot, a first-time builder mapping 800 years of Indian history, a developer tracking potholes in Slovenia, and millions more.",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/JDsFHmq9hlA/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-19T15:02:49+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "DdCEmlAydcw",
+      "slug": "inside-anthropic-s-molecular-biology-lab",
+      "canonicalUrl": "https://www.youtube.com/watch?v=DdCEmlAydcw",
+      "title": "Inside Anthropic's molecular biology lab",
+      "description": "Some of the biggest discoveries in biology started with someone noticing something strange in one of the many molecular machines found in nature. We\u2019re introducing a new molecular biology research group and lab at Anthropic to see if Claude can help scientists notice more of them.\n\nThe team has spent their careers hunting for unusual proteins, from tracing how CRISPR systems evolved to finding new enzymes for cell and gene therapies. Now, they do that work with Claude. It combs through huge datasets of DNA, flags interesting or uncharacterized proteins, and brings the team its most promising i",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/DdCEmlAydcw/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-09-23T18:01:32+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "uVS88gnaxcg",
+      "slug": "meet-claude-fable-5-1",
+      "canonicalUrl": "https://www.youtube.com/watch?v=uVS88gnaxcg",
+      "title": "Meet Claude Fable 5.1",
+      "description": "Claude Fable 5.1 is the latest upgrade to our most capable class of models. It excels at complex, long-running tasks, and its research capabilities offer an early glimpse of how AI will contribute to scientific progress.\n\nIt excels at complex, multi-step work, like a long mathematical proof or a contract with hundreds of cross-references. It avoids shortcuts and is smart enough to fix the root causes of software issues.\n\nAcross our benchmarks, Fable 5.1 sets a new standard, and at lower effort levels it can achieve similar or better results than Fable 5 at a much lower cost.\nClaude Fable 5.1 i",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/uVS88gnaxcg/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-09-01T19:21:24+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "ROF2Nv_KjOM",
+      "slug": "introducing-claude-fable-5-1",
+      "canonicalUrl": "https://www.youtube.com/watch?v=ROF2Nv_KjOM",
+      "title": "Introducing Claude Fable 5.1",
+      "description": "Claude Fable 5.1 is the latest upgrade to our most capable class of models. It excels at complex, long-running tasks, and its research capabilities offer an early glimpse of how AI will contribute to scientific progress.\n\nIt excels at complex, multi-step work, like a long mathematical proof or a contract with hundreds of cross-references. It avoids shortcuts and is smart enough to fix the root causes of software issues.\n\nAcross our benchmarks, Fable 5.1 sets a new standard, and at lower effort levels it can achieve similar or better results than Fable 5 at a much lower cost.\nClaude Fable 5.1 i",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/ROF2Nv_KjOM/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-09-01T18:02:31+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "UxJZrCFzTHY",
+      "slug": "model-hardware-standard-ai-operating-physical-equipment",
+      "canonicalUrl": "https://www.youtube.com/watch?v=UxJZrCFzTHY",
+      "title": "Model Hardware Standard: AI operating physical equipment",
+      "description": "The Model Hardware Standard (MHS) is a new standard for AI agents to safely operate physical equipment in scientific research and advanced manufacturing. \n\nMHS started as part of a beneficial deployments project between Anthropic and HHMI Janelia Research Campus and is evolving into a wider industry effort.\n\nThis video shows what MHS is, how it works, and early examples of AI agents operating lab and manufacturing equipment.\n\nMHS is now in research preview with select partners. Read more about how we're learning what AI can do in the physical world: https://www.anthropic.com/news/model-hardwar",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/UxJZrCFzTHY/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-08-28T00:40:16+00:00",
+      "difficulty": "advanced",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "djVUCj5i4sw",
+      "slug": "we-re-building-a-way-for-ai-models-to-connect-to-any-device-and-run-",
+      "canonicalUrl": "https://www.youtube.com/watch?v=djVUCj5i4sw",
+      "title": "We're building a way for AI models to connect to any device and run real experiments.",
+      "description": "Scientists spend a significant amount of their time just getting their devices to communicate with one another. Each device tends to have its own programming interface, and so far there has been no standardized way to integrate them, or to allow them to connect to AI. \n\nThe Model Hardware Standard (MHS) gives AI models one common way to connect to lab and manufacturing equipment and operate it safely, with limits built into each device.\n\nMHS started as a collaboration between Anthropic and HHMI Janelia Research Campus, and is beginning as a research preview with partners across science, roboti",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/djVUCj5i4sw/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-08-27T19:42:35+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "P1zBiAQU1IA",
+      "slug": "ai-models-can-now-help-run-physical-science-experiments",
+      "canonicalUrl": "https://www.youtube.com/watch?v=P1zBiAQU1IA",
+      "title": "AI models can now help run physical science experiments",
+      "description": "The Model Hardware Standard (MHS) is a new standard for AI agents to safely operate physical equipment in scientific research and advanced manufacturing. \n\nMHS began as a collaboration between Anthropic\u2019s Beneficial Deployments team and HHMI Janelia Research Campus. This video tells the story of how MHS was developed and shows how it can be used to accelerate scientific research. \n\nMHS is now in research preview with select partners. Read more about how we're learning what AI can do in the physical world: https://www.anthropic.com/news/model-hardware-standard-research-preview",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/P1zBiAQU1IA/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-08-27T17:54:32+00:00",
+      "difficulty": "advanced",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "iF5IWjOWcA4",
+      "slug": "how-icelanders-are-thinking-about-ai",
+      "canonicalUrl": "https://www.youtube.com/watch?v=iF5IWjOWcA4",
+      "title": "How Icelanders are thinking about AI",
+      "description": "In late 2025, Iceland\u2019s government launched one of the world\u2019s first national AI education pilots, giving teachers who volunteered access to AI tools.\n\nWe visited Iceland to find out how people are thinking about AI. \n\nMore information about the pilot: https://www.anthropic.com/news/anthropic-and-iceland-announce-one-of-the-world-s-first-national-ai-education-pilots",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/iF5IWjOWcA4/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-08-10T14:30:52+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "rKV5JcALQoQ",
+      "slug": "the-different-levels-of-how-claude-thinks",
+      "canonicalUrl": "https://www.youtube.com/watch?v=rKV5JcALQoQ",
+      "title": "The different levels of how Claude thinks",
+      "description": "Out of everything happening in your brain right now, only a tiny fraction is consciously accessible \u2014 thoughts you can describe, hold in mind, and reason with. We found a strikingly similar divide inside our AI model, Claude.\n\nOur experiments were inspired by a leading theory in neuroscience: the global workspace theory. It holds that a thought becomes consciously accessible when it enters a shared \"workspace\" that's broadcast across the brain. We found a set of representations in Claude\u2019s neural activity that play a similar role.\n\nRead more about the research here: https://www.anthropic.com/r",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/rKV5JcALQoQ/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-07-06T16:59:51+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "Y9Wz2PV404E",
+      "slug": "introducing-claude-fable-5",
+      "canonicalUrl": "https://www.youtube.com/watch?v=Y9Wz2PV404E",
+      "title": "Introducing Claude Fable 5",
+      "description": "Claude Fable 5 is our most capable model yet, now generally available. It\u2019s a Mythos-class model with safeguards that let us share it broadly without compromising on safety.\n\nIt can stay with complex tasks and hard problems for days, handling ambitious work across coding, research, analysis, finance, law, and beyond. \n\nLearn more: https://www.anthropic.com/news/claude-fable-5-mythos-5",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/Y9Wz2PV404E/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-06-09T17:00:05+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "j2knrqAzYVY",
+      "slug": "translating-claude-s-thoughts-into-language",
+      "canonicalUrl": "https://www.youtube.com/watch?v=j2knrqAzYVY",
+      "title": "Translating Claude\u2019s thoughts into language",
+      "description": "AI models like Claude talk in words but think in numbers. These numbers, called activations, encode Claude\u2019s thoughts, but not in a language we can read.\n\nWe are introducing Natural Language Autoencoders, or NLAs, which translate AI models\u2019 activations into readable text. NLAs have already helped us improve how we test our models for safety and better understand why they do what they do.\n\nRead more about this research on our blog: https://www.anthropic.com/research/natural-language-autoencoders",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/j2knrqAzYVY/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-05-07T17:01:21+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "O9zBMb9QWlw",
+      "slug": "why-agents-get-worse-over-time-and-how-subagents-fix-it",
+      "canonicalUrl": "https://www.youtube.com/watch?v=O9zBMb9QWlw",
+      "title": "Why Agents Get Worse Over Time and How Subagents Fix It",
+      "description": "Give an agent ten companies to research and by company seven its context window is buried in notes from the first six. Deep Agents, LangChain's open-source agent harness, has subagents built in, so the main agent can hand each task to a separate agent with a fresh context window and get back only the final result. The short also shows how to run subagents in parallel and when you shouldn't use them.\n\nThe full Introduction to Deep Agents course is free on LangChain Academy.\n\n#DeepAgents #Subagents #ContextEngineering",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/O9zBMb9QWlw/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-11T20:10:15+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "langgraph",
+          "name": "LangGraph"
+        },
+        {
+          "slug": "context-engineering",
+          "name": "Context Engineering"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "-wBg-FJt6VM",
+      "slug": "what-if-adding-a-teammate-was-as-easy-as-writing-a-job-description",
+      "canonicalUrl": "https://www.youtube.com/watch?v=-wBg-FJt6VM",
+      "title": "What If Adding a Teammate Was As Easy As Writing a Job Description?",
+      "description": "The Crew is a set of four agents that live in a team's Slack, built with LangSmith Managed Agents. Scout, the marketing agent, posts a weekly competitor roundup, and Pip, the product agent, tidies the backlog and suggests priorities for the sprint. Both run on a weekly schedule and also answer when someone calls them. On Friday, Lunchbox runs a quick lunch poll and already remembers that Sean is vegetarian and that the team vetoed the burrito place last week.\n\nThe second half opens Scout's folder, where instructions.md works as the job description. Other short files point Scout at the marketin",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/-wBg-FJt6VM/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-09T21:04:03+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "-sltx43yKww",
+      "slug": "langsmith-managed-agents-build-and-deploy-persistent-agents",
+      "canonicalUrl": "https://www.youtube.com/watch?v=-sltx43yKww",
+      "title": "LangSmith Managed Agents: Build and Deploy Persistent Agents",
+      "description": "LangSmith Managed Agents gives teams a simple path to build, deploy and improve persistent agents without spending months on the harness and runtime infrastructure. In this demo, a product manager describes a customer discovery agent in plain language and LangSmith Studio drafts and deploys it. A correction goes into the agent's memory for every future run, and the agent then moves into code to add a self-scheduling tool and a nightly dreaming job before it's redeployed with one command.\n\nManaged Agents bundles Deep Agents, an agent harness built for long-running tasks, with LangSmith Agent Se",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/-sltx43yKww/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-09T17:54:56+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "rag-and-memory",
+          "name": "RAG & Context Memory"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "ft1asCiFVGM",
+      "slug": "can-you-really-trust-an-llm-judge-agent-eval-questions-answered",
+      "canonicalUrl": "https://www.youtube.com/watch?v=ft1asCiFVGM",
+      "title": "Can You Really Trust an LLM Judge? Agent Eval Questions, Answered",
+      "description": "Divya Santhanam, an education engineer at LangChain, takes ten agent eval questions from developers and answers each one in under a minute. Start here if you're building your first eval suite or deciding whether a check belongs in code or with an LLM judge. Everything she covers works in LangSmith, whatever framework your agent is built on.\n\nChapters:\n0:00 Intro\n0:10 Where to start with agent evals\n0:42 Offline vs online evaluation\n1:15 The four types of agent evaluators\n1:59 Evals vs benchmarks\n2:31 Can you trust an LLM judge\n2:57 Evaluating agents not built with LangChain\n3:29 Code evaluator",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/ft1asCiFVGM/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-08T03:58:43+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "langgraph",
+          "name": "LangGraph"
+        },
+        {
+          "slug": "agent-evaluation",
+          "name": "Agent Evaluation"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "iMHmJ11AUNA",
+      "slug": "how-to-build-a-coding-agent-with-langsmith-managed-agents",
+      "canonicalUrl": "https://www.youtube.com/watch?v=iMHmJ11AUNA",
+      "title": "How to Build a Coding Agent with LangSmith Managed Agents",
+      "description": "Patch is a coding agent built with Managed Deep Agents. When someone tags it in a Slack thread and describes a feature, it opens a GitHub pull request with the code change and a description. In this demo it adds a share button to a homemade Tetris game and then turns the background purple, and a person reviews and merges each PR before the game redeploys.\n\nThe second half opens the agent's directory. agent.py sets the name and the model, Claude Sonnet, and instructions.md points Patch at the game's repo and lays out how to handle each kind of request. A few more lines connect Slack, the GitHub",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/iMHmJ11AUNA/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-07T17:59:00+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "Cg0-Z08xt1I",
+      "slug": "learn-with-langchain-academy",
+      "canonicalUrl": "https://www.youtube.com/watch?v=Cg0-Z08xt1I",
+      "title": "Learn with LangChain Academy",
+      "description": "LangChain Academy offers courses and certification programs for agent engineers, and this is a quick guide to finding the right one. The course library follows the agent development lifecycle. Courses on building agents use LangChain's open-source frameworks, including LangGraph and Deep Agents, and courses on taking an agent to production use LangSmith.\n\nIf you're not sure where to begin, start with a quickstart course, the shortest in the library. Once you know the basics, the LangChain Certified Agent Engineer certification tests all four lifecycle stages in a proctored exam.\n\n#LangChainAca",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/Cg0-Z08xt1I/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-07T17:26:04+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "langgraph",
+          "name": "LangGraph"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "eCgau90RSq0",
+      "slug": "orange-s-agent-stack-trusted-foundations-evals-and-governance-interr",
+      "canonicalUrl": "https://www.youtube.com/watch?v=eCgau90RSq0",
+      "title": "Orange's Agent Stack: Trusted Foundations, Evals, and Governance | Interrupt London",
+      "description": "Usman Javaid, Group Chief AI Officer at Orange, one of the world's leading telecommunications operators, talks with Harrison Chase, Co-Founder and CEO of LangChain, about how Orange, which he says has more than 400 AI use cases in production, is approaching agents with an AI-first mindset, aiming to reinvent business processes end to end rather than build agents on top of legacy processes. He shares examples from customer support and network operations, explains why Orange separates employee agents from business agents and which layers of its agent stack it standardizes centrally and which it ",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/eCgau90RSq0/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-07T13:59:03+00:00",
+      "difficulty": "advanced",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "langgraph",
+          "name": "LangGraph"
+        },
+        {
+          "slug": "agent-evaluation",
+          "name": "Agent Evaluation"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "vajWLt7JWyc",
+      "slug": "langchain-academy-new-course-improving-agents-with-evals",
+      "canonicalUrl": "https://www.youtube.com/watch?v=vajWLt7JWyc",
+      "title": "LangChain Academy New Course: Improving Agents with Evals",
+      "description": "Traditional software tests assume the same input always gives the same result, and agents break that assumption. The same input can produce different outputs across runs, and an agent can reach the right answer through a flawed sequence of tool calls. This new LangChain Academy course shows you how to build evals for your agent from the ground up, so you can measure its behavior systematically in LangSmith.\n\nYou'll start with the parts every eval is built from, then write code-based evaluators for what you can verify deterministically and use LLM-as-a-judge for what code can't capture. You'll ",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/vajWLt7JWyc/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-03T22:30:10+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "langgraph",
+          "name": "LangGraph"
+        },
+        {
+          "slug": "agent-evaluation",
+          "name": "Agent Evaluation"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "jQdwBmKmsqo",
+      "slug": "engine-goals-improve-agents-based-on-your-priorities",
+      "canonicalUrl": "https://www.youtube.com/watch?v=jQdwBmKmsqo",
+      "title": "Engine Goals: Improve Agents Based on Your Priorities",
+      "description": "Ben Tannyhill, Product Manager for LangSmith Engine, introduces Engine Goals. You tell Engine the outcome you want from your agent, and Engine uses that goal to decide which traces to investigate and which improvements to recommend.\n\nIn the demo, Ben works on an example go-to-market agent whose drafted sales emails need a lot of edits before reps send them. He asks Engine to make the emails better, and Engine turns that request into a metric it can track, the share of emails reps send without edits. Engine then compares runs where reps edited the draft with runs where they sent it as written. ",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/jQdwBmKmsqo/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-03T18:21:11+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-fundamentals",
+          "name": "Claude Fundamentals"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "CU8NG25nSLQ",
+      "slug": "should-you-build-your-own-gtm-agent-answered-in-65-seconds",
+      "canonicalUrl": "https://www.youtube.com/watch?v=CU8NG25nSLQ",
+      "title": "Should You Build Your Own GTM Agent? Answered in 65 Seconds",
+      "description": "Danny Lambert, who leads GTM engineering at LangChain, tells Julia Schottenstein when a company should build its own GTM agent. He'd want strong engineers with room to experiment and a business growing fast enough to need it, and he thinks a slower-growing company may do better starting with something off the shelf. With everyone now working from the same information, he argues the edge left in sales is execution, and that comes from building the system yourself.\n\nA clip from How we built LangChain's GTM agent, the full conversation on this channel.\n\n#GTMEngineering #Shorts",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/CU8NG25nSLQ/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-03T16:07:03+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "langgraph",
+          "name": "LangGraph"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "_ruf0tHfOMo",
+      "slug": "context-retrieval-memory-for-agents-langchain-academy",
+      "canonicalUrl": "https://www.youtube.com/watch?v=_ruf0tHfOMo",
+      "title": "Context Retrieval: Memory for Agents | LangChain Academy",
+      "description": "How do agents remember the right information at the right time? A model doesn't know private or recent information, so an agent has to search for it, much like a student in an open-book exam. Jess Weng, Education Engineer at LangChain, walks through the three places retrieval goes wrong and what Deep Agents, LangChain's open source agent harness, does about each one.\n\nThe full lesson is part of the free Deep Agents course on LangChain Academy.\nhttps://academy.langchain.com/courses/foundation-introduction-to-deepagents\n\n#DeepAgents #AgentHarness #AgentMemory",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/_ruf0tHfOMo/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-03T00:19:16+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "langgraph",
+          "name": "LangGraph"
+        },
+        {
+          "slug": "rag-and-memory",
+          "name": "RAG & Context Memory"
+        },
+        {
+          "slug": "agent-evaluation",
+          "name": "Agent Evaluation"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "lpfenT47boI",
+      "slug": "context-retrieval-and-memory-for-agents",
+      "canonicalUrl": "https://www.youtube.com/watch?v=lpfenT47boI",
+      "title": "Context Retrieval and Memory for Agents",
+      "description": "A model doesn't know private or recent information, and its context window can't hold everything, so an agent has to search for what it needs when it needs it. This video walks through the three ways that retrieval goes wrong and a fix for each, with examples from Deep Agents, LangChain's open-source agent harness. Deep Agents reads large files about 100 lines at a time and offloads any tool result over about 20,000 tokens to a file, so the agent keeps its context window for the work.\n\nChapters:\n0:00 Why agents need to retrieve context\n0:20 Searching efficiently with glob and grep\n0:46 Semanti",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/lpfenT47boI/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-01T17:01:29+00:00",
+      "difficulty": "advanced",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "langgraph",
+          "name": "LangGraph"
+        },
+        {
+          "slug": "rag-and-memory",
+          "name": "RAG & Context Memory"
+        },
+        {
+          "slug": "agent-evaluation",
+          "name": "Agent Evaluation"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "EoBi4486d24",
+      "slug": "how-to-update-an-agent-harness-from-traces-with-a-human-in-the-loop",
+      "canonicalUrl": "https://www.youtube.com/watch?v=EoBi4486d24",
+      "title": "How to update an agent harness from traces, with a human in the loop",
+      "description": "Harrison Chase walks through how to improve an agent's harness: look at traces, identify issues, and make changes based on what you find. He explains why a human should review those changes, since they usually propagate to all users, and how LangSmith Engine automates part of the process by clustering issues, proposing fixes, opening PRs, and adding tests and eval data points. From Interrupt London.",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/EoBi4486d24/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-01T15:33:38+00:00",
+      "difficulty": "advanced",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "agent-evaluation",
+          "name": "Agent Evaluation"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "egFi8ZWG3Sc",
+      "slug": "the-safety-net-behind-the-conversation-langsmith-for-mental-health-a",
+      "canonicalUrl": "https://www.youtube.com/watch?v=egFi8ZWG3Sc",
+      "title": "The Safety Net Behind the Conversation: LangSmith for Mental Health AI",
+      "description": "Marissa Saunders, Sr. Director, Engineering at Spring Health, a mental health platform that connects people with providers, explains how her teams use LangSmith to build observable and safe ways of serving AI agents in mental health, where clinicians often don't agree on the right response. She walks through their system: experts define rubrics and test sets and give feedback in LangSmith annotation queues, prompt-level edge cases run as LangSmith experiments on datasets with custom evaluators that non-technical folks can kick off, and VERA-MH, the open source evaluator Spring Health developed",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/egFi8ZWG3Sc/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-01T14:33:31+00:00",
+      "difficulty": "advanced",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "agent-evaluation",
+          "name": "Agent Evaluation"
+        },
+        {
+          "slug": "context-engineering",
+          "name": "Context Engineering"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "p3IQpjhufV0",
+      "slug": "how-stripe-built-their-ai-company-brain-on-langchain",
+      "canonicalUrl": "https://www.youtube.com/watch?v=p3IQpjhufV0",
+      "title": "How Stripe built their AI \"company brain\" on LangChain",
+      "description": "Stripe built Kai, an internal AI assistant with over 1,000 skills and 500 internal tools, and 83% of the company uses it every week. Loading all of that into one system prompt would leave the agent out of room before it started a task, so Stripe built Kai on Deep Agents, LangChain's open-source agent harness. Each skill carries its own list of allowed tools, so the agent loads only the handful it needs.\n\nOne Stripe engineer built the first working version in a week. Adoption grew 16-fold in about a month, and Kai now runs over 60,000 sessions a week.\n\n#DeepAgents #Stripe #AgentHarness #Context",
+      "whyUseful": "Real LangChain release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/p3IQpjhufV0/hqdefault.jpg",
+      "channelName": "LangChain",
+      "channelUrl": "https://www.youtube.com/@LangChain",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-30T21:00:16+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "langgraph",
+          "name": "LangGraph"
+        },
+        {
+          "slug": "claude-skills",
+          "name": "Claude Skills"
+        },
+        {
+          "slug": "context-engineering",
+          "name": "Context Engineering"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "JudTCGEvY8g",
+      "slug": "debug-your-agent-n8n-agents-course-7-7",
+      "canonicalUrl": "https://www.youtube.com/watch?v=JudTCGEvY8g",
+      "title": "Debug Your Agent (n8n Agents Course 7/7)",
+      "description": "Take the full course \ud83d\udc49 https://go.n8n.io/Ew9RB8\n\nView the full playlist \ud83d\udc49 https://go.n8n.io/ZPwLCG\n\n@liammcgarrigle closes the beginners AI agents course by showing how to debug an n8n agent through its sessions, traces, spans, and workflow executions. The example uses Rivet, a Slack sales desk agent with failed tool calls and a response that took more than six minutes.\n\nFollow the agent's reasoning loop to see which tools ran, what inputs they received, why an invalid request failed, and how the agent corrected a wrong product parameter. You will also learn how repeated empty knowledge base s",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/JudTCGEvY8g/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-09T17:47:45+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "dHIc9HNqwzQ",
+      "slug": "teach-your-agent-skills-n8n-agents-course-6-7",
+      "canonicalUrl": "https://www.youtube.com/watch?v=dHIc9HNqwzQ",
+      "title": "Teach Your Agent Skills (n8n Agents Course 6/7)",
+      "description": "Go here for the full course \ud83d\udc49 https://go.n8n.io/9jeVaT\n\nWatch the full course playlist \ud83d\udc49 https://go.n8n.io/HczYq4\n\nIn this video, @liammcgarrigle  explains how to give an AI agent the context it needs without bloating its system prompt. Using Rivet, a sales desk agent built in n8n Agent Builder, he shows where to place rules that apply to every message and why excess context can increase token costs and confuse an agent.\n\nYou will learn how tool descriptions can hold instructions tied to a specific action, such as converting order totals from cents to euros. Liam then creates a reusable call b",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/dHIc9HNqwzQ/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-07T14:00:17+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        },
+        {
+          "slug": "claude-skills",
+          "name": "Claude Skills"
+        },
+        {
+          "slug": "context-engineering",
+          "name": "Context Engineering"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "QE9i-wcDRQc",
+      "slug": "one-skill-file-for-every-ai-agent-via-mcp",
+      "canonicalUrl": "https://www.youtube.com/watch?v=QE9i-wcDRQc",
+      "title": "One skill file for every AI agent, via MCP",
+      "description": "Skills over MCP support in n8n: https://go.n8n.io/vfTEa6\n\nLearn how to build and manage skills \ud83d\udc49 https://go.n8n.io/rpTlI4\n\nConnect an MCP client to n8n \ud83d\udc49 https://go.n8n.io/05yQdX\n\nLeonardo Grigorio shows how to manage reusable AI agent skills in n8n instead of updating the same instructions across every agent and AI client.\n\nSee how skills over MCP make n8n skills available in tools such as Claude Code, including the steps to enable instance level MCP, authenticate a client, and confirm which skills it can access. Leonardo also covers the Skills hub, skill descriptions, supporting files, and h",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/QE9i-wcDRQc/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-07T10:45:52+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-code",
+          "name": "Claude Code"
+        },
+        {
+          "slug": "mcp-development",
+          "name": "MCP Development"
+        },
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "1OkRZXH7ZAs",
+      "slug": "give-your-agent-tools-n8n-agents-course-5-7",
+      "canonicalUrl": "https://www.youtube.com/watch?v=1OkRZXH7ZAs",
+      "title": "Give Your Agent Tools (n8n Agents Course 5/7)",
+      "description": "Go here for the full course and get video content in one place \ud83d\udc49 https://go.n8n.io/O1tIDP\n\nWatch the full course playlist \ud83d\udc49 https://go.n8n.io/DiMjbj\n\nSign up for mockingbird test API: https://go.n8n.io/cK12M1\nMockingBird API Docs: https://go.n8n.io/ga815s\n\nIn this video, @liammcgarrigle explains how to give an n8n AI agent tools that can look up and change customer, order, and stock data. The example extends Rivet, a sales desk agent connected to a Slack channel.\n\nYou will learn the differences between individual tools, MCP connections, and workflow tools. Liam configures HTTP Request tools fo",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/1OkRZXH7ZAs/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-04T13:45:33+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "mcp-development",
+          "name": "MCP Development"
+        },
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "DGLlq7GI9-Q",
+      "slug": "smash-the-black-box-and-get-building-with-n8n-assistant",
+      "canonicalUrl": "https://www.youtube.com/watch?v=DGLlq7GI9-Q",
+      "title": "Smash the black box and get building with n8n Assistant",
+      "description": "No more AI black box. See, tweak and own every step of your AI workflows with n8n.\n\nCheck out n8n: https://go.n8n.io/CMKaS8",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/DGLlq7GI9-Q/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-03T09:00:14+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "iSc9RjgWDhc",
+      "slug": "put-your-agent-where-you-chat-n8n-agents-course-4-7",
+      "canonicalUrl": "https://www.youtube.com/watch?v=iSc9RjgWDhc",
+      "title": "Put Your Agent Where You Chat (n8n Agents Course 4/7)",
+      "description": "Go here for the full course \ud83d\udc49 https://go.n8n.io/0Sqgvg\n\nWatch the full course playlist \ud83d\udc49 https://go.n8n.io/LUJT5r\n\nIn this video, @liammcgarrigle explains how to connect an n8n AI agent to Slack and the built-in n8n chat interface. The example uses Rivet, a sales desk agent, to show how one published agent can be available in several chat channels without maintaining separate versions.\n\nYou will see the quick n8n Cloud Slack installation and the manual setup for self-hosted n8n. The manual flow covers creating a Slack app from a manifest, adding the bot token and signing secret, publishing the",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/iSc9RjgWDhc/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-12-02T13:30:36+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "FGGU8nB4Tfw",
+      "slug": "set-up-your-agent-n8n-agents-course-3-7",
+      "canonicalUrl": "https://www.youtube.com/watch?v=FGGU8nB4Tfw",
+      "title": "Set Up Your Agent (n8n Agents Course 3/7)",
+      "description": "Go here for the full course \ud83d\udc49 https://go.n8n.io/dvQg8D\n\nWatch the full course playlist \ud83d\udc49 https://go.n8n.io/gT87kl\n\nIn this video, @liammcgarrigle  explains how to start building an AI agent in n8n by creating Rivet, a sales desk agent for an industrial company. You will see how to choose a name and model, use n8n gateway credits, and set a monthly budget with a cost cap per session.\n\nThe lesson covers what to put in an agent's instructions, including its role, company context, response style, and rules against inventing prices, stock, orders, or shipping details. Liam then tests the draft to c",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/FGGU8nB4Tfw/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-30T13:30:08+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        },
+        {
+          "slug": "context-engineering",
+          "name": "Context Engineering"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "xhvt1cfPS68",
+      "slug": "when-to-use-an-agent-vs-workflow-n8n-agents-course-2-7",
+      "canonicalUrl": "https://www.youtube.com/watch?v=xhvt1cfPS68",
+      "title": "When to Use an Agent vs Workflow (n8n Agents Course 2/7)",
+      "description": "Take the full beginner AI agents course \ud83d\udc49 https://go.n8n.io/3GqEZT\n\nWatch the full course playlist \ud83d\udc49 https://go.n8n.io/vviq9N\n\nIn this video, @liammcgarrigle teaches what an AI agent is, how it differs from a standard n8n workflow, and when each approach fits an automation task. You will learn how agents choose their own next steps, while workflows follow a process defined in advance.\n\nThe lesson covers the three main parts of an agent: an AI model, instructions, and tools. It also shows how an agent works in a loop by reading a request, deciding whether to act, using a tool, and reviewing the",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/xhvt1cfPS68/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-26T14:00:14+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "0-HhF4PDMZk",
+      "slug": "my-agent-chases-late-invoices-nod-demo",
+      "canonicalUrl": "https://www.youtube.com/watch?v=0-HhF4PDMZk",
+      "title": "My Agent Chases Late Invoices (Nod demo)",
+      "description": "Check out and Install Nod \ud83d\udc49 https://go.n8n.io/dijOwp\n\nIn this video, Oli Morris explains how to automate overdue invoice chasing with Nod, FreeAgent, Gmail, and n8n. The agent checks FreeAgent for unpaid invoices, then writes a personalized payment reminder for each customer based on how many days the invoice is overdue.\n\nYou will see how Nod changes the email tone from a friendly nudge to a firm request for a payment date. It creates reviewable Gmail drafts, waits for approval before sending, and keeps later reminders grouped in the same Gmail conversation.\n\nOli then schedules the task to run",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/0-HhF4PDMZk/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-25T15:00:03+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "O1ZOvWV7spk",
+      "slug": "let-s-build-an-ai-agent-n8n-agents-course-1-7",
+      "canonicalUrl": "https://www.youtube.com/watch?v=O1ZOvWV7spk",
+      "title": "Let's Build an AI Agent (n8n Agents Course 1/7)",
+      "description": "Take the free full structured course and earn a certificate on completion \ud83d\udc49 https://go.n8n.io/GE42c9\n\nThe full course playlist can be found here \ud83d\udc49 https://go.n8n.io/o1OeFw\n\nIn this video, @liammcgarrigle explains how the Beginner AI Agents Course uses a fictional sales team to teach you how to build your first AI agent in n8n. You will meet Annabella, a sales coordinator handling repetitive inventory questions, and see the problem the course agent will solve.\n\nThe seven-part YouTube series follows the build of Rivet, an AI agent for the company's sales team. The same material is available as a",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/O1ZOvWV7spk/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-24T14:21:39+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "sDYhiR3i8Y0",
+      "slug": "i-gave-an-agent-my-gmail-inbox-nod",
+      "canonicalUrl": "https://www.youtube.com/watch?v=sDYhiR3i8Y0",
+      "title": "I Gave an Agent My Gmail Inbox (Nod)",
+      "description": "Check out and install Nod \ud83d\udc49 https://go.n8n.io/6pyQqA\n\nIn this video, @liammcgarrigle  explains how he uses Nod to clean up a Gmail inbox with more than 2,000 unread messages and keep future notifications out of the way. He asks the agent to preserve emails from real people and important alerts while sorting or unsubscribing from low value messages.\n\nYou will see Nod inspect Gmail, create labels, archive old mail, and generate 16 native Gmail filters. Liam also shows how background tasks expose their tool activity, how the integrated browser handles an Okta sign-in, and how verification codes s",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/sDYhiR3i8Y0/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-18T17:57:24+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "Ykbdk4GA27A",
+      "slug": "stop-filing-invoices-manually-i-have-nod-do-it",
+      "canonicalUrl": "https://www.youtube.com/watch?v=Ykbdk4GA27A",
+      "title": "Stop Filing Invoices Manually - I have Nod Do It",
+      "description": "Check out Nod \ud83d\udc49 https://go.n8n.io/yCmeqM\n\nIn this video, Oli Morris explains how Nod processes supplier invoices from a local Downloads folder and enters them into FreeAgent with a single plain English request.\n\nNod reads each PDF, extracts the supplier, total and due date, checks for duplicates, and creates missing contacts. It then adds each bill with the original invoice attached and reads the records back to confirm they were saved. When tax treatment or account categories are unclear, the agent asks for a decision instead of changing accounting settings on its own.\n\nYou will see how to gi",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/Ykbdk4GA27A/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-17T18:46:41+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "RvOErUwZq1g",
+      "slug": "how-to-move-ai-agents-from-prototype-to-production",
+      "canonicalUrl": "https://www.youtube.com/watch?v=RvOErUwZq1g",
+      "title": "How to Move AI Agents from Prototype to Production",
+      "description": "Build an AI agent with n8n \ud83d\udc49 https://go.n8n.io/d0OoO9\n\nIn this video, Leonardo Araujo explains how to move AI agents from prototype to production with n8n. Using a customer support agent, he shows why a demo that works in testing can fail when it faces unexpected requests, malformed outputs, excessive tool calls, prompt injection, or risky actions.\n\nYou will learn six practical steps for AI agent deployment. Split the agent into smaller workflows, keep changing knowledge outside the system prompt, require structured JSON, cap iterations and costs, restrict access to customer data, and add logs",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/RvOErUwZq1g/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-13T19:07:42+00:00",
+      "difficulty": "advanced",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        },
+        {
+          "slug": "context-engineering",
+          "name": "Context Engineering"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "21rpBqSku-8",
+      "slug": "nod-a-personal-ai-agent-that-runs-on-your-laptop",
+      "canonicalUrl": "https://www.youtube.com/watch?v=21rpBqSku-8",
+      "title": "Nod: A Personal AI Agent That Runs on Your Laptop",
+      "description": "Download Nod and try it locally \ud83d\udc49 https://go.n8n.io/W2DNxx\n\nIn this video, Oli Morris explains how Nod, an open source personal agent from n8n Labs, can complete browser tasks on websites that do not have an API. Nod runs on your own computer and accepts requests from your laptop or phone.\n\nThe demo uses Telegram to send Nod a photo of an outfit. Nod searches online shops, signs in with saved credentials, handles two-step authentication, and fills a basket for review before payment. Oli also covers how Nod's encrypted Vault keeps logins on the local machine and how its controls limit instructi",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/21rpBqSku-8/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-11T15:35:31+00:00",
+      "difficulty": "intermediate",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "cjEK7V9GucQ",
+      "slug": "introducing-nod-an-open-source-personal-ai-agent-from-n8n",
+      "canonicalUrl": "https://www.youtube.com/watch?v=cjEK7V9GucQ",
+      "title": "Introducing Nod: An Open-Source Personal AI Agent from n8n",
+      "description": "Meet Nod, an open-source personal AI agent from n8n Labs that runs on your computer.\n\nNod connects to your apps and uses its own browser to work on websites without an integration. It remembers your preferences across conversations, supports scheduled tasks, and lets you choose your AI provider.\n\nNod comes from n8n Labs, our small team exploring ideas beyond the core n8n product. It\u2019s a standalone app, so you don\u2019t need an n8n account.\n\nThis is a research preview. Share your feedback in the comments or through \u201cSend feedback\u201d in Nod\n\nLearn more:\n\u2192 Read the launch post: https://blog.n8n.io/meet",
+      "whyUseful": "Real n8n release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/cjEK7V9GucQ/hqdefault.jpg",
+      "channelName": "n8n",
+      "channelUrl": "https://www.youtube.com/@n8n-io",
+      "channelClassification": "official",
+      "categorySlug": "automation",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": "2026-11-11T13:26:02+00:00",
+      "difficulty": "beginner",
+      "isFeatured": false,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_atom_rss+oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "n8n",
+          "name": "n8n Workflows"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "6eBSHbLKuN0",
+      "slug": "mastering-claude-code-in-30-minutes",
+      "canonicalUrl": "https://www.youtube.com/watch?v=6eBSHbLKuN0",
+      "title": "Mastering Claude Code in 30 minutes",
+      "description": "Mastering Claude Code in 30 minutes by Anthropic.",
+      "whyUseful": "Real Anthropic release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/6eBSHbLKuN0/hqdefault.jpg",
+      "channelName": "Anthropic",
+      "channelUrl": "https://www.youtube.com/@anthropic-ai",
+      "channelClassification": "official",
+      "categorySlug": "claude-ecosystem",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": null,
+      "difficulty": "beginner",
+      "isFeatured": true,
+      "isOfficial": true,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "claude-code",
+          "name": "Claude Code"
+        }
+      ]
+    },
+    {
+      "youtubeVideoId": "kQmXtrmQ5Zg",
+      "slug": "building-agents-with-model-context-protocol-full-workshop-with-mahes",
+      "canonicalUrl": "https://www.youtube.com/watch?v=kQmXtrmQ5Zg",
+      "title": "Building Agents with Model Context Protocol - Full Workshop with Mahesh Murag of Anthropic",
+      "description": "Building Agents with Model Context Protocol - Full Workshop with Mahesh Murag of Anthropic by AI Engineer.",
+      "whyUseful": "Real AI Engineer release verified via YouTube oEmbed on 2026-12-12.",
+      "prerequisites": [],
+      "thumbnailUrl": "https://i.ytimg.com/vi/kQmXtrmQ5Zg/hqdefault.jpg",
+      "channelName": "AI Engineer",
+      "channelUrl": "https://www.youtube.com/@aiDotEngineer",
+      "channelClassification": "community",
+      "categorySlug": "ai-development",
+      "durationSeconds": null,
+      "durationLabel": null,
+      "publishedAt": null,
+      "difficulty": "intermediate",
+      "isFeatured": true,
+      "isOfficial": false,
+      "popularityScore": 0,
+      "availabilityStatus": "available",
+      "embeddingAllowed": true,
+      "transcriptAvailable": false,
+      "provenanceSource": "youtube_oembed",
+      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "topics": [
+        {
+          "slug": "mcp-development",
+          "name": "MCP Development"
+        },
+        {
+          "slug": "rag-and-memory",
+          "name": "RAG & Context Memory"
+        },
+        {
+          "slug": "context-engineering",
+          "name": "Context Engineering"
+        }
+      ]
+    }
+  ]
+}

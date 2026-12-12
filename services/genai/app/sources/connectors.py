@@ -35,7 +35,9 @@ class ExternalResourceCandidate:
     surfaces: list[str] = field(default_factory=lambda: ["claude_code"])
     tags: list[str] = field(default_factory=list)
     external_id: str | None = None
-    popularity_score: int = 50
+    popularity_score: int = 0
+    license_spdx: str | None = None
+    origin_kind: str = "community"
 
 
 @dataclass
@@ -49,6 +51,7 @@ class SourceFetchOutcome:
     total_available_estimate: int | None
     inaccessible_sections: list[str]
     items: list[ExternalResourceCandidate]
+    api_quota_note: str | None = None
     error: str | None = None
 
 
@@ -127,6 +130,8 @@ def fetch_claude_plugins_official(client: httpx.Client) -> SourceFetchOutcome:
 
         homepage = str(p.get("homepage") or repo_url)
         is_external = isinstance(src_obj, str) and "external_plugins" in src_obj
+        license_raw = p.get("license")
+        license_spdx = str(license_raw).strip() if isinstance(license_raw, str) and license_raw.strip() else None
         items.append(
             ExternalResourceCandidate(
                 slug=slugify(f"plugin-{name}"),
@@ -148,7 +153,9 @@ def fetch_claude_plugins_official(client: httpx.Client) -> SourceFetchOutcome:
                 surfaces=["claude_code"],
                 tags=["claude-code", "plugin", cat_raw] + (["partner"] if is_external else ["anthropic"]),
                 external_id=name,
-                popularity_score=85 if not is_external else 78,
+                popularity_score=0,
+                license_spdx=license_spdx,
+                origin_kind="third_party" if is_external else "official_anthropic",
             )
         )
     return SourceFetchOutcome(
@@ -206,7 +213,8 @@ def fetch_anthropic_skills_repo(client: httpx.Client) -> SourceFetchOutcome:
                 surfaces=["claude_code", "claude_desktop"],
                 tags=["skill", "anthropic", "claude-code"],
                 external_id=skill_name,
-                popularity_score=90,
+                popularity_score=0,
+                origin_kind="official_anthropic",
             )
         )
     return SourceFetchOutcome(
@@ -219,6 +227,7 @@ def fetch_anthropic_skills_repo(client: httpx.Client) -> SourceFetchOutcome:
         total_available_estimate=len(paths),
         inaccessible_sections=[],
         items=items,
+        api_quota_note=f"GitHub REST API x-ratelimit-remaining={r.headers.get('x-ratelimit-remaining', 'unknown')}",
     )
 
 
@@ -251,7 +260,8 @@ def fetch_mcp_official_servers(client: httpx.Client) -> SourceFetchOutcome:
                 surfaces=["claude_desktop", "claude_code", "mcp_client"],
                 tags=["mcp", "official", name],
                 external_id=name,
-                popularity_score=92,
+                popularity_score=0,
+                origin_kind="open_source",
             )
         )
     return SourceFetchOutcome(
@@ -264,6 +274,93 @@ def fetch_mcp_official_servers(client: httpx.Client) -> SourceFetchOutcome:
         total_available_estimate=len(dirs),
         inaccessible_sections=[],
         items=items,
+        api_quota_note=f"GitHub REST API x-ratelimit-remaining={r.headers.get('x-ratelimit-remaining', 'unknown')}",
+    )
+
+
+def fetch_github_org_repos(
+    client: httpx.Client,
+    org: str,
+    *,
+    is_official: bool = True,
+    default_origin_kind: str = "official_anthropic",
+) -> SourceFetchOutcome:
+    base = f"https://github.com/{org}"
+    r = client.get(f"https://api.github.com/orgs/{org}/repos", params={"per_page": 100, "type": "public", "sort": "stars"})
+    r.raise_for_status()
+    repos = r.json()
+    items: list[ExternalResourceCandidate] = []
+    for repo in repos:
+        if repo.get("fork"):
+            continue
+        name = str(repo.get("name") or "").strip()
+        if not name:
+            continue
+        desc = str(repo.get("description") or f"Public open-source repository {org}/{name}.").strip()
+        html_url = str(repo.get("html_url") or f"{base}/{name}")
+        homepage_raw = str(repo.get("homepage") or "").strip()
+        homepage = homepage_raw if homepage_raw.startswith("https://") else None
+        lic = repo.get("license") or {}
+        spdx = lic.get("spdx_id") if isinstance(lic, dict) else None
+        license_spdx = str(spdx) if spdx and spdx != "NOASSERTION" else None
+        stars = int(repo.get("stargazers_count") or 0)
+        low = f"{name} {desc}".lower()
+
+        if "sdk" in name.lower():
+            t_type, cat = "sdk", "genai-engineering"
+        elif "course" in name.lower():
+            t_type, cat = "course", "learning-paths"
+        elif "template" in low or "starter" in low or "quickstart" in low:
+            t_type, cat = "template", "genai-engineering"
+        elif "inspector" in name.lower() or "framework" in low or "agent-sdk" in name.lower():
+            t_type, cat = "framework", "autonomous-agents"
+        elif "mcp" in low or org == "modelcontextprotocol":
+            t_type, cat = "mcp", "mcp-servers"
+        else:
+            t_type, cat = "repository", "genai-engineering"
+
+        topics = [str(tp) for tp in (repo.get("topics") or [])[:5]]
+        lang = str(repo.get("language") or "").strip()
+        if lang and lang.lower() not in topics:
+            topics.append(lang.lower())
+
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"gh-{org}-{name}"),
+                name=f"{org}/{name}",
+                tool_type=t_type,
+                category_slug=cat,
+                tagline=desc[:160],
+                description=desc,
+                official_url=homepage or html_url,
+                repo_url=html_url,
+                docs_url=f"{html_url}#readme",
+                source_base_url=base,
+                source_name=f"GitHub Org: {org}",
+                is_official=is_official,
+                pricing_model="open_source",
+                difficulty="intermediate",
+                surfaces=["claude_code", "api", "mcp_client"] if "mcp" in low else ["claude_code", "api"],
+                tags=topics or [org, t_type],
+                external_id=str(repo.get("full_name") or f"{org}/{name}"),
+                popularity_score=stars,
+                license_spdx=license_spdx,
+                origin_kind=default_origin_kind,
+            )
+        )
+
+    rem = r.headers.get("x-ratelimit-remaining", "unknown")
+    return SourceFetchOutcome(
+        source_name=f"GitHub Org: {org}",
+        base_url=base,
+        source_type="github",
+        provider_kind="github_org_api",
+        is_official=is_official,
+        access_status="complete" if len(repos) < 100 else "partial",
+        total_available_estimate=len(repos),
+        inaccessible_sections=["Forked repositories excluded to keep canonical original projects"] if len(items) < len(repos) else [],
+        items=items,
+        api_quota_note=f"GitHub REST API x-ratelimit-remaining={rem}",
     )
 
 
@@ -304,7 +401,8 @@ def fetch_academy_courses(client: httpx.Client) -> SourceFetchOutcome:
                 surfaces=["claude_web", "claude_code", "api"],
                 tags=["academy", "course", "anthropic"],
                 external_id=c_slug,
-                popularity_score=94,
+                popularity_score=0,
+                origin_kind="educational",
             )
         )
     return SourceFetchOutcome(
@@ -354,7 +452,8 @@ def fetch_claude_marketplace(client: httpx.Client) -> SourceFetchOutcome:
                 surfaces=["claude_web", "claude_desktop", "claude_code"],
                 tags=["claude-marketplace", t_type, item_slug],
                 external_id=path,
-                popularity_score=91,
+                popularity_score=0,
+                origin_kind="third_party" if section == "connectors" else "official_anthropic",
             )
         )
     return SourceFetchOutcome(
@@ -370,7 +469,7 @@ def fetch_claude_marketplace(client: httpx.Client) -> SourceFetchOutcome:
     )
 
 
-def fetch_docs_anthropic_llms(client: httpx.Client, limit: int = 45) -> SourceFetchOutcome:
+def fetch_docs_anthropic_llms(client: httpx.Client, limit: int = 120) -> SourceFetchOutcome:
     base = "https://docs.anthropic.com/"
     r = client.get("https://docs.anthropic.com/llms.txt")
     r.raise_for_status()
@@ -401,7 +500,8 @@ def fetch_docs_anthropic_llms(client: httpx.Client, limit: int = 45) -> SourceFe
                 surfaces=["api", "claude_code"],
                 tags=["documentation", "anthropic", "api"],
                 external_id=slug_part,
-                popularity_score=88,
+                popularity_score=0,
+                origin_kind="official_anthropic",
             )
         )
         if len(items) >= limit:
@@ -419,7 +519,7 @@ def fetch_docs_anthropic_llms(client: httpx.Client, limit: int = 45) -> SourceFe
     )
 
 
-def fetch_claude_code_docs(client: httpx.Client, limit: int = 40) -> SourceFetchOutcome:
+def fetch_claude_code_docs(client: httpx.Client, limit: int = 100) -> SourceFetchOutcome:
     base = "https://code.claude.com/docs/en/"
     r = client.get("https://code.claude.com/docs/sitemap.xml")
     r.raise_for_status()
@@ -447,7 +547,8 @@ def fetch_claude_code_docs(client: httpx.Client, limit: int = 40) -> SourceFetch
                 surfaces=["claude_code"],
                 tags=["claude-code", "documentation"],
                 external_id=slug_part,
-                popularity_score=89,
+                popularity_score=0,
+                origin_kind="official_anthropic",
             )
         )
     return SourceFetchOutcome(
@@ -463,7 +564,7 @@ def fetch_claude_code_docs(client: httpx.Client, limit: int = 40) -> SourceFetch
     )
 
 
-def fetch_claudemarket_api(client: httpx.Client, per_type_limit: int = 35) -> SourceFetchOutcome:
+def fetch_claudemarket_api(client: httpx.Client, per_type_limit: int = 100) -> SourceFetchOutcome:
     base = "https://claudemarket.ai/"
     items: list[ExternalResourceCandidate] = []
     total_est = 0
@@ -489,6 +590,9 @@ def fetch_claudemarket_api(client: httpx.Client, per_type_limit: int = 35) -> So
                 if row.get("owner") and row.get("repo")
                 else f"https://claudemarket.ai/{t_type}s/{slug_raw}"
             )
+            stars = int(row.get("stars") or row.get("stargazers_count") or 0)
+            lic = row.get("license")
+            license_spdx = str(lic).strip() if isinstance(lic, str) and lic.strip() else None
             items.append(
                 ExternalResourceCandidate(
                     slug=slugify(f"cm-{t_type}-{slug_raw}"),
@@ -506,7 +610,9 @@ def fetch_claudemarket_api(client: httpx.Client, per_type_limit: int = 35) -> So
                     surfaces=["claude_code", "claude_desktop"],
                     tags=["community", t_type, "claudemarket"],
                     external_id=slug_raw,
-                    popularity_score=74,
+                    popularity_score=stars,
+                    license_spdx=license_spdx,
+                    origin_kind="open_source" if "github.com" in url else "community",
                 )
             )
     return SourceFetchOutcome(
@@ -522,40 +628,52 @@ def fetch_claudemarket_api(client: httpx.Client, per_type_limit: int = 35) -> So
     )
 
 
-def fetch_smithery_registry(client: httpx.Client, page_size: int = 50) -> SourceFetchOutcome:
+def fetch_smithery_registry(client: httpx.Client, page_size: int = 50, pages: int = 1) -> SourceFetchOutcome:
     base = "https://smithery.ai/"
-    r = client.get("https://registry.smithery.ai/servers", params={"pageSize": page_size, "page": 1})
-    r.raise_for_status()
-    data = r.json()
-    pag = data.get("pagination", {})
-    total_count = int(pag.get("totalCount") or 0)
     items: list[ExternalResourceCandidate] = []
-    for srv in data.get("servers", []):
-        qname = str(srv.get("qualifiedName") or srv.get("id") or "")
-        name = str(srv.get("displayName") or qname).strip()
-        if not name:
-            continue
-        desc = str(srv.get("description") or f"MCP server {name} registered on Smithery.").strip()
-        homepage = str(srv.get("homepage") or f"https://smithery.ai/server/{qname}")
-        items.append(
-            ExternalResourceCandidate(
-                slug=slugify(f"smithery-{qname}"),
-                name=name,
-                tool_type="mcp",
-                category_slug="mcp-servers",
-                tagline=desc[:160],
-                description=desc,
-                official_url=homepage if homepage.startswith("https://") else f"https://smithery.ai/server/{qname}",
-                source_base_url=base,
-                source_name="Smithery MCP Registry",
-                is_official=False,
-                pricing_model="open_source",
-                surfaces=["claude_desktop", "claude_code", "mcp_client"],
-                tags=["mcp", "smithery", "community"],
-                external_id=qname,
-                popularity_score=80,
+    total_count = 0
+    total_pages = 10
+
+    for page_num in range(1, max(1, pages) + 1):
+        r = client.get("https://registry.smithery.ai/servers", params={"pageSize": page_size, "page": page_num})
+        r.raise_for_status()
+        data = r.json()
+        pag = data.get("pagination", {})
+        total_count = int(pag.get("totalCount") or total_count)
+        total_pages = int(pag.get("totalPages") or total_pages)
+        servers = data.get("servers", [])
+        if not servers:
+            break
+        for srv in servers:
+            qname = str(srv.get("qualifiedName") or srv.get("id") or "")
+            name = str(srv.get("displayName") or qname).strip()
+            if not name:
+                continue
+            desc = str(srv.get("description") or f"MCP server {name} registered on Smithery.").strip()
+            homepage = str(srv.get("homepage") or f"https://smithery.ai/server/{qname}")
+            use_count = int(srv.get("useCount") or 0)
+            items.append(
+                ExternalResourceCandidate(
+                    slug=slugify(f"smithery-{qname}"),
+                    name=name,
+                    tool_type="mcp",
+                    category_slug="mcp-servers",
+                    tagline=desc[:160],
+                    description=desc,
+                    official_url=homepage if homepage.startswith("https://") else f"https://smithery.ai/server/{qname}",
+                    source_base_url=base,
+                    source_name="Smithery MCP Registry",
+                    is_official=False,
+                    pricing_model="open_source",
+                    surfaces=["claude_desktop", "claude_code", "mcp_client"],
+                    tags=["mcp", "smithery", "community"],
+                    external_id=qname,
+                    popularity_score=use_count,
+                    origin_kind="community",
+                )
             )
-        )
+        if page_num >= total_pages:
+            break
     return SourceFetchOutcome(
         source_name="Smithery MCP Registry",
         base_url=base,
@@ -564,12 +682,12 @@ def fetch_smithery_registry(client: httpx.Client, page_size: int = 50) -> Source
         is_official=False,
         access_status="partial",
         total_available_estimate=total_count,
-        inaccessible_sections=[f"Public registry endpoint caps unauthenticated listing at {pag.get('totalPages', 10)} pages"],
+        inaccessible_sections=[f"Public registry endpoint exposes {total_pages} pages unauthenticated (~{total_count} total listed)"],
         items=items,
     )
 
 
-def fetch_sitemap_directory(client: httpx.Client, base: str, name: str, sitemap_url: str, limit: int = 40) -> SourceFetchOutcome:
+def fetch_sitemap_directory(client: httpx.Client, base: str, name: str, sitemap_url: str, limit: int = 100) -> SourceFetchOutcome:
     r = client.get(sitemap_url)
     r.raise_for_status()
     locs = [el.text for el in ET.fromstring(r.text).iter() if el.tag.endswith("loc") and el.text]
@@ -594,7 +712,8 @@ def fetch_sitemap_directory(client: httpx.Client, base: str, name: str, sitemap_
                 surfaces=["claude_code", "claude_desktop"],
                 tags=["community", t_type],
                 external_id=slug_part,
-                popularity_score=70,
+                popularity_score=0,
+                origin_kind="community",
             )
         )
     return SourceFetchOutcome(
@@ -622,6 +741,14 @@ def run_connector_for_source(base_url: str, client: httpx.Client | None = None) 
             return fetch_anthropic_skills_repo(c)
         if "modelcontextprotocol/servers" in url:
             return fetch_mcp_official_servers(c)
+        if url in ("https://github.com/anthropics", "https://github.com/modelcontextprotocol"):
+            org = url.rsplit("/", 1)[-1]
+            return fetch_github_org_repos(
+                c,
+                org,
+                is_official=True,
+                default_origin_kind="official_anthropic" if org == "anthropics" else "open_source",
+            )
         if "academy.claude.com" in url:
             return fetch_academy_courses(c)
         if "claude.com/marketplace" in url:
@@ -633,7 +760,7 @@ def run_connector_for_source(base_url: str, client: httpx.Client | None = None) 
         if "claudemarket.ai" in url:
             return fetch_claudemarket_api(c)
         if "smithery.ai" in url:
-            return fetch_smithery_registry(c)
+            return fetch_smithery_registry(c, pages=2)
         if "claude-marketplace.com" in url:
             return fetch_sitemap_directory(c, "https://claude-marketplace.com/", "Claude-Marketplace.com", "https://claude-marketplace.com/sitemap.xml")
         if "mcp.so" in url:

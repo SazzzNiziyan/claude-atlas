@@ -26,7 +26,29 @@ class SourceSyncSummary:
     duplicate_count: int
     total_available_estimate: int | None
     inaccessible_sections: list[str]
+    validated_count: int = 0
+    rejected_count: int = 0
+    api_quota_note: str | None = None
     error: str | None = None
+
+
+def validate_candidates(
+    candidates: list[ExternalResourceCandidate],
+) -> tuple[list[ExternalResourceCandidate], int]:
+    """Validate required fields and HTTPS scheme before deduplication or persistence."""
+    valid: list[ExternalResourceCandidate] = []
+    rejected = 0
+    for cand in candidates:
+        if (
+            not cand.name.strip()
+            or not cand.tagline.strip()
+            or not cand.description.strip()
+            or not cand.official_url.startswith("https://")
+        ):
+            rejected += 1
+            continue
+        valid.append(cand)
+    return valid, rejected
 
 
 def deduplicate_candidates(
@@ -72,7 +94,8 @@ def sync_external_source(
     """
     validate_safe_external_url(base_url, allowed_domains=[], resolve_dns=client is None)
     outcome: SourceFetchOutcome = run_connector_for_source(base_url, client=client)
-    unique_items, in_batch_dups = deduplicate_candidates(outcome.items)
+    valid_items, rejected_count = validate_candidates(outcome.items)
+    unique_items, in_batch_dups = deduplicate_candidates(valid_items)
 
     if not persist_to_db:
         return SourceSyncSummary(
@@ -85,6 +108,9 @@ def sync_external_source(
             duplicate_count=in_batch_dups,
             total_available_estimate=outcome.total_available_estimate,
             inaccessible_sections=outcome.inaccessible_sections,
+            validated_count=len(valid_items),
+            rejected_count=rejected_count,
+            api_quota_note=outcome.api_quota_note,
             error=outcome.error,
         )
 
@@ -154,14 +180,14 @@ def sync_external_source(
                 INSERT INTO tools (
                     slug, external_id, name, tool_type, tagline, description, category_id, source_id,
                     official_url, repo_url, docs_url, pricing_model, verification_status, publication_status,
-                    is_official, difficulty, prerequisites, permissions_notes, examples, popularity_score,
-                    install_command, evidence_summary
+                    is_official, origin_kind, license_spdx, difficulty, prerequisites, permissions_notes,
+                    examples, popularity_score, install_command, evidence_summary
                 )
                 VALUES (
                     %s, %s, %s, %s::tool_type, %s, %s, %s::uuid, %s::uuid,
                     %s, %s, %s, %s::pricing_model, 'pending', 'draft',
-                    %s, %s::difficulty_level, %s::jsonb, %s, %s::jsonb, %s,
-                    %s, %s
+                    %s, %s::resource_origin_kind, %s, %s::difficulty_level, %s::jsonb, %s,
+                    %s::jsonb, %s, %s, %s
                 )
                 RETURNING id::text AS id
                 """,
@@ -179,6 +205,8 @@ def sync_external_source(
                     cand.docs_url,
                     cand.pricing_model,
                     cand.is_official,
+                    cand.origin_kind,
+                    cand.license_spdx,
                     cand.difficulty,
                     json.dumps(cand.prerequisites),
                     cand.permissions_notes,
@@ -217,20 +245,31 @@ def sync_external_source(
             UPDATE sources
             SET discovered_count = %s,
                 imported_count = imported_count + %s,
+                validated_count = %s,
+                rejected_count = %s,
+                api_quota_note = %s,
                 last_discovery_status = %s,
                 last_fetched_at = now(),
                 last_successful_sync_at = now()
             WHERE id = %s::uuid
             """,
-            (len(outcome.items), imported, outcome.access_status, resolved_source_id),
+            (
+                len(outcome.items),
+                imported,
+                len(valid_items),
+                rejected_count,
+                outcome.api_quota_note,
+                outcome.access_status,
+                resolved_source_id,
+            ),
         )
         cur.execute(
             """
             INSERT INTO source_discovery_logs (
                 source_id, triggered_by_id, status, discovered_count, imported_count,
-                duplicate_count, inaccessible_sections, completed_at
+                duplicate_count, validated_count, rejected_count, inaccessible_sections, completed_at
             )
-            VALUES (%s::uuid, %s, %s, %s, %s, %s, %s::jsonb, now())
+            VALUES (%s::uuid, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, now())
             """,
             (
                 resolved_source_id,
@@ -239,6 +278,8 @@ def sync_external_source(
                 len(outcome.items),
                 imported,
                 duplicates,
+                len(valid_items),
+                rejected_count,
                 json.dumps(outcome.inaccessible_sections),
             ),
         )
@@ -254,6 +295,9 @@ def sync_external_source(
         duplicate_count=duplicates,
         total_available_estimate=outcome.total_available_estimate,
         inaccessible_sections=outcome.inaccessible_sections,
+        validated_count=len(valid_items),
+        rejected_count=rejected_count,
+        api_quota_note=outcome.api_quota_note,
     )
 
 
