@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, Compass, Cpu, Sparkles, UserCheck } from "lucide-react";
+import { BookOpen, Compass, Cpu, Search, Sparkles, UserCheck } from "lucide-react";
 import { auth, signOut } from "@/auth";
 import { hasAnyRole } from "@/lib/rbac";
 
@@ -60,6 +60,13 @@ export async function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link
+            href="/videos/search"
+            aria-label="Search Claude Atlas"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] text-[#5E5A54] hover:bg-[#F3EFE6] hover:text-[#1A1918]"
+          >
+            <Search className="h-4 w-4" />
+          </Link>
           {session?.user ? (
             <>
               <Link

@@ -8,10 +8,13 @@ from urllib.parse import urlparse
 
 import httpx
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from langsmith import traceable
+from psycopg_pool import ConnectionPool
 
+from app.config import get_settings
 from app.cost.tracker import select_model
 from app.db import get_db_connection
 from app.security.guardrails import (
@@ -496,7 +499,27 @@ def build_discovery_graph(
     builder.add_edge("review_coordinator", "publish_and_index")
     builder.add_edge("publish_and_index", END)
 
-    return builder.compile(checkpointer=checkpointer or MemorySaver())
+    return builder.compile(checkpointer=checkpointer or get_default_checkpointer())
+
+
+def get_default_checkpointer() -> Any:
+    """
+    Use PostgreSQL LangGraph checkpointing when DATABASE_URL is reachable;
+    fall back to MemorySaver only when PostgreSQL is offline.
+    """
+    settings = get_settings()
+    try:
+        pool = ConnectionPool(
+            conninfo=settings.database_url,
+            max_size=5,
+            kwargs={"autocommit": True, "connect_timeout": 2},
+            open=True,
+        )
+        saver = PostgresSaver(pool)
+        saver.setup()
+        return saver
+    except Exception:
+        return MemorySaver()
 
 
 def resume_discovery_approval(

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
+from langgraph.checkpoint.memory import MemorySaver
 
 from app.evals.runner import run_reproducible_evals
 from app.graphs.discovery_graph import build_discovery_graph, resume_discovery_approval
@@ -22,6 +23,7 @@ def test_discovery_graph_requires_human_approval_and_never_auto_publishes():
         return slug, "doc-uuid-1"
 
     graph = build_discovery_graph(
+        checkpointer=MemorySaver(),
         fetcher_fn=fake_fetch,
         duplicate_checker_fn=lambda slug, url: (False, None),
         publisher_fn=fake_publish,
@@ -50,6 +52,7 @@ def test_discovery_graph_requires_human_approval_and_never_auto_publishes():
 def test_discovery_graph_reject_does_not_publish():
     published_calls: list[str] = []
     graph = build_discovery_graph(
+        checkpointer=MemorySaver(),
         fetcher_fn=lambda _u: {"name": "Unverified Plugin", "description": "Sufficient plugin description for verification."},
         duplicate_checker_fn=lambda slug, url: (False, None),
         publisher_fn=lambda st: published_calls.append(st["prepared_listing"]["slug"]) or ("x", None),
@@ -69,7 +72,7 @@ def test_discovery_graph_reject_does_not_publish():
 
 
 def test_discovery_ssrf_blocks_before_research():
-    graph = build_discovery_graph(fetcher_fn=lambda _u: {"name": "Should not run"})
+    graph = build_discovery_graph(checkpointer=MemorySaver(), fetcher_fn=lambda _u: {"name": "Should not run"})
     out = graph.invoke(
         {
             "thread_id": "test-ssrf-halt",

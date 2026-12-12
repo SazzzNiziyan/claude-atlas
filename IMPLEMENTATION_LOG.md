@@ -31,3 +31,13 @@ Chronological engineering log of all stages built in **Claude Atlas**.
   - `apps/web/src/components/layout/{SiteHeader,SiteFooter}.tsx`, `apps/web/src/components/assistant/AssistantWorkspace.tsx`, `apps/web/src/components/admin/AdminConsoleClient.tsx`, `apps/web/src/app/admin/page.tsx`, `apps/web/src/app/dashboard/page.tsx`
 - **MCP Extension**:
   - `services/mcp/src/{repository,server}.py`, `services/mcp/tests/test_mcp_server.py` — Added read-only `search_videos` and `get_video_details`.
+
+---
+
+## Final Audit & Hardening Pass
+**Date**: 2026-12-12
+- Added `apps/web/src/app/api/webhooks/sanity/route.ts` (HMAC-SHA256 verified Sanity → PostgreSQL `tutorials_metadata` + RAG sync) and `apps/sanity/tsconfig.json`.
+- Added `PostgresSaver` checkpointing (`get_default_checkpointer()` w/ `MemorySaver` fallback) in `services/genai/app/graphs/discovery_graph.py` and `langsmith.Client` experiment dataset registration in `services/genai/app/evals/runner.py`.
+- Added Platform Analytics, Sanity CMS status, System Settings editor, Video-to-Tutorial linking, Audit Log viewer in `/admin`, `/automation/[slug]`, and global search button in `SiteHeader`.
+- Added `apps/web/src/app/api/__tests__/security-and-api.test.ts` (401/403 RBAC, HTTPS URL validation, Sanity HMAC verification, `/api/search`).
+- Verified cleanly: `next build` (50 routes), `tsc --noEmit`, `eslint .`, `vitest` (11/11), Playwright Chromium E2E (4/4), `ruff check`, `pytest` (21/21 across GenAI, MCP, and A2A).

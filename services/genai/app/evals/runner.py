@@ -5,6 +5,8 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+from langgraph.checkpoint.memory import MemorySaver
+
 from app.cost.tracker import count_tokens, estimate_cost_usd
 from app.db import get_db_connection
 from app.graphs.discovery_graph import build_discovery_graph, resume_discovery_approval
@@ -173,6 +175,7 @@ def run_reproducible_evals(persist_to_db: bool = False) -> list[EvalMetricResult
 
     # 4. Agent Discovery + Mandatory HITL Completion
     graph = build_discovery_graph(
+        checkpointer=MemorySaver(),
         fetcher_fn=lambda url: {
             "name": "Eval MCP Inspector",
             "description": "An MCP server for inspecting schemas safely over stdio.",
@@ -216,6 +219,28 @@ def run_reproducible_evals(persist_to_db: bool = False) -> list[EvalMetricResult
     )
 
     if persist_to_db:
+        ls_experiment_id: str | None = None
+        try:
+            from langsmith import Client
+
+            from app.config import get_settings
+
+            settings = get_settings()
+            if settings.has_langsmith:
+                ls_client = Client(api_key=settings.langsmith_api_key)
+                ds_name = f"{settings.langsmith_project}-baseline-v1"
+                if not ls_client.has_dataset(dataset_name=ds_name):
+                    ds = ls_client.create_dataset(dataset_name=ds_name)
+                    for case in RETRIEVAL_EVAL_CASES:
+                        ls_client.create_example(
+                            inputs={"query": case["query"]},
+                            outputs={"expected_chunk_id": case["expected_chunk_id"]},
+                            dataset_id=ds.id,
+                        )
+                ls_experiment_id = ds_name
+        except Exception:
+            ls_experiment_id = None
+
         try:
             with get_db_connection() as conn:
                 with conn.cursor() as cur:
@@ -223,9 +248,9 @@ def run_reproducible_evals(persist_to_db: bool = False) -> list[EvalMetricResult
                         cur.execute(
                             """
                             INSERT INTO evaluations (
-                                dataset_name, experiment_name, metric_name, score, passed, details
+                                dataset_name, experiment_name, metric_name, score, passed, details, langsmith_experiment_id
                             )
-                            VALUES (%s, %s, %s, %s, %s, %s::jsonb)
+                            VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s)
                             """,
                             (
                                 item.dataset_name,
@@ -234,6 +259,7 @@ def run_reproducible_evals(persist_to_db: bool = False) -> list[EvalMetricResult
                                 item.score,
                                 item.passed,
                                 json.dumps(item.details),
+                                ls_experiment_id,
                             ),
                         )
                 conn.commit()

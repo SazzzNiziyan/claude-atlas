@@ -32,20 +32,33 @@ interface AdminVideoRow {
   publicationStatus: string;
 }
 
+interface AdminTutorialOption {
+  id: string;
+  title: string;
+}
+
 export function AdminConsoleClient({
   queueItems,
   usersList,
   videosList = [],
+  tutorialsOptions = [],
+  initialDailyBudget = 25,
+  initialMaxOutputTokens = 2048,
 }: {
   queueItems: QueueItem[];
   usersList: UserRow[];
   videosList?: AdminVideoRow[];
+  tutorialsOptions?: AdminTutorialOption[];
+  initialDailyBudget?: number;
+  initialMaxOutputTokens?: number;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("Model Context Protocol servers");
   const [candidateUrl, setCandidateUrl] = useState("https://github.com/modelcontextprotocol/servers");
   const [videoQuery, setVideoQuery] = useState("Claude Code MCP");
   const [videoUrl, setVideoUrl] = useState("");
+  const [dailyBudget, setDailyBudget] = useState(initialDailyBudget);
+  const [maxOutputTokens, setMaxOutputTokens] = useState(initialMaxOutputTokens);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -140,6 +153,28 @@ export function AdminConsoleClient({
         ? `Video action '${String(payload.action)}' completed.`
         : `Video action error: ${data.error ?? "failed"}`,
     );
+    router.refresh();
+  }
+
+  async function saveBudgetSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const res = await fetch("/api/admin/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        key: "ai_budget_controls",
+        value: {
+          dailyBudgetUsd: dailyBudget,
+          maxOutputTokens,
+          maxContextTokens: 12000,
+          semanticCacheTtlSeconds: 3600,
+        },
+        description: "Global daily spend ceiling and output token limits.",
+      }),
+    });
+    setBusy(false);
+    setStatusMsg(res.ok ? "Saved system AI budget settings." : "Failed to save settings.");
     router.refresh();
   }
 
@@ -357,6 +392,29 @@ export function AdminConsoleClient({
                     </select>
                   </td>
                   <td className="flex flex-wrap gap-1.5 py-2.5">
+                    {tutorialsOptions.length > 0 && (
+                      <select
+                        defaultValue=""
+                        aria-label={`Link tutorial to ${v.title}`}
+                        onChange={(e) => {
+                          if (e.target.value) {
+                            void manageVideo({
+                              action: "link_tutorial",
+                              videoId: v.id,
+                              tutorialMetadataId: e.target.value,
+                            });
+                          }
+                        }}
+                        className="rounded border border-[#D8D0BE] bg-[#FFFDF9] px-1.5 py-1 text-[11px]"
+                      >
+                        <option value="">Link Tutorial...</option>
+                        {tutorialsOptions.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.title}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     <Button
                       type="button"
                       size="sm"
@@ -393,6 +451,44 @@ export function AdminConsoleClient({
             </tbody>
           </table>
         </div>
+      </Card>
+
+      {/* System Configuration */}
+      <Card className="p-6">
+        <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+          System Configuration &amp; Cost Guardrails
+        </h2>
+        <form onSubmit={saveBudgetSettings} className="mt-4 grid gap-4 sm:grid-cols-3">
+          <label className="block text-xs font-medium text-[#5E5A54]">
+            Daily AI Budget (USD)
+            <Input
+              type="number"
+              step="0.5"
+              min={1}
+              max={1000}
+              value={dailyBudget}
+              onChange={(e) => setDailyBudget(Number(e.target.value))}
+              className="mt-1"
+            />
+          </label>
+          <label className="block text-xs font-medium text-[#5E5A54]">
+            Max Output Tokens
+            <Input
+              type="number"
+              step={128}
+              min={256}
+              max={8192}
+              value={maxOutputTokens}
+              onChange={(e) => setMaxOutputTokens(Number(e.target.value))}
+              className="mt-1"
+            />
+          </label>
+          <div className="flex items-end">
+            <Button type="submit" disabled={busy}>
+              Save Settings
+            </Button>
+          </div>
+        </form>
       </Card>
     </div>
   );

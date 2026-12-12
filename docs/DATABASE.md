@@ -41,6 +41,16 @@ PostgreSQL (`pgvector/pgvector:pg17`) is the structured application database and
 - `audit_logs`: Immutable security/governance trail for approvals, role changes, and config edits.
 - `system_settings`: JSONB platform configuration values.
 
+### 6. YouTube Research & Video Learning Hub (`0002_youtube_learning_hub.sql` — 16 Tables)
+- `video_channels`: Verified official and community YouTube channels (`youtube_channel_id` unique, `official_classification`, `last_verified_at`).
+- `video_categories` & `video_topics` & `video_topic_links`: 5-domain topic taxonomy (`claude_ecosystem`, `ai_development`, `automation`, `creative_applications`, `software_engineering`).
+- `videos`: Canonical YouTube metadata (`youtube_video_id` unique, `availability_status`, `embedding_allowed`, `transcript_available`, `provenance_source`, `review_status`, `publication_status`, GIN `search_vector`). Full video files are never stored.
+- `video_playlists` & `video_playlist_items`: Curated video sequences.
+- `video_learning_paths` & `video_learning_path_steps`: Multi-format curriculum steps (`video`, `documentation`, `tutorial`, `tool_setup`, `project`, `assessment`).
+- `video_tutorial_links` & `video_tool_links`: Cross-links between videos, written tutorials, and tools.
+- `video_verification_history` & `video_discovery_runs`: Audit trail of live oEmbed/API checks and discovery runs.
+- `user_video_bookmarks`, `user_video_progress`, `user_learning_path_progress`: Authenticated learner bookmarks and 0–100% progress tracking.
+
 ## Running Migrations & Seeds
 ```bash
 # Start Postgres + pgvector and Redis

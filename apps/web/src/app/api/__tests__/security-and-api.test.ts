@@ -1,0 +1,160 @@
+import { createHmac } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const authMock = vi.fn();
+
+vi.mock("@/auth", () => ({
+  auth: () => authMock(),
+}));
+
+import { POST as bookmarkPost } from "@/app/api/bookmarks/route";
+import { POST as reviewPost } from "@/app/api/reviews/route";
+import { POST as commentPost } from "@/app/api/comments/route";
+import { POST as reportPost } from "@/app/api/reports/route";
+import { POST as progressPost } from "@/app/api/progress/route";
+import { POST as submissionPost } from "@/app/api/submissions/route";
+import { POST as videoBookmarkPost } from "@/app/api/videos/bookmark/route";
+import { POST as videoProgressPost } from "@/app/api/videos/progress/route";
+import { POST as lpProgressPost } from "@/app/api/videos/learning-path-progress/route";
+import { POST as adminReviewPost } from "@/app/api/admin/review-queue/route";
+import { POST as adminDiscoveryPost } from "@/app/api/admin/discovery/route";
+import { POST as adminEvalsPost } from "@/app/api/admin/evals/route";
+import { POST as adminUsersPost } from "@/app/api/admin/users/route";
+import { POST as adminSettingsPost } from "@/app/api/admin/settings/route";
+import { POST as adminVideoDiscoverPost } from "@/app/api/admin/videos/discover/route";
+import { POST as adminVideoManagePost } from "@/app/api/admin/videos/manage/route";
+import { POST as sanityWebhookPost } from "@/app/api/webhooks/sanity/route";
+import { GET as searchGet } from "@/app/api/search/route";
+
+function makeJsonReq(url: string, body: unknown = {}): Request {
+  return new Request(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("API Authentication, RBAC & Security Boundaries", () => {
+  beforeEach(() => {
+    authMock.mockReset();
+  });
+
+  it("returns 401 for unauthenticated calls to all protected user and admin routes", async () => {
+    authMock.mockResolvedValue(null);
+
+    const protectedHandlers: Array<() => Promise<Response>> = [
+      () => bookmarkPost(makeJsonReq("http://localhost/api/bookmarks")),
+      () => reviewPost(makeJsonReq("http://localhost/api/reviews")),
+      () => commentPost(makeJsonReq("http://localhost/api/comments")),
+      () => reportPost(makeJsonReq("http://localhost/api/reports")),
+      () => progressPost(makeJsonReq("http://localhost/api/progress")),
+      () => submissionPost(makeJsonReq("http://localhost/api/submissions")),
+      () => videoBookmarkPost(makeJsonReq("http://localhost/api/videos/bookmark")),
+      () => videoProgressPost(makeJsonReq("http://localhost/api/videos/progress")),
+      () => lpProgressPost(makeJsonReq("http://localhost/api/videos/learning-path-progress")),
+      () => adminReviewPost(makeJsonReq("http://localhost/api/admin/review-queue")),
+      () => adminDiscoveryPost(makeJsonReq("http://localhost/api/admin/discovery")),
+      () => adminEvalsPost(),
+      () => adminUsersPost(makeJsonReq("http://localhost/api/admin/users")),
+      () => adminSettingsPost(makeJsonReq("http://localhost/api/admin/settings")),
+      () => adminVideoDiscoverPost(makeJsonReq("http://localhost/api/admin/videos/discover")),
+      () => adminVideoManagePost(makeJsonReq("http://localhost/api/admin/videos/manage")),
+    ];
+
+    for (const call of protectedHandlers) {
+      const res = await call();
+      expect(res.status).toBe(401);
+    }
+  });
+
+  it("returns 403 when a standard member calls admin endpoints", async () => {
+    authMock.mockResolvedValue({
+      user: {
+        id: "00000000-0000-0000-0000-000000000001",
+        username: "member_user",
+        roles: ["member"],
+        permissions: ["tool:submit"],
+      },
+    });
+
+    const adminHandlers: Array<() => Promise<Response>> = [
+      () => adminReviewPost(makeJsonReq("http://localhost/api/admin/review-queue")),
+      () => adminDiscoveryPost(makeJsonReq("http://localhost/api/admin/discovery")),
+      () => adminEvalsPost(),
+      () => adminUsersPost(makeJsonReq("http://localhost/api/admin/users")),
+      () => adminSettingsPost(makeJsonReq("http://localhost/api/admin/settings")),
+      () => adminVideoDiscoverPost(makeJsonReq("http://localhost/api/admin/videos/discover")),
+      () => adminVideoManagePost(makeJsonReq("http://localhost/api/admin/videos/manage")),
+    ];
+
+    for (const call of adminHandlers) {
+      const res = await call();
+      expect(res.status).toBe(403);
+    }
+  });
+
+  it("rejects non-HTTPS source URLs on community submissions", async () => {
+    authMock.mockResolvedValue({
+      user: {
+        id: "00000000-0000-0000-0000-000000000002",
+        username: "contributor",
+        roles: ["contributor"],
+        permissions: ["tool:submit"],
+      },
+    });
+
+    const res = await submissionPost(
+      makeJsonReq("http://localhost/api/submissions", {
+        submissionType: "mcp",
+        title: "Insecure HTTP MCP",
+        tagline: "Should be blocked because URL is plain HTTP",
+        description: "Testing deterministic HTTPS enforcement on community submissions.",
+        sourceUrl: "http://169.254.169.254/latest/meta-data/",
+      }),
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects Sanity webhooks with missing or invalid HMAC signatures", async () => {
+    process.env.SANITY_WEBHOOK_SECRET = "test-sanity-webhook-secret";
+    const body = JSON.stringify({
+      _id: "doc-1",
+      _type: "tutorial",
+      slug: { current: "test-doc" },
+      title: "Test Doc",
+    });
+
+    const badRes = await sanityWebhookPost(
+      new Request("http://localhost/api/webhooks/sanity", {
+        method: "POST",
+        headers: { "sanity-webhook-signature": "invalid" },
+        body,
+      }),
+    );
+    expect(badRes.status).toBe(401);
+
+    const goodSig = createHmac("sha256", "test-sanity-webhook-secret")
+      .update(body)
+      .digest("hex");
+    // Valid signature passes HMAC verification and proceeds to DB/validation layer (503 if DB offline)
+    const goodRes = await sanityWebhookPost(
+      new Request("http://localhost/api/webhooks/sanity", {
+        method: "POST",
+        headers: { "sanity-webhook-signature": `sha256=${goodSig}` },
+        body,
+      }),
+    );
+    expect(goodRes.status).not.toBe(401);
+  });
+
+  it("returns grounded cross-catalog search results via /api/search", async () => {
+    const res = await searchGet(
+      new Request("http://localhost/api/search?q=Claude+Code&scope=all"),
+    );
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.counts.videos).toBeGreaterThan(0);
+    expect(data.counts.tools).toBeGreaterThan(0);
+    expect(data.counts.tutorials).toBeGreaterThan(0);
+  });
+});

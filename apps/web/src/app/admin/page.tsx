@@ -6,16 +6,20 @@ import { Badge, Card } from "@/components/ui/primitives";
 import { db } from "@/db";
 import {
   aiUsage,
+  auditLogs,
   evaluations,
   guardrailEvents,
   reviewQueues,
   roles,
+  tools,
+  tutorialsMetadata,
   userRoles,
   users,
   videoDiscoveryRuns,
   videos,
 } from "@/db/schema";
 import { hasAnyRole } from "@/lib/rbac";
+import { isSanityConfigured } from "@/lib/sanity";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +95,14 @@ export default async function AdminPage() {
     discoveredCount: number;
     duplicateCount: number;
   }> = [];
+  let tutorialsOptions: Array<{ id: string; title: string }> = [];
+  let recentAudits: Array<{
+    id: string;
+    action: string;
+    resourceType: string;
+    resourceId: string;
+  }> = [];
+  let analytics = { toolsCount: 0, tutorialsCount: 0, videosCount: 0, usersCount: 0 };
 
   try {
     queueItems = await db
@@ -183,6 +195,33 @@ export default async function AdminPage() {
       .from(videoDiscoveryRuns)
       .orderBy(desc(videoDiscoveryRuns.startedAt))
       .limit(8);
+
+    tutorialsOptions = await db
+      .select({ id: tutorialsMetadata.id, title: tutorialsMetadata.title })
+      .from(tutorialsMetadata)
+      .limit(30);
+
+    recentAudits = await db
+      .select({
+        id: auditLogs.id,
+        action: auditLogs.action,
+        resourceType: auditLogs.resourceType,
+        resourceId: auditLogs.resourceId,
+      })
+      .from(auditLogs)
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(10);
+
+    const [tCnt] = await db.select({ c: sql<number>`COUNT(*)::int` }).from(tools);
+    const [tutCnt] = await db.select({ c: sql<number>`COUNT(*)::int` }).from(tutorialsMetadata);
+    const [vCnt] = await db.select({ c: sql<number>`COUNT(*)::int` }).from(videos);
+    const [uCnt] = await db.select({ c: sql<number>`COUNT(*)::int` }).from(users);
+    analytics = {
+      toolsCount: tCnt?.c ?? 0,
+      tutorialsCount: tutCnt?.c ?? 0,
+      videosCount: vCnt?.c ?? 0,
+      usersCount: uCnt?.c ?? 0,
+    };
   } catch {
     // DB offline handled cleanly
   }
@@ -227,13 +266,59 @@ export default async function AdminPage() {
         </Card>
       </div>
 
+      {/* Platform Analytics & Sanity CMS Status */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <Card className="p-4">
+          <span className="text-xs text-[#767067]">Directory Tools</span>
+          <p className="font-mono-code mt-1 text-2xl font-semibold">{analytics.toolsCount}</p>
+        </Card>
+        <Card className="p-4">
+          <span className="text-xs text-[#767067]">Editorial Guides</span>
+          <p className="font-mono-code mt-1 text-2xl font-semibold">{analytics.tutorialsCount}</p>
+        </Card>
+        <Card className="p-4">
+          <span className="text-xs text-[#767067]">Curated Videos</span>
+          <p className="font-mono-code mt-1 text-2xl font-semibold">{analytics.videosCount}</p>
+        </Card>
+        <Card className="p-4">
+          <span className="text-xs text-[#767067]">Registered Users</span>
+          <p className="font-mono-code mt-1 text-2xl font-semibold">{analytics.usersCount}</p>
+        </Card>
+        <Card className="p-4">
+          <span className="text-xs text-[#767067]">Sanity Editorial CMS</span>
+          <p className="mt-1 text-xs font-medium text-[#1A1918]">
+            {isSanityConfigured() ? "Connected" : "Awaiting Project ID"} ·{" "}
+            <span className="font-mono-code text-[#C2593F]">/api/webhooks/sanity</span>
+          </p>
+        </Card>
+      </div>
+
       <div className="mt-8">
         <AdminConsoleClient
           queueItems={queueItems}
           usersList={usersList}
           videosList={videosList}
+          tutorialsOptions={tutorialsOptions}
         />
       </div>
+
+      {recentAudits.length > 0 && (
+        <Card className="mt-8 p-6">
+          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+            Security &amp; Governance Audit Log
+          </h2>
+          <ul className="mt-3 space-y-2 text-xs">
+            {recentAudits.map((a) => (
+              <li key={a.id} className="flex items-center justify-between border-b border-[#EDE7D9] pb-2">
+                <span className="font-mono-code font-medium text-[#1A1918]">{a.action}</span>
+                <span className="text-[#5E5A54]">
+                  {a.resourceType}: {a.resourceId}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {videoRuns.length > 0 && (
         <Card className="mt-8 p-6">
