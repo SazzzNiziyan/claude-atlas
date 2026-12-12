@@ -79,7 +79,7 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
 
     for (const vp of viewports) {
       await page.setViewportSize(vp);
-      for (const route of ["/", "/discover", "/learn"]) {
+      for (const route of ["/", "/discover", "/learn", "/products", "/creative-studio", "/build"]) {
         await page.goto(route);
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth,
@@ -112,9 +112,17 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
       "/discover/gh-anthropics-claude-agent-sdk-typescript",
       "/discover/plugin-context7",
       "/discover/compare",
+      "/products",
+      "/products/claude-cowork",
+      "/products/claude-code",
+      "/products/claude-managed-agents",
+      "/build",
       "/learn",
       "/learn/mcp-from-first-principles",
       "/creative-studio",
+      "/creative-studio/motion-graphics",
+      "/creative-studio/3d-modelling-and-animation",
+      "/creative-studio/audio-production",
       "/development",
       "/automation",
       "/mastery",
@@ -145,13 +153,25 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
     await expect(page.getByRole("link", { name: /Open on YouTube/i })).toBeVisible();
   });
 
-  test("discover directory displays 1249 verified resources with pagination, SPDX badge, and honest no-reviews state", async ({
+  test("discover directory displays 1764 verified resources, interactive Creative Studio stages, Products & Builders work", async ({
     page,
   }) => {
     await page.goto("/discover");
-    await expect(page.getByText(/1249 verified resources/i)).toBeVisible();
+    await expect(page.getByText(/1764 verified resources/i)).toBeVisible();
     await expect(page.getByText(/No reviews yet/i).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /Next/i })).toBeVisible();
+
+    await page.goto("/creative-studio/motion-graphics");
+    await expect(page.getByRole("heading", { name: /Motion Graphics/i }).first()).toBeVisible();
+    await expect(page.getByText(/Generated visual demonstration/i)).toBeVisible();
+    const renderTab = page.getByRole("tab", { name: /Batch Export/i });
+    await renderTab.click();
+    await expect(renderTab).toHaveAttribute("aria-selected", "true");
+
+    await page.goto("/build");
+    const skillTab = page.getByRole("tab", { name: /SKILL\.md Structure Explorer/i });
+    await skillTab.click();
+    await expect(page.getByText(/Interactive `SKILL\.md` Anatomy/i)).toBeVisible();
 
     await page.goto("/discover/plugin-context7");
     await expect(page.getByRole("heading", { name: /context7/i })).toBeVisible();

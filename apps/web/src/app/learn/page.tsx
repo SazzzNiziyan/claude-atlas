@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { BookOpen, Clock, ExternalLink, GraduationCap } from "lucide-react";
+import { auth } from "@/auth";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
+import { getRelatedVideosForTopic } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +17,11 @@ export default async function LearnPage({
   const difficulty = params.difficulty ?? "all";
   const contentType = params.type ?? "all";
 
-  const [{ tutorials }, { tools: academyCourses }] = await Promise.all([
+  const [session, { tutorials }, { tools: academyCourses }, relatedVideos] = await Promise.all([
+    auth().catch(() => null),
     listTutorialsMetadata({ difficulty, contentType }),
     listPublishedTools({ toolType: "course", difficulty }),
+    getRelatedVideosForTopic(["academy", "claude", "claude code", "langchain"], { limit: 3 }),
   ]);
 
   return (
@@ -146,6 +151,14 @@ export default async function LearnPage({
           ))}
         </div>
       </section>
+
+      <div className="mt-14">
+        <RelatedVideosSection
+          title="Featured Academy &amp; Course Video Companions"
+          videos={relatedVideos}
+          isAuthenticated={Boolean(session?.user?.id)}
+        />
+      </div>
     </div>
   );
 }

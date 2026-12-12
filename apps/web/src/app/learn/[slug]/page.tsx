@@ -2,13 +2,16 @@ import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { PortableText } from "@portabletext/react";
 import { auth } from "@/auth";
+import { KnowledgeQuiz, type QuizQuestion } from "@/components/interactive/KnowledgeQuiz";
 import { TutorialProgressTracker } from "@/components/learn/TutorialProgressTracker";
 import { CodeBlock } from "@/components/ui/code-block";
 import { AlertBanner, Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { db } from "@/db";
 import { bookmarks, learningProgress } from "@/db/schema";
 import { getTutorialMetadataBySlug } from "@/lib/catalog";
 import { fetchSanityDocumentBySlug, isSanityConfigured } from "@/lib/sanity";
+import { getRelatedVideosForTopic } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +46,37 @@ export default async function TutorialDetailPage({
     notFound();
   }
 
-  const sanityDoc = await fetchSanityDocumentBySlug(slug).catch(() => null);
+  const [sanityDoc, relatedVideos] = await Promise.all([
+    fetchSanityDocumentBySlug(slug).catch(() => null),
+    getRelatedVideosForTopic([tutorial.title, tutorial.module, slug], { limit: 3 }),
+  ]);
+
+  const quizQuestions: QuizQuestion[] = [
+    {
+      id: `${slug}-q1`,
+      prompt: `What architectural principle matters most when applying "${tutorial.title}" in production?`,
+      options: [
+        "Enforce schema validation, explicit boundaries, and repeatable verification in code",
+        "Rely solely on system prompt wording to uphold critical security limits",
+        "Auto-publish unverified agent outputs without human approval",
+      ],
+      correctIndex: 0,
+      explanation:
+        "Deterministic host validation, allowlists, and human review gates protect production systems reliably even under adversarial inputs.",
+    },
+    {
+      id: `${slug}-q2`,
+      prompt: "How should you keep costs and context quality predictable across multi-step workflows?",
+      options: [
+        "Inject full raw documents and unbounded tool logs on every turn",
+        "Place stable instructions in static prefixes for prompt caching and isolate sub-tasks cleanly",
+        "Always run the largest frontier model at temperature 1.0 for every classification step",
+      ],
+      correctIndex: 1,
+      explanation:
+        "Ordering static instructions ahead of dynamic user input maximizes prompt cache hits while subagent/chunk pruning avoids context rot.",
+    },
+  ];
 
   let initialCompletedSteps: string[] = [];
   let initialBookmarked = false;
@@ -148,6 +181,13 @@ export default async function TutorialDetailPage({
               isAuthenticated={Boolean(session?.user?.id)}
             />
           </div>
+
+          <div id="knowledge-check">
+            <KnowledgeQuiz
+              title={`Knowledge Check: ${tutorial.title}`}
+              questions={quizQuestions}
+            />
+          </div>
         </div>
 
         {/* Sticky Table of Contents Sidebar */}
@@ -169,6 +209,12 @@ export default async function TutorialDetailPage({
               >
                 Implementation Milestones ({steps.length})
               </a>
+              <a
+                href="#knowledge-check"
+                className="block rounded-md px-2.5 py-1.5 font-medium text-ink-muted hover:bg-elevated hover:text-ink"
+              >
+                Knowledge Check Quiz
+              </a>
               <ul className="space-y-1 border-l border-edge pl-3">
                 {steps.map((s) => (
                   <li key={s.stepKey}>
@@ -184,6 +230,14 @@ export default async function TutorialDetailPage({
             </nav>
           </Card>
         </aside>
+      </div>
+
+      <div className="mt-12">
+        <RelatedVideosSection
+          title="Related Video Walkthroughs"
+          videos={relatedVideos}
+          isAuthenticated={Boolean(session?.user?.id)}
+        />
       </div>
     </div>
   );

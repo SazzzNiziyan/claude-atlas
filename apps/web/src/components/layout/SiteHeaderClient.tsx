@@ -33,8 +33,9 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "explore",
     label: "Explore",
-    matchPrefixes: ["/discover?type="],
+    matchPrefixes: ["/discover?type=", "/products"],
     items: [
+      { label: "Claude Products", href: "/products", description: "Claude, Cowork, Code, Managed Agents, SDK & Hooks" },
       { label: "Skills", href: "/discover?type=skill", description: "Instructional SKILL.md playbooks for Claude" },
       { label: "Plugins", href: "/discover?type=plugin", description: "Official and verified IDE & workflow plugins" },
       { label: "MCP Servers", href: "/discover?type=mcp", description: "Model Context Protocol data & tool servers" },
@@ -47,8 +48,8 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Learn",
     matchPrefixes: ["/learn", "/mastery"],
     items: [
-      { label: "Courses & Academy", href: "/learn", description: "Editorial guides and 30 Claude Academy courses" },
-      { label: "Tutorials", href: "/learn?type=tutorial", description: "Hands-on technical walkthroughs" },
+      { label: "Courses & Academy", href: "/learn", description: "Editorial guides and official Claude Academy courses" },
+      { label: "Tutorials", href: "/learn?type=tutorial", description: "Hands-on technical walkthroughs & quizzes" },
       { label: "Learning Paths", href: "/videos/learning-paths", description: "Step-by-step beginner to advanced tracks" },
       { label: "Documentation", href: "/discover?type=documentation", description: "Official Anthropic & Claude Code docs" },
       { label: "Prompt & Cost Mastery", href: "/mastery", description: "Context budgets, caching, and token optimization" },
@@ -57,11 +58,12 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "discover",
     label: "Discover",
-    matchPrefixes: ["/discover", "/assistant"],
+    matchPrefixes: ["/discover", "/assistant", "/creative-studio"],
     items: [
-      { label: "Tools Directory", href: "/discover", description: "Browse 645+ verified Claude ecosystem tools" },
+      { label: "Tools Directory", href: "/discover", description: "Browse verified Skills, MCP servers, docs & repos" },
+      { label: "Official Resources", href: "/products#official-resources", description: "Direct portal links to Docs, Blog, Academy & Cookbook" },
+      { label: "Creative Studio", href: "/creative-studio", description: "13 creative disciplines: motion, film, 3D, audio & design" },
       { label: "Workflows", href: "/automation", description: "Production n8n, webhook, and multi-agent flows" },
-      { label: "Creative Studio", href: "/creative-studio", description: "Film, motion graphics, reels, audio, and 3D" },
       { label: "Compare Tools", href: "/discover/compare", description: "Side-by-side capability & surface matrices" },
       { label: "AI Assistant", href: "/assistant", description: "Citation-grounded RAG knowledge assistant" },
     ],
@@ -69,13 +71,13 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "build",
     label: "Build",
-    matchPrefixes: ["/development", "/automation"],
+    matchPrefixes: ["/development", "/automation", "/build"],
     items: [
-      { label: "Claude Code", href: "/development", description: "Terminal engineering, SDKs, and code workflows" },
-      { label: "API Development", href: "/discover?type=documentation", description: "Messages API, tool use, and prompt caching" },
-      { label: "MCP Development", href: "/development", description: "Build read-only MCP servers & schemas" },
-      { label: "AI Agents", href: "/discover?type=agent", description: "LangGraph checkpoints & A2A interoperability" },
-      { label: "Automation", href: "/automation", description: "n8n pipelines, browser QA, and webhooks" },
+      { label: "Builder Utilities", href: "/build", description: "MCP Config Generator, SKILL.md Explorer & Cost Estimator" },
+      { label: "Engineering Hub", href: "/development", description: "Claude Code, full-stack, SDKs, MCP & pgvector RAG" },
+      { label: "Claude Code Guide", href: "/products/claude-code", description: "Terminal engineering, Hooks, Subagents & Review" },
+      { label: "Agent SDK", href: "/products/claude-agent-sdk", description: "Official Python & TypeScript autonomous agent SDKs" },
+      { label: "Automation Library", href: "/automation", description: "n8n pipelines, browser QA, and webhooks" },
     ],
   },
   {
