@@ -1,5 +1,5 @@
 {
-  "harvestedAt": "2026-12-12T11:56:34.758583+00:00",
+  "harvestedAt": "2026-12-12T12:26:46.021821+00:00",
   "verifiedCount": 47,
   "unavailableCount": 0,
   "channels": [
@@ -16,7 +16,7 @@
         "MCP Development",
         "Context Engineering"
       ],
-      "lastVerifiedAt": "2026-12-12T11:56:34.758583+00:00"
+      "lastVerifiedAt": "2026-12-12T12:26:46.021821+00:00"
     },
     {
       "youtubeChannelId": "UCC-lyoTfSrcJzA1ab3APAgw",
@@ -31,7 +31,7 @@
         "Agent Evaluation",
         "Context Engineering"
       ],
-      "lastVerifiedAt": "2026-12-12T11:56:34.758583+00:00"
+      "lastVerifiedAt": "2026-12-12T12:26:46.021821+00:00"
     },
     {
       "youtubeChannelId": "UCiHVTkJtWSdc9N3h0nUGWLg",
@@ -45,7 +45,7 @@
         "Workflow Automation",
         "MCP Development"
       ],
-      "lastVerifiedAt": "2026-12-12T11:56:34.758583+00:00"
+      "lastVerifiedAt": "2026-12-12T12:26:46.021821+00:00"
     },
     {
       "youtubeChannelId": "oembed-ai-engineer",
@@ -59,7 +59,7 @@
         "RAG & Context Memory",
         "Context Engineering"
       ],
-      "lastVerifiedAt": "2026-12-12T11:56:34.758583+00:00"
+      "lastVerifiedAt": "2026-12-12T12:26:46.021821+00:00"
     }
   ],
   "videos": [
@@ -87,7 +87,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -119,7 +119,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -151,7 +151,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -183,7 +183,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -215,7 +215,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -247,7 +247,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -279,7 +279,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -311,7 +311,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -343,7 +343,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -375,7 +375,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -407,7 +407,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -439,7 +439,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -471,7 +471,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -503,7 +503,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -535,7 +535,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -567,7 +567,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "langgraph",
@@ -603,7 +603,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -635,7 +635,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "rag-and-memory",
@@ -667,7 +667,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "langgraph",
@@ -703,7 +703,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -735,7 +735,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "langgraph",
@@ -767,7 +767,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "langgraph",
@@ -803,7 +803,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "langgraph",
@@ -839,7 +839,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-fundamentals",
@@ -871,7 +871,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "langgraph",
@@ -903,7 +903,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "langgraph",
@@ -943,7 +943,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "langgraph",
@@ -983,7 +983,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "agent-evaluation",
@@ -1015,7 +1015,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "agent-evaluation",
@@ -1051,7 +1051,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "langgraph",
@@ -1091,7 +1091,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1123,7 +1123,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1163,7 +1163,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-code",
@@ -1203,7 +1203,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "mcp-development",
@@ -1239,7 +1239,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1271,7 +1271,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1303,7 +1303,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1339,7 +1339,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1371,7 +1371,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1403,7 +1403,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1435,7 +1435,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1467,7 +1467,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1499,7 +1499,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1535,7 +1535,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1567,7 +1567,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_atom_rss+oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "n8n",
@@ -1599,7 +1599,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "claude-code",
@@ -1631,7 +1631,7 @@
       "embeddingAllowed": true,
       "transcriptAvailable": false,
       "provenanceSource": "youtube_oembed",
-      "verifiedAt": "2026-12-12T11:56:34.758583+00:00",
+      "verifiedAt": "2026-12-12T12:26:46.021821+00:00",
       "topics": [
         {
           "slug": "mcp-development",

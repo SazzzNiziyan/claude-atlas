@@ -649,3 +649,46 @@ export async function listVideoLearningPaths(): Promise<CatalogVideoLearningPath
     return REFERENCE_LEARNING_PATHS;
   }
 }
+
+export async function getRelatedVideosForTopic(
+  keywords: string[],
+  options?: {
+    limit?: number;
+    topicSlugs?: string[];
+  },
+): Promise<CatalogVideo[]> {
+  const { videos: allVideos } = await listPublishedVideos({ sort: "recent" });
+  const terms = keywords
+    .map((k) => k.trim().toLowerCase())
+    .filter((k) => k.length >= 2);
+  const targetTopics = new Set((options?.topicSlugs ?? []).map((t) => t.toLowerCase()));
+  const limit = options?.limit ?? 3;
+
+  const scored = allVideos
+    .map((v) => {
+      let score = 0;
+      const hay = `${v.title} ${v.description} ${v.whyUseful} ${v.channelName}`.toLowerCase();
+      for (const topic of v.topics) {
+        if (targetTopics.has(topic.slug.toLowerCase())) {
+          score += 6;
+        }
+        if (terms.some((t) => topic.name.toLowerCase().includes(t) || topic.slug.includes(t))) {
+          score += 4;
+        }
+      }
+      for (const term of terms) {
+        if (v.title.toLowerCase().includes(term)) score += 5;
+        else if (hay.includes(term)) score += 2;
+      }
+      if (score > 0 && v.isOfficial) score += 1;
+      return { video: v, score };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        (b.video.publishedAt ?? "").localeCompare(a.video.publishedAt ?? ""),
+    );
+
+  return scored.slice(0, limit).map((entry) => entry.video);
+}

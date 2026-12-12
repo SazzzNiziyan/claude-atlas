@@ -9,6 +9,7 @@ import httpx
 from app.sources.connectors import (
     USER_AGENT,
     fetch_academy_courses,
+    fetch_anthropic_cookbooks,
     fetch_anthropic_skills_repo,
     fetch_claude_code_docs,
     fetch_claude_marketplace,
@@ -40,15 +41,16 @@ def main() -> None:
         runners = [
             ("anthropics/claude-plugins-official", lambda: fetch_claude_plugins_official(client)),
             ("anthropics/skills", lambda: fetch_anthropic_skills_repo(client)),
+            ("anthropics/claude-cookbooks", lambda: fetch_anthropic_cookbooks(client, limit=80)),
             ("github.com/anthropics (org)", lambda: fetch_github_org_repos(client, "anthropics", is_official=True, default_origin_kind="official_anthropic")),
             ("modelcontextprotocol/servers", lambda: fetch_mcp_official_servers(client)),
             ("github.com/modelcontextprotocol (org)", lambda: fetch_github_org_repos(client, "modelcontextprotocol", is_official=True, default_origin_kind="open_source")),
             ("academy.claude.com", lambda: fetch_academy_courses(client)),
             ("claude.com/marketplace", lambda: fetch_claude_marketplace(client)),
-            ("docs.anthropic.com", lambda: fetch_docs_anthropic_llms(client, limit=120)),
-            ("code.claude.com/docs/en/", lambda: fetch_claude_code_docs(client, limit=100)),
-            ("claudemarket.ai", lambda: fetch_claudemarket_api(client, per_type_limit=100)),
-            ("smithery.ai", lambda: fetch_smithery_registry(client, page_size=50, pages=4)),
+            ("docs.anthropic.com", lambda: fetch_docs_anthropic_llms(client, limit=400)),
+            ("code.claude.com/docs/en/", lambda: fetch_claude_code_docs(client, limit=250)),
+            ("claudemarket.ai", lambda: fetch_claudemarket_api(client, per_type_limit=150)),
+            ("smithery.ai", lambda: fetch_smithery_registry(client, page_size=50, pages=8)),
             (
                 "claude-marketplace.com",
                 lambda: fetch_sitemap_directory(
@@ -56,7 +58,7 @@ def main() -> None:
                     "https://claude-marketplace.com/",
                     "Claude-Marketplace.com",
                     "https://claude-marketplace.com/sitemap.xml",
-                    limit=100,
+                    limit=150,
                 ),
             ),
             (
@@ -66,7 +68,7 @@ def main() -> None:
                     "https://mcp.so/",
                     "MCP.so Directory",
                     "https://mcp.so/sitemap.xml?section=skills",
-                    limit=100,
+                    limit=150,
                 ),
             ),
         ]

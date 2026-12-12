@@ -7,6 +7,7 @@ from app.main import app
 from app.security.guardrails import GuardrailViolation
 from app.sources.connectors import (
     ExternalResourceCandidate,
+    fetch_anthropic_cookbooks,
     fetch_github_org_repos,
     parse_robots_disallows,
 )
@@ -218,3 +219,26 @@ def test_fetch_github_org_repos_extracts_license_stars_and_quota():
     assert out.items[0].license_spdx == "MIT"
     assert out.items[0].popularity_score == 2500
     assert out.api_quota_note == "GitHub REST API x-ratelimit-remaining=58"
+
+
+def test_fetch_anthropic_cookbooks_parses_official_notebooks():
+    class FakeResp:
+        text = """
+        # Claude Cookbooks
+        - [Prompt Caching Guide](skills/caching.ipynb)
+        - [Tool Use Agent Loop](tool_use/agent.ipynb)
+        - [External Unrelated](https://example.com/skip)
+        """
+
+        def raise_for_status(self):
+            pass
+
+    class FakeClient:
+        def get(self, _url):
+            return FakeResp()
+
+    out = fetch_anthropic_cookbooks(FakeClient())  # type: ignore[arg-type]
+    assert len(out.items) == 2
+    assert out.items[0].tool_type == "template"
+    assert out.items[0].origin_kind == "official_anthropic"
+    assert out.items[0].license_spdx == "MIT"

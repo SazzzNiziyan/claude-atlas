@@ -469,7 +469,7 @@ def fetch_claude_marketplace(client: httpx.Client) -> SourceFetchOutcome:
     )
 
 
-def fetch_docs_anthropic_llms(client: httpx.Client, limit: int = 120) -> SourceFetchOutcome:
+def fetch_docs_anthropic_llms(client: httpx.Client, limit: int = 400) -> SourceFetchOutcome:
     base = "https://docs.anthropic.com/"
     r = client.get("https://docs.anthropic.com/llms.txt")
     r.raise_for_status()
@@ -519,7 +519,7 @@ def fetch_docs_anthropic_llms(client: httpx.Client, limit: int = 120) -> SourceF
     )
 
 
-def fetch_claude_code_docs(client: httpx.Client, limit: int = 100) -> SourceFetchOutcome:
+def fetch_claude_code_docs(client: httpx.Client, limit: int = 250) -> SourceFetchOutcome:
     base = "https://code.claude.com/docs/en/"
     r = client.get("https://code.claude.com/docs/sitemap.xml")
     r.raise_for_status()
@@ -729,12 +729,82 @@ def fetch_sitemap_directory(client: httpx.Client, base: str, name: str, sitemap_
     )
 
 
+def fetch_anthropic_cookbooks(client: httpx.Client, limit: int = 80) -> SourceFetchOutcome:
+    """Index official Anthropic Cookbook examples from raw GitHub README markdown (zero API quota)."""
+    base = "https://github.com/anthropics/claude-cookbooks"
+    r = client.get("https://raw.githubusercontent.com/anthropics/claude-cookbooks/main/README.md")
+    r.raise_for_status()
+    links = re.findall(r"\[([^\]]+)\]\(([^)\s]+)\)", r.text)
+    seen: set[str] = set()
+    items: list[ExternalResourceCandidate] = []
+    for title, href in links:
+        if href.startswith("#"):
+            continue
+        url = (
+            href
+            if href.startswith("https://")
+            else f"https://github.com/anthropics/claude-cookbooks/blob/main/{href.lstrip('./')}"
+        )
+        if not url.startswith("https://"):
+            continue
+        if "github.com/anthropics/" not in url and "platform.claude.com" not in url and "anthropic.com" not in url:
+            continue
+        if url in seen:
+            continue
+        seen.add(url)
+        clean_title = re.sub(r"\s+", " ", title).strip(" `*")
+        if len(clean_title) < 4:
+            continue
+        lower = f"{clean_title} {url}".lower()
+        t_type = "template" if ".ipynb" in lower else "documentation"
+        cat = "automation-workflows" if "agent" in lower or "tool" in lower else "genai-engineering"
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"cookbook-{clean_title}"),
+                name=f"Cookbook: {clean_title[:90]}",
+                tool_type=t_type,
+                category_slug=cat,
+                tagline=f"Official Anthropic Cookbook guide for {clean_title[:110]}.",
+                description=f"Practical official Anthropic Cookbook notebook & implementation example ({url}).",
+                official_url=url,
+                repo_url=base,
+                docs_url=url,
+                source_base_url=base,
+                source_name="GitHub: anthropics/claude-cookbooks",
+                is_official=True,
+                pricing_model="open_source",
+                difficulty="intermediate",
+                surfaces=["api", "claude_code"],
+                tags=["cookbook", "anthropic", "examples"],
+                external_id=slugify(clean_title),
+                popularity_score=0,
+                license_spdx="MIT",
+                origin_kind="official_anthropic",
+            )
+        )
+        if len(items) >= limit:
+            break
+    return SourceFetchOutcome(
+        source_name="GitHub: anthropics/claude-cookbooks",
+        base_url=base,
+        source_type="github",
+        provider_kind="github_readme",
+        is_official=True,
+        access_status="partial" if len(items) >= limit else "complete",
+        total_available_estimate=max(len(items), len(seen)),
+        inaccessible_sections=[],
+        items=items,
+    )
+
+
 def run_connector_for_source(base_url: str, client: httpx.Client | None = None) -> SourceFetchOutcome:
     """Dispatch permitted discovery connector matching source base_url."""
     url = base_url.strip().rstrip("/")
     own_client = client is None
     c = client or ssrf_guarded_client(timeout=15.0, headers={"User-Agent": USER_AGENT})
     try:
+        if "anthropics/claude-cookbooks" in url or "anthropic-cookbook" in url:
+            return fetch_anthropic_cookbooks(c)
         if "anthropics/claude-plugins-official" in url:
             return fetch_claude_plugins_official(c)
         if "anthropics/skills" in url:
