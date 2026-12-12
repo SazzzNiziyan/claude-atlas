@@ -55,7 +55,7 @@ export const PRIMARY_NAV_ITEMS: PrimaryNavDestination[] = [
   {
     id: "discover",
     label: "Marketly",
-    href: "/discover",
+    href: "/marketly",
     matchPrefixes: ["/discover", "/marketly", "/products"],
     description: "Skills, Plugins, MCP servers, Connectors, Agents, SDKs & Claude products",
     subItems: DISCOVER_SUB_ITEMS,

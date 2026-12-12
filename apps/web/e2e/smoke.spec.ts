@@ -32,7 +32,7 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     );
     expect(navLinks.map((l) => l.text)).toEqual(["Marketly", "Learn", "Build", "Community"]);
     expect(navLinks.map((l) => l.href)).toEqual([
-      "/discover",
+      "/marketly",
       "/learn",
       "/build",
       "/community",
@@ -44,9 +44,9 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
 
     // Direct navigation checks (no forced dropdowns)
     await primaryNav.getByRole("link", { name: "Marketly" }).click();
-    await expect(page).toHaveURL(/\/discover$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/marketly$/, { timeout: 15000 });
     await expect(
-      page.getByRole("heading", { name: /Marketly — Claude Ecosystem Marketplace/i }),
+      page.getByRole("heading", { name: /Find the best tools for/i }),
     ).toBeVisible();
 
     await primaryNav.getByRole("link", { name: "Learn" }).click();
@@ -100,6 +100,7 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await expect(sidebar).toBeVisible();
     await sidebar.getByRole("link", { name: /MCP Servers/i }).click();
     await expect(page).toHaveURL(/type=mcp/, { timeout: 15000 });
+    await page.waitForLoadState("networkidle");
 
     const searchInput = page.locator("#catalog-search-input");
     await searchInput.fill("GitHub");
@@ -269,9 +270,9 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await expect(drawer).toBeHidden();
 
     await header.getByRole("button", { name: /Search Claude Atlas/i }).click();
-    await expect(page.locator("#navbar-search-input")).toBeVisible();
+    await expect(page.locator("#global-search-input")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.locator("#navbar-search-input")).toBeHidden();
+    await expect(page.locator("#global-search-input")).toBeHidden();
 
     // Reduced-motion functional verification
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -281,7 +282,7 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
       primaryNav.getByRole("link", { name: "Learn" }).getByTestId("navbar-active-indicator"),
     ).toBeVisible();
     await page.keyboard.press("Control+k");
-    await expect(page.locator("#navbar-search-input")).toBeVisible();
+    await expect(page.locator("#global-search-input")).toBeVisible();
   });
 
   test("resource detail page suppresses duplicate website/repo URLs and preserves community origin on Blender MCP", async ({
@@ -353,5 +354,55 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await expect(
       page.getByText(/Automate customer support using Claude and n8n/i).first(),
     ).toBeVisible();
+  });
+
+  test("Marketly homepage: rotating AI identity hero, unified two-panel search preview, and below-fold discovery", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.goto("/marketly", { waitUntil: "networkidle" });
+
+    // Hero & supporting text
+    await expect(page.getByRole("heading", { name: /Find the best tools for/i })).toBeVisible();
+    await expect(
+      page.getByText(/Discover Skills, MCP servers, plugins, connectors and AI tools/i),
+    ).toBeVisible();
+
+    // Below-fold sections
+    await expect(page.getByRole("heading", { name: /Featured Resources/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Popular Resources/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Recently Added/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Popular Categories/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Continue Exploring Claude Atlas/i })).toBeVisible();
+
+    // Recently Added filter tab
+    await page.getByRole("tab", { name: "Skills" }).click();
+    await expect(page.getByRole("tab", { name: "Skills" })).toHaveAttribute("aria-selected", "true");
+
+    // Clicking hero search bar opens unified two-panel search overlay
+    const heroSearchInput = page.getByRole("searchbox", {
+      name: /Search Skills, MCP servers, plugins, connectors and AI tools/i,
+    });
+    await heroSearchInput.click();
+
+    const searchDialog = page.getByRole("dialog", { name: /Global Claude Atlas search/i });
+    await expect(searchDialog).toBeVisible();
+
+    // Default popular groups + right-side preview panel visible
+    const cmdInput = searchDialog.getByRole("searchbox");
+    await expect(cmdInput).toBeFocused();
+    await expect(searchDialog.getByRole("button", { name: /Open /i })).toBeVisible({ timeout: 10000 });
+
+    // Keyboard navigation updates selection & Escape closes cleanly
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Escape");
+    await expect(searchDialog).toBeHidden();
+
+    // Mobile 320px check on /marketly: zero horizontal overflow
+    await page.setViewportSize({ width: 320, height: 700 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(2);
   });
 });

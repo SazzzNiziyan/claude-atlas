@@ -48,6 +48,11 @@ export interface GlobalSearchHit {
   categoryLabel: string;
   badge?: string;
   score: number;
+  publisher?: string;
+  description?: string;
+  platforms?: string[];
+  verified?: boolean;
+  externalUrl?: string | null;
 }
 
 export interface GlobalSearchGroup {
@@ -427,6 +432,25 @@ export async function executeGlobalSearch(options: {
         `${tool.tagline} ${tool.tags.join(" ")}`,
         (tool.isOfficial ? 8 : 0) + (tool.verificationStatus === "verified" ? 4 : 0),
       ) || 10;
+    const platforms = Array.from(
+      new Set(
+        tool.compatibility
+          .filter((c) => c.status !== "unsupported")
+          .map((c) => c.surface.replace(/_/g, " "))
+          .slice(0, 4),
+      ),
+    );
+    const groupLabel = !qLower
+      ? mapped.cat === "skills"
+        ? "Popular Skills"
+        : mapped.cat === "mcp"
+          ? "Popular MCP Servers"
+          : mapped.cat === "plugins"
+            ? "Popular Plugins"
+            : mapped.cat === "connectors"
+              ? "Popular Connectors"
+              : mapped.label
+      : mapped.label;
     addHit(
       {
         id: `tool-${tool.slug}`,
@@ -434,11 +458,16 @@ export async function executeGlobalSearch(options: {
         subtitle: tool.tagline,
         href: `/discover/${tool.slug}`,
         category: mapped.cat,
-        categoryLabel: mapped.label,
+        categoryLabel: groupLabel,
         badge: tool.isOfficial ? "Official" : tool.toolType.toUpperCase(),
         score,
+        publisher: tool.isOfficial ? "Anthropic" : tool.sourceName ?? "Claude Atlas Registry",
+        description: tool.description ? tool.description.slice(0, 260) : tool.tagline,
+        platforms,
+        verified: tool.verificationStatus === "verified",
+        externalUrl: tool.websiteUrl ?? tool.repoUrl ?? tool.docsUrl ?? null,
       },
-      mapped.label,
+      groupLabel,
     );
   }
 

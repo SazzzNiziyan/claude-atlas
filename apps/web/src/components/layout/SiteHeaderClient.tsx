@@ -38,6 +38,7 @@ export function SiteHeaderClient({
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchSeedQuery, setSearchSeedQuery] = useState("");
   const [scrolled, setScrolled] = useState(false);
 
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
@@ -46,12 +47,23 @@ export function SiteHeaderClient({
   const closeSearch = useCallback((returnFocus = false) => {
     shouldReturnFocusRef.current = returnFocus;
     setSearchOpen(false);
+    setSearchSeedQuery("");
   }, []);
 
-  const openSearch = useCallback(() => {
+  const openSearch = useCallback((initialQuery = "") => {
     setMobileOpen(false);
+    setSearchSeedQuery(initialQuery);
     setSearchOpen(true);
   }, []);
+
+  useEffect(() => {
+    function handleOpenSearchEvent(e: Event) {
+      const custom = e as CustomEvent<{ initialQuery?: string }>;
+      openSearch(typeof custom.detail?.initialQuery === "string" ? custom.detail.initialQuery : "");
+    }
+    window.addEventListener("atlas:open-search", handleOpenSearchEvent);
+    return () => window.removeEventListener("atlas:open-search", handleOpenSearchEvent);
+  }, [openSearch]);
 
   useEffect(() => {
     if (!searchOpen && shouldReturnFocusRef.current) {
@@ -197,7 +209,7 @@ export function SiteHeaderClient({
               aria-expanded={searchOpen}
               aria-controls="global-search-dialog"
               aria-label="Search Claude Atlas"
-              onClick={openSearch}
+              onClick={() => openSearch()}
               className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-edge bg-surface px-2.5 text-xs font-medium text-ink-muted transition-[background-color,border-color,color,transform] duration-150 ease-out hover:border-edge-strong hover:bg-surface-hover hover:text-ink active:scale-[0.98] motion-reduce:active:scale-100 lg:px-3 cursor-pointer"
             >
               <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -285,12 +297,16 @@ export function SiteHeaderClient({
           user={user}
           isAdminOrMod={isAdminOrMod}
           onClose={() => setMobileOpen(false)}
-          onOpenSearch={openSearch}
+          onOpenSearch={() => openSearch()}
           signOutAction={signOutAction}
         />
       </header>
 
-      <GlobalSearchCommand open={searchOpen} onClose={() => closeSearch(true)} />
+      <GlobalSearchCommand
+        open={searchOpen}
+        initialQuery={searchSeedQuery}
+        onClose={() => closeSearch(true)}
+      />
     </>
   );
 }
