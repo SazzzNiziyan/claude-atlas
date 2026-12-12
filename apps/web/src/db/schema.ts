@@ -1336,3 +1336,89 @@ export const userLearningPathProgress = pgTable(
     ),
   ],
 );
+
+// ============================================================================
+// 7. AI News, Editorial Blog & Community Pulse
+// ============================================================================
+
+export const newsSources = pgTable(
+  "news_sources",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    publisher: text("publisher").notNull(),
+    feedUrl: text("feed_url").notNull(),
+    homepageUrl: text("homepage_url").notNull(),
+    sourceType: text("source_type").default("rss").notNull(),
+    isApproved: boolean("is_approved").default(true).notNull(),
+    isEnabled: boolean("is_enabled").default(true).notNull(),
+    lastFetchedAt: timestamp("last_fetched_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    articleCount: integer("article_count").default(0).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("news_sources_enabled_idx").on(t.isApproved, t.isEnabled)],
+);
+
+export const blogArticles = pgTable(
+  "blog_articles",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    seoDescription: text("seo_description").notNull(),
+    summary: text("summary").notNull(),
+    bodyMarkdown: text("body_markdown").notNull(),
+    categorySlug: text("category_slug").notNull(),
+    categoryName: text("category_name").notNull(),
+    tags: jsonb("tags").$type<string[]>().default([]).notNull(),
+    entities: jsonb("entities").$type<string[]>().default([]).notNull(),
+    authorSlug: text("author_slug").default("claude-atlas-editorial").notNull(),
+    authorName: text("author_name").default("Claude Atlas Editorial").notNull(),
+    authorRole: text("author_role").default("Independent Technical Editors").notNull(),
+    reportingKind: text("reporting_kind").default("original_analysis").notNull(),
+    canonicalSourceUrl: text("canonical_source_url").unique(),
+    sourcePublisher: text("source_publisher"),
+    sourceReferences: jsonb("source_references")
+      .$type<Array<{ label: string; url: string }>>()
+      .default([])
+      .notNull(),
+    featuredImageUrl: text("featured_image_url"),
+    editorialStatus: text("editorial_status").default("pending_review").notNull(),
+    isFeatured: boolean("is_featured").default(false).notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    retrievedAt: timestamp("retrieved_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("blog_articles_status_pub_idx").on(t.editorialStatus, t.publishedAt),
+    index("blog_articles_category_idx").on(t.categorySlug, t.editorialStatus),
+  ],
+);
+
+export const socialPulsePosts = pgTable(
+  "social_pulse_posts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull().unique(),
+    platform: text("platform").notNull(),
+    authorName: text("author_name").notNull(),
+    authorHandle: text("author_handle").notNull(),
+    postText: text("post_text").notNull(),
+    editorialContext: text("editorial_context").notNull(),
+    originalUrl: text("original_url").notNull().unique(),
+    topicSlug: text("topic_slug").notNull(),
+    topicLabel: text("topic_label").notNull(),
+    relatedAtlasHref: text("related_atlas_href"),
+    relatedAtlasLabel: text("related_atlas_label"),
+    mediaPreviewUrl: text("media_preview_url"),
+    moderationStatus: text("moderation_status").default("pending").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("social_pulse_status_pub_idx").on(t.moderationStatus, t.publishedAt),
+    index("social_pulse_platform_idx").on(t.platform, t.moderationStatus),
+  ],
+);

@@ -33,6 +33,7 @@ export const LEARN_SUB_ITEMS: ContextualNavItem[] = [
   { label: "Playlists", href: "/videos/playlists", matchPrefixes: ["/videos/playlists"] },
   { label: "Creators", href: "/videos/creators", matchPrefixes: ["/videos/creators"] },
   { label: "Prompt & Context Mastery", href: "/mastery", matchPrefixes: ["/mastery"] },
+  { label: "AI News & Blog", href: "/blog", matchPrefixes: ["/blog"] },
   { label: "Official Docs", href: "/discover?type=documentation" },
 ];
 
@@ -47,6 +48,7 @@ export const BUILD_SUB_ITEMS: ContextualNavItem[] = [
 
 export const COMMUNITY_SUB_ITEMS: ContextualNavItem[] = [
   { label: "Discussions & Contributors", href: "/community", exact: true },
+  { label: "AI Community Pulse", href: "/community/pulse", matchPrefixes: ["/community/pulse"] },
   { label: "Community Marketplace", href: "/marketplace", exact: true },
   { label: "Submit Resource", href: "/marketplace/submit", matchPrefixes: ["/marketplace/submit"] },
 ];
@@ -64,7 +66,7 @@ export const PRIMARY_NAV_ITEMS: PrimaryNavDestination[] = [
     id: "learn",
     label: "Learn",
     href: "/learn",
-    matchPrefixes: ["/learn", "/videos", "/mastery"],
+    matchPrefixes: ["/learn", "/videos", "/mastery", "/blog"],
     description: "Topic search, course recommendations, Academy paths, YouTube Hub & Mastery",
     subItems: LEARN_SUB_ITEMS,
   },

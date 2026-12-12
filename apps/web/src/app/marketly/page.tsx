@@ -22,6 +22,7 @@ import {
 import { MarketlyRecentlyAdded } from "@/components/marketly/MarketlyRecentlyAdded";
 import { MarketlyResourceRow } from "@/components/marketly/MarketlyResourceRow";
 import { Card } from "@/components/ui/primitives";
+import { buildMetadata } from "@/lib/seo";
 import {
   getPublishedToolCountsByType,
   listPublishedTools,
@@ -29,6 +30,13 @@ import {
 } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Marketly — AI Tools, Skills, Plugins & MCP Marketplace | Claude Atlas",
+  description:
+    "Discover verified Skills, MCP servers, plugins, connectors, and AI tools across Claude Code, Cursor, Gemini, Windsurf, and OpenAI Codex.",
+  path: "/marketly",
+});
 
 const PLATFORM_CANDIDATES: Array<{ id: string; name: string; needle: string; query: string }> = [
   { id: "claude-code", name: "Claude Code", needle: "claude code", query: "Claude Code" },

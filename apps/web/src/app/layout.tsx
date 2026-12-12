@@ -4,6 +4,11 @@ import { auth } from "@/auth";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import {
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  getSiteUrl,
+} from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -18,9 +23,20 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: "Claude Atlas — Discover. Learn. Build. Automate.",
   description:
     "Independent educational ecosystem, verified MCP & tool directory, and GenAI engineering platform for mastering Claude capabilities.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: "Claude Atlas — Discover. Learn. Build. Automate.",
+    description:
+      "Independent educational ecosystem, verified MCP & tool directory, and GenAI engineering platform for mastering Claude capabilities.",
+    siteName: "Claude Atlas",
+    type: "website",
+  },
 };
 
 const THEME_INIT_SCRIPT = `
@@ -58,6 +74,14 @@ export default async function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(buildOrganizationJsonLd()) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(buildWebSiteJsonLd()) }}
+        />
       </head>
       <body className="min-h-screen flex flex-col bg-canvas text-ink antialiased overflow-x-hidden">
         <ThemeProvider isAuthenticated={Boolean(session?.user?.id)}>

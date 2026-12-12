@@ -1,7 +1,14 @@
 import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import verifiedVideosData from "@/db/data/verified_videos_catalog.json";
-import { escapeLikePattern, MAX_SEARCH_QUERY_LENGTH } from "@/lib/catalog";
+import {
+  escapeLikePattern,
+  listPublishedTools,
+  listTutorialsMetadata,
+  MAX_SEARCH_QUERY_LENGTH,
+  type CatalogTool,
+  type CatalogTutorial,
+} from "@/lib/catalog";
 import {
   tools,
   tutorialsMetadata,
@@ -691,4 +698,193 @@ export async function getRelatedVideosForTopic(
     );
 
   return scored.slice(0, limit).map((entry) => entry.video);
+}
+
+const INTENT_STOPWORDS = new Set([
+  "i",
+  "want",
+  "to",
+  "build",
+  "an",
+  "a",
+  "the",
+  "that",
+  "my",
+  "with",
+  "for",
+  "and",
+  "or",
+  "how",
+  "can",
+  "use",
+  "using",
+  "about",
+  "learn",
+  "understands",
+  "understand",
+  "create",
+  "make",
+]);
+
+const CONCEPT_EXPANSIONS: Array<{ triggers: string[]; expanded: string[] }> = [
+  {
+    triggers: ["coding", "codebase", "repository", "repo", "claude code"],
+    expanded: ["claude code", "agent", "mcp", "github", "developer"],
+  },
+  {
+    triggers: ["agent", "agents", "autonomous"],
+    expanded: ["agent", "langgraph", "mcp", "tool", "workflow"],
+  },
+  {
+    triggers: ["github", "git", "pr", "pull request"],
+    expanded: ["github", "mcp", "git", "code review"],
+  },
+  {
+    triggers: ["rag", "knowledge", "search", "retrieval", "document"],
+    expanded: ["rag", "pgvector", "embeddings", "hybrid", "citation"],
+  },
+  {
+    triggers: ["automate", "automation", "n8n", "webhook"],
+    expanded: ["n8n", "automation", "workflow", "webhook"],
+  },
+  {
+    triggers: ["video", "3d", "blender", "creative", "film"],
+    expanded: ["blender", "creative", "video", "motion", "ffmpeg"],
+  },
+];
+
+export interface HybridContentRecommendation {
+  query: string;
+  expandedConcepts: string[];
+  videos: CatalogVideo[];
+  tutorials: CatalogTutorial[];
+  learningPaths: CatalogVideoLearningPath[];
+  tools: CatalogTool[];
+}
+
+/**
+ * Hybrid intent-aware recommendation engine across verified YouTube videos,
+ * written tutorials, learning paths, and Marketly tools/Skills/MCP servers.
+ */
+export async function recommendVideosAndContentForQuery(
+  query: string,
+  options?: {
+    videoLimit?: number;
+    toolLimit?: number;
+    tutorialLimit?: number;
+    pathLimit?: number;
+    difficulty?: string;
+    topicSlug?: string;
+    channelId?: string;
+  },
+): Promise<HybridContentRecommendation> {
+  const clean = query.trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
+  const lower = clean.toLowerCase();
+
+  const rawTokens = lower
+    .split(/[^a-z0-9-]+/)
+    .filter((t) => t.length >= 2 && !INTENT_STOPWORDS.has(t));
+
+  const expandedSet = new Set<string>(rawTokens);
+  for (const rule of CONCEPT_EXPANSIONS) {
+    if (rule.triggers.some((trig) => lower.includes(trig))) {
+      for (const exp of rule.expanded) expandedSet.add(exp);
+    }
+  }
+  const concepts = Array.from(expandedSet);
+
+  const [{ videos: allVideos }, { tools: allTools }, { tutorials: allTutorials }, allPaths] =
+    await Promise.all([
+      listPublishedVideos({
+        difficulty: options?.difficulty,
+        topicSlug: options?.topicSlug,
+        channelId: options?.channelId,
+        sort: "popular",
+      }),
+      listPublishedTools({ difficulty: options?.difficulty, sort: "popular", limit: 200 }),
+      listTutorialsMetadata({ difficulty: options?.difficulty }),
+      listVideoLearningPaths(),
+    ]);
+
+  if (concepts.length === 0) {
+    return {
+      query: clean,
+      expandedConcepts: [],
+      videos: allVideos.slice(0, options?.videoLimit ?? 9),
+      tutorials: allTutorials.slice(0, options?.tutorialLimit ?? 6),
+      learningPaths: allPaths.slice(0, options?.pathLimit ?? 3),
+      tools: allTools.slice(0, options?.toolLimit ?? 6),
+    };
+  }
+
+  const scoreText = (title: string, body: string, boost = 0): number => {
+    const tLower = title.toLowerCase();
+    const bLower = body.toLowerCase();
+    let score = 0;
+    for (const c of concepts) {
+      if (tLower.includes(c)) score += 10;
+      else if (bLower.includes(c)) score += 4;
+    }
+    return score > 0 ? score + boost : 0;
+  };
+
+  const rankedVideos = allVideos
+    .map((v) => ({
+      item: v,
+      score: scoreText(
+        v.title,
+        `${v.description} ${v.whyUseful} ${v.channelName} ${v.topics.map((t) => `${t.name} ${t.slug}`).join(" ")}`,
+        (v.isOfficial ? 4 : 0) + (v.embeddingAllowed ? 1 : 0),
+      ),
+    }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || b.item.popularityScore - a.item.popularityScore)
+    .slice(0, options?.videoLimit ?? 9)
+    .map((x) => x.item);
+
+  const rankedTutorials = allTutorials
+    .map((t) => ({
+      item: t,
+      score: scoreText(t.title, `${t.summary} ${t.module}`),
+    }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, options?.tutorialLimit ?? 6)
+    .map((x) => x.item);
+
+  const rankedPaths = allPaths
+    .map((p) => ({
+      item: p,
+      score: scoreText(
+        p.title,
+        `${p.summary} ${p.steps.map((s) => s.title).join(" ")}`,
+      ),
+    }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, options?.pathLimit ?? 3)
+    .map((x) => x.item);
+
+  const rankedTools = allTools
+    .map((tl) => ({
+      item: tl,
+      score: scoreText(
+        tl.name,
+        `${tl.tagline} ${tl.description} ${tl.toolType} ${tl.tags.join(" ")}`,
+        tl.isOfficial ? 4 : 0,
+      ),
+    }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || b.item.popularityScore - a.item.popularityScore)
+    .slice(0, options?.toolLimit ?? 6)
+    .map((x) => x.item);
+
+  return {
+    query: clean,
+    expandedConcepts: concepts,
+    videos: rankedVideos,
+    tutorials: rankedTutorials,
+    learningPaths: rankedPaths,
+    tools: rankedTools,
+  };
 }

@@ -1,0 +1,164 @@
+import type { Metadata } from "next";
+
+export function getSiteUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    process.env.SITE_URL ??
+    "https://claude-atlas.dev";
+  return raw.replace(/\/+$/, "");
+}
+
+export function buildCanonicalUrl(path: string): string {
+  const base = getSiteUrl();
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return `${base}${normalized}`;
+}
+
+export function buildMetadata(options: {
+  title: string;
+  description: string;
+  path: string;
+  type?: "website" | "article";
+  publishedTime?: string;
+  modifiedTime?: string;
+  authors?: string[];
+  noIndex?: boolean;
+}): Metadata {
+  const canonical = buildCanonicalUrl(options.path);
+  return {
+    title: options.title,
+    description: options.description,
+    alternates: {
+      canonical,
+    },
+    robots: options.noIndex
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
+    openGraph: {
+      title: options.title,
+      description: options.description,
+      url: canonical,
+      siteName: "Claude Atlas",
+      type: options.type ?? "website",
+      ...(options.publishedTime ? { publishedTime: options.publishedTime } : {}),
+      ...(options.modifiedTime ? { modifiedTime: options.modifiedTime } : {}),
+      ...(options.authors ? { authors: options.authors } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: options.title,
+      description: options.description,
+    },
+  };
+}
+
+export function buildOrganizationJsonLd() {
+  const siteUrl = getSiteUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Claude Atlas",
+    url: siteUrl,
+    description:
+      "Independent educational ecosystem, verified AI tool & MCP marketplace, and GenAI engineering platform. Not an official Anthropic product.",
+  };
+}
+
+export function buildWebSiteJsonLd() {
+  const siteUrl = getSiteUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Claude Atlas",
+    url: siteUrl,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${siteUrl}/discover?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  };
+}
+
+export function buildBreadcrumbJsonLd(items: Array<{ name: string; path?: string }>) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      ...(item.path ? { item: buildCanonicalUrl(item.path) } : {}),
+    })),
+  };
+}
+
+export function buildArticleJsonLd(options: {
+  title: string;
+  description: string;
+  path: string;
+  authorName: string;
+  publishedAt: string;
+  updatedAt?: string;
+  isTechArticle?: boolean;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": options.isTechArticle ? "TechArticle" : "Article",
+    headline: options.title,
+    description: options.description,
+    url: buildCanonicalUrl(options.path),
+    datePublished: options.publishedAt,
+    ...(options.updatedAt ? { dateModified: options.updatedAt } : {}),
+    author: {
+      "@type": "Person",
+      name: options.authorName,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "Claude Atlas",
+      url: getSiteUrl(),
+    },
+  };
+}
+
+export function buildVideoObjectJsonLd(options: {
+  title: string;
+  description: string;
+  path: string;
+  thumbnailUrl: string;
+  publishedAt: string | null;
+  channelName: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: options.title,
+    description: options.description,
+    url: buildCanonicalUrl(options.path),
+    thumbnailUrl: options.thumbnailUrl,
+    ...(options.publishedAt ? { uploadDate: options.publishedAt } : {}),
+    author: {
+      "@type": "Person",
+      name: options.channelName,
+    },
+  };
+}
+
+export function buildCourseJsonLd(options: {
+  title: string;
+  description: string;
+  path: string;
+  providerName?: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: options.title,
+    description: options.description,
+    url: buildCanonicalUrl(options.path),
+    provider: {
+      "@type": "Organization",
+      name: options.providerName ?? "Claude Atlas",
+    },
+  };
+}

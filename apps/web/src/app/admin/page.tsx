@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { AdminConsoleClient } from "@/components/admin/AdminConsoleClient";
+import { AdminEditorialPanel } from "@/components/admin/AdminEditorialPanel";
 import { db } from "@/db";
 import {
   aiUsage,
@@ -19,7 +20,13 @@ import {
   videoDiscoveryRuns,
   videos,
 } from "@/db/schema";
+import {
+  listNewsSourcesStatus,
+  listPendingBlogArticles,
+  listPublishedArticles,
+} from "@/lib/blog";
 import { listEcosystemSources, type CatalogSource } from "@/lib/catalog";
+import { listPendingPulsePosts } from "@/lib/pulse";
 import { hasAnyRole } from "@/lib/rbac";
 import { isSanityConfigured } from "@/lib/sanity";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
@@ -514,6 +521,13 @@ export default async function AdminPage() {
           )}
         </Card>
       </div>
+
+      <AdminEditorialPanel
+        newsSources={await listNewsSourcesStatus()}
+        pendingArticles={await listPendingBlogArticles()}
+        pendingPulse={await listPendingPulsePosts()}
+        publishedArticleCount={(await listPublishedArticles({ limit: 100 })).length}
+      />
     </div>
   );
 }

@@ -53,11 +53,14 @@ export function SiteFooter() {
               Platform &amp; Protocols
             </h4>
             <ul className="mt-3 space-y-2 text-sm text-ink-muted">
+              <li><Link href="/blog" className="hover:text-accent-text">AI News &amp; Blog</Link></li>
+              <li><Link href="/community/pulse" className="hover:text-accent-text">AI Community Pulse</Link></li>
               <li><Link href="/assistant" className="hover:text-accent-text">RAG Knowledge Assistant</Link></li>
-              <li><Link href="/marketplace" className="hover:text-accent-text">Community Marketplace</Link></li>
-              <li><Link href="/community" className="hover:text-accent-text">Contributors &amp; Discussions</Link></li>
-              <li><Link href="/dashboard" className="hover:text-accent-text">Personal Dashboard</Link></li>
-              <li><Link href="/admin" className="hover:text-accent-text">Governance &amp; Evals</Link></li>
+              <li><Link href="/about" className="hover:text-accent-text">About Claude Atlas</Link></li>
+              <li><Link href="/editorial-policy" className="hover:text-accent-text">Editorial Policy</Link></li>
+              <li><Link href="/methodology" className="hover:text-accent-text">Sources &amp; Methodology</Link></li>
+              <li><Link href="/verification-policy" className="hover:text-accent-text">Verification Policy</Link></li>
+              <li><Link href="/contact" className="hover:text-accent-text">Contact &amp; Corrections</Link></li>
             </ul>
           </div>
         </div>

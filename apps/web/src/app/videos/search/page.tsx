@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { ToolCard } from "@/components/catalog/ToolCard";
+import { RelatedContentSection } from "@/components/discovery/RelatedContentSection";
 import { VideoCard } from "@/components/videos/VideoCard";
 import { Badge, Breadcrumbs, Card, Input, Select } from "@/components/ui/primitives";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
-import { listPublishedVideos, listVideoChannels, listVideoTopics } from "@/lib/videos";
+import {
+  listPublishedVideos,
+  listVideoChannels,
+  listVideoTopics,
+  recommendVideosAndContentForQuery,
+} from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
 
@@ -30,22 +36,37 @@ export default async function VideoAndGlobalSearchPage({
   const origin = params.origin ?? "all";
   const sort = params.sort ?? "popular";
 
-  const [{ videos }, { tools, totalCount: toolsTotal }, { tutorials }, topics, channels] =
-    await Promise.all([
-      listPublishedVideos({ q, difficulty, topicSlug, channelId, sort }),
-      listPublishedTools({ q, difficulty, origin, limit: 24 }),
-      listTutorialsMetadata({ difficulty }),
-      listVideoTopics(),
-      listVideoChannels(),
-    ]);
+  const [
+    hybridRec,
+    { videos: rawVideos },
+    { tools: rawTools, totalCount: rawToolsTotal },
+    { tutorials: rawTutorials },
+    topics,
+    channels,
+  ] = await Promise.all([
+    q.trim()
+      ? recommendVideosAndContentForQuery(q, { difficulty, topicSlug, channelId })
+      : Promise.resolve(null),
+    listPublishedVideos({ q, difficulty, topicSlug, channelId, sort }),
+    listPublishedTools({ q, difficulty, origin, limit: 24 }),
+    listTutorialsMetadata({ difficulty }),
+    listVideoTopics(),
+    listVideoChannels(),
+  ]);
 
-  const filteredTutorials = q.trim()
-    ? tutorials.filter(
-        (t) =>
-          t.title.toLowerCase().includes(q.toLowerCase()) ||
-          t.summary.toLowerCase().includes(q.toLowerCase()),
-      )
-    : tutorials;
+  const videos = hybridRec && hybridRec.videos.length > 0 ? hybridRec.videos : rawVideos;
+  const tools = hybridRec && hybridRec.tools.length > 0 ? hybridRec.tools : rawTools;
+  const toolsTotal = hybridRec && hybridRec.tools.length > 0 ? hybridRec.tools.length : rawToolsTotal;
+  const filteredTutorials = hybridRec
+    ? hybridRec.tutorials
+    : q.trim()
+      ? rawTutorials.filter(
+          (t) =>
+            t.title.toLowerCase().includes(q.toLowerCase()) ||
+            t.summary.toLowerCase().includes(q.toLowerCase()),
+        )
+      : rawTutorials;
+  const matchedPaths = hybridRec?.learningPaths ?? [];
 
   const showVideos = tab === "all" || tab === "videos";
   const showTools = tab === "all" || tab === "tools";
@@ -186,6 +207,14 @@ export default async function VideoAndGlobalSearchPage({
             ))}
           </div>
         </section>
+      )}
+      {tab === "all" && matchedPaths.length > 0 && (
+        <div className="mt-12">
+          <RelatedContentSection
+            title="Recommended Learning Paths"
+            learningPaths={matchedPaths}
+          />
+        </div>
       )}
     </div>
   );

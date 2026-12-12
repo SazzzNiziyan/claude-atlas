@@ -405,4 +405,62 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     );
     expect(overflow).toBeLessThanOrEqual(2);
   });
+
+  test("Content Discovery, Blog, Community Pulse, Trust pages, and SEO endpoints work cleanly", async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+
+    // 1. Intent-aware video/content search
+    await page.goto(
+      "/videos/search?q=I+want+to+build+an+AI+coding+agent+that+understands+my+GitHub+repository",
+      { waitUntil: "networkidle" },
+    );
+    await expect(
+      page.getByRole("heading", { name: /Plugins, Skills, MCP, Docs/i }),
+    ).toBeVisible();
+
+    // 2. Blog homepage, category & article detail with TOC + JSON-LD
+    await page.goto("/blog", { waitUntil: "networkidle" });
+    await expect(
+      page.getByRole("heading", { name: /AI News, Engineering Briefings/i }),
+    ).toBeVisible();
+
+    await page.goto("/blog/how-mcp-standardizes-ai-tool-integrations", {
+      waitUntil: "networkidle",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Table of Contents/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Source References/i }),
+    ).toBeVisible();
+
+    // 3. Community Pulse
+    await page.goto("/community/pulse", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: /AI Community Pulse/i })).toBeVisible();
+    await page.getByRole("tab", { name: "Reddit" }).click();
+    await expect(page.getByRole("tab", { name: "Reddit" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    // 4. Trust & GEO pages
+    for (const p of ["/about", "/editorial-policy", "/methodology", "/verification-policy"]) {
+      const resp = await page.goto(p, { waitUntil: "networkidle" });
+      expect(resp?.status()).toBe(200);
+    }
+
+    // 5. Traditional SEO: robots.txt & sitemap.xml
+    const robotsRes = await request.get("/robots.txt");
+    expect(robotsRes.status()).toBe(200);
+    expect(await robotsRes.text()).toContain("Disallow: /admin");
+
+    const sitemapRes = await request.get("/sitemap.xml");
+    expect(sitemapRes.status()).toBe(200);
+    const smText = await sitemapRes.text();
+    expect(smText).toContain("/blog/how-mcp-standardizes-ai-tool-integrations");
+    expect(smText).not.toContain("/admin");
+  });
 });

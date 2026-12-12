@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -9,9 +10,32 @@ import { YouTubePlayer } from "@/components/videos/YouTubePlayer";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { userVideoBookmarks, userVideoProgress } from "@/db/schema";
+import { buildMetadata, buildVideoObjectJsonLd } from "@/lib/seo";
 import { getVideoDetailBySlug } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const { video } = await getVideoDetailBySlug(slug);
+  if (!video) {
+    return buildMetadata({
+      title: "Video Not Found — Claude Atlas",
+      description: "Requested tutorial video could not be found.",
+      path: `/videos/${slug}`,
+      noIndex: true,
+    });
+  }
+  return buildMetadata({
+    title: `${video.title} — YouTube Learning Hub | Claude Atlas`,
+    description: video.whyUseful || video.description.slice(0, 155),
+    path: `/videos/${video.slug}`,
+  });
+}
 
 export default async function VideoDetailPage({
   params,
@@ -67,6 +91,22 @@ export default async function VideoDetailPage({
           { label: "Video Learning Hub", href: "/videos" },
           { label: video.title },
         ]}
+      />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildVideoObjectJsonLd({
+              title: video.title,
+              description: video.whyUseful || video.description,
+              path: `/videos/${video.slug}`,
+              thumbnailUrl: video.thumbnailUrl,
+              publishedAt: video.publishedAt,
+              channelName: video.channelName,
+            }),
+          ),
+        }}
       />
 
       <div className="mt-4 flex flex-wrap items-center gap-2">

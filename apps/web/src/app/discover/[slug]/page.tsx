@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -12,9 +13,32 @@ import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { db } from "@/db";
 import { bookmarks } from "@/db/schema";
 import { getToolDetailBySlug, listTutorialsMetadata } from "@/lib/catalog";
+import { buildBreadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const { tool } = await getToolDetailBySlug(slug);
+  if (!tool) {
+    return buildMetadata({
+      title: "Resource Not Found — Marketly | Claude Atlas",
+      description: "Requested Marketly resource could not be found.",
+      path: `/discover/${slug}`,
+      noIndex: true,
+    });
+  }
+  return buildMetadata({
+    title: `${tool.name} (${tool.toolType.toUpperCase()}) — Marketly | Claude Atlas`,
+    description: tool.tagline || tool.description.slice(0, 155),
+    path: `/discover/${tool.slug}`,
+  });
+}
 
 export default async function ToolDetailPage({
   params,
@@ -77,6 +101,19 @@ export default async function ToolDetailPage({
           { label: "Marketly", href: "/discover" },
           { label: tool.name },
         ]}
+      />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildBreadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Marketly", path: "/marketly" },
+              { name: tool.name },
+            ]),
+          ),
+        }}
       />
 
       <ResourceDetailHeader tool={tool} />
