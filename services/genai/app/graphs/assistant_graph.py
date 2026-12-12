@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from langsmith import traceable
+
+from app.rag.pipeline import RagAnswerResponse, answer_with_rag
+from app.rag.retriever import RetrievedChunk
+
+
+class AssistantState(TypedDict, total=False):
+    query: str
+    user_id: str | None
+    rate_limit_key: str
+    intent: str
+    source_type_filter: str | None
+    rag_response: dict[str, Any]
+    error: str | None
+
+
+def classify_assistant_intent(query: str) -> tuple[str, str | None]:
+    q = query.lower()
+    if any(w in q for w in ("error", "fail", "debug", "broken", "troubleshoot", "fix")):
+        return "troubleshooting", None
+    if any(w in q for w in ("learn", "path", "course", "beginner", "start", "tutorial")):
+        return "learning_recommendation", "sanity_tutorial"
+    if any(w in q for w in ("mcp", "plugin", "skill", "connector", "agent", "tool", "discover")):
+        return "tool_discovery", "tool_entry"
+    return "tutorial_explanation", None
+
+
+def build_user_assistant_graph(
+    retriever_fn: Callable[[str], list[RetrievedChunk]] | None = None,
+    llm_fn: Callable[[str, str, str], tuple[str, int, int, int]] | None = None,
+):
+    """Stateful UserAssistant LangGraph orchestrating intent routing + RAG synthesis."""
+
+    @traceable(name="UserAssistant.route_intent", run_type="chain")
+    def route_intent(state: AssistantState) -> AssistantState:
+        intent, source_filter = classify_assistant_intent(state["query"])
+        return {
+            "intent": intent,
+            "source_type_filter": state.get("source_type_filter") or source_filter,
+        }
+
+    @traceable(name="UserAssistant.grounded_rag", run_type="chain")
+    def grounded_rag(state: AssistantState) -> AssistantState:
+        resp: RagAnswerResponse = answer_with_rag(
+            state["query"],
+            user_id=state.get("user_id"),
+            rate_limit_key=state.get("rate_limit_key", "anonymous"),
+            source_type_filter=state.get("source_type_filter"),
+            retriever_fn=retriever_fn,
+            llm_fn=llm_fn,
+        )
+        return {
+            "rag_response": {
+                "intent": state.get("intent", "tutorial_explanation"),
+                "answer": resp.answer,
+                "citations": [c.__dict__ for c in resp.citations],
+                "model": resp.model,
+                "cache_hit": resp.cache_hit,
+                "input_tokens": resp.input_tokens,
+                "output_tokens": resp.output_tokens,
+                "cached_input_tokens": resp.cached_input_tokens,
+                "estimated_cost_usd": resp.estimated_cost_usd,
+                "latency_ms": resp.latency_ms,
+                "citations_valid": resp.citations_valid,
+                "guardrail_flags": resp.guardrail_flags,
+            }
+        }
+
+    builder = StateGraph(AssistantState)
+    builder.add_node("route_intent", route_intent)
+    builder.add_node("grounded_rag", grounded_rag)
+    builder.add_edge(START, "route_intent")
+    builder.add_edge("route_intent", "grounded_rag")
+    builder.add_edge("grounded_rag", END)
+    return builder.compile()

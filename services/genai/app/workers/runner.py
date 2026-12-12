@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import json
+import logging
+import signal
+import sys
+from typing import Any
+
+import redis
+
+from app.config import get_settings
+from app.db import get_db_connection
+from app.graphs.discovery_graph import build_discovery_graph
+from app.rag.embeddings import get_live_embedder
+from app.rag.ingestion import ingest_approved_document
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [worker] %(levelname)s %(message)s")
+logger = logging.getLogger("claude_atlas.worker")
+
+QUEUE_KEY = "atlas:jobs:queue"
+DLQ_KEY = "atlas:jobs:dlq"
+IDEMPOTENCY_PREFIX = "atlas:jobs:done:"
+
+
+def process_job_payload(payload: dict[str, Any], redis_client: Any | None = None) -> dict[str, Any]:
+    """
+    Idempotent, recoverable job processor for background discovery & RAG indexing.
+    """
+    job_id = str(payload.get("job_id") or "")
+    job_type = payload.get("job_type")
+
+    if job_id and redis_client is not None and redis_client.get(f"{IDEMPOTENCY_PREFIX}{job_id}"):
+            logger.info("Skipping duplicate already-processed job_id=%s", job_id)
+            return {"status": "skipped_duplicate", "job_id": job_id}
+
+    if job_type == "discovery_run":
+        graph = build_discovery_graph()
+        thread_id = str(payload["thread_id"])
+        result = graph.invoke(
+            {
+                "run_id": payload.get("run_id"),
+                "thread_id": thread_id,
+                "query": payload.get("query", ""),
+                "candidate_url": payload["candidate_url"],
+                "triggered_by_id": payload.get("triggered_by_id"),
+            },
+            config={"configurable": {"thread_id": thread_id}},
+        )
+        outcome = {"status": "awaiting_approval" if "__interrupt__" in result else result.get("status", "unknown")}
+    elif job_type == "rag_index_document":
+        embedder = get_live_embedder()
+        res = ingest_approved_document(
+            source_type=payload["source_type"],
+            external_id=payload["external_id"],
+            slug=payload["slug"],
+            title=payload["title"],
+            source_url=payload["source_url"],
+            content=payload["content"],
+            embedder=embedder,
+            metadata=payload.get("metadata"),
+            is_approved=bool(payload.get("is_approved", True)),
+        )
+        outcome = {"status": "indexed", "document_id": res.document_id, "chunks": res.chunks_indexed}
+    else:
+        raise ValueError(f"Unsupported job_type: {job_type}")
+
+    if job_id and redis_client is not None:
+        redis_client.setex(f"{IDEMPOTENCY_PREFIX}{job_id}", 86400, json.dumps(outcome))
+
+    return outcome
+
+
+def enqueue_job(payload: dict[str, Any], redis_client: Any | None = None) -> None:
+    client = redis_client or redis.from_url(get_settings().redis_url, decode_responses=True)
+    client.rpush(QUEUE_KEY, json.dumps(payload))
+
+
+def run_worker_loop() -> None:
+    settings = get_settings()
+    client = redis.from_url(settings.redis_url, decode_responses=True)
+    running = True
+
+    def _stop(_sig: int, _frame: Any) -> None:
+        nonlocal running
+        logger.info("Shutdown signal received; draining...")
+        running = False
+
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)
+    logger.info("Claude Atlas Redis worker listening on %s", QUEUE_KEY)
+
+    while running:
+        item = client.blpop(QUEUE_KEY, timeout=5)
+        if not item:
+            continue
+        _, raw_payload = item
+        try:
+            payload = json.loads(raw_payload)
+            result = process_job_payload(payload, redis_client=client)
+            logger.info("Processed job=%s result=%s", payload.get("job_id"), result)
+        except Exception as exc:
+            logger.exception("Job failed, moving to DLQ: %s", exc)
+            client.rpush(DLQ_KEY, json.dumps({"raw": raw_payload, "error": str(exc)}))
+            try:
+                payload = json.loads(raw_payload)
+                if payload.get("run_id"):
+                    with get_db_connection() as conn:
+                        with conn.cursor() as cur:
+                            cur.execute(
+                                "UPDATE discovery_runs SET status = 'failed', error_message = %s WHERE id = %s::uuid",
+                                (str(exc)[:500], payload["run_id"]),
+                            )
+                        conn.commit()
+            except Exception:
+                pass
+
+
+if __name__ == "__main__":
+    run_worker_loop()
+    sys.exit(0)

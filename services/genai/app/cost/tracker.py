@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from dataclasses import dataclass
+from typing import Any
+
+import tiktoken
+
+from app.config import get_settings
+
+# USD per 1M tokens (documented reference rates for budget estimation)
+MODEL_PRICING_PER_1M: dict[str, dict[str, float]] = {
+    "claude-sonnet-4-5-20250929": {"input": 3.00, "cached_input": 0.30, "output": 15.00},
+    "claude-haiku-4-5-20251001": {"input": 0.80, "cached_input": 0.08, "output": 4.00},
+    "text-embedding-3-small": {"input": 0.02, "cached_input": 0.02, "output": 0.0},
+    "text-embedding-3-large": {"input": 0.13, "cached_input": 0.13, "output": 0.0},
+}
+
+_ENCODER = tiktoken.get_encoding("cl100k_base")
+
+
+def count_tokens(text: str) -> int:
+    if not text:
+        return 0
+    return len(_ENCODER.encode(text))
+
+
+def estimate_cost_usd(
+    model: str,
+    input_tokens: int = 0,
+    output_tokens: int = 0,
+    cached_input_tokens: int = 0,
+    embedding_tokens: int = 0,
+) -> float:
+    rates = MODEL_PRICING_PER_1M.get(
+        model, {"input": 3.00, "cached_input": 0.30, "output": 15.00}
+    )
+    uncached_input = max(0, input_tokens - cached_input_tokens)
+    cost = (
+        (uncached_input / 1_000_000) * rates["input"]
+        + (cached_input_tokens / 1_000_000) * rates["cached_input"]
+        + (output_tokens / 1_000_000) * rates["output"]
+        + (embedding_tokens / 1_000_000) * MODEL_PRICING_PER_1M["text-embedding-3-small"]["input"]
+    )
+    return round(cost, 6)
+
+
+def select_model(task_complexity: str, remaining_budget_usd: float | None = None) -> str:
+    """
+    Cost-aware model routing:
+    - Simple classification/verification/reranking -> FAST_CHAT_MODEL (Haiku)
+    - Low remaining budget (< $1.00) -> FAST_CHAT_MODEL
+    - Complex synthesis / architecture / troubleshooting -> PRIMARY_CHAT_MODEL (Sonnet)
+    """
+    settings = get_settings()
+    if remaining_budget_usd is not None and remaining_budget_usd < 1.0:
+        return settings.fast_chat_model
+    if task_complexity in {"simple", "classification", "extraction", "fast"}:
+        return settings.fast_chat_model
+    return settings.primary_chat_model
+
+
+@dataclass
+class ContextReductionResult:
+    kept_chunks: list[dict[str, Any]]
+    total_tokens: int
+    dropped_count: int
+
+
+def reduce_context_chunks(
+    chunks: list[dict[str, Any]],
+    max_tokens: int | None = None,
+) -> ContextReductionResult:
+    """
+    Deduplicate identical/overlapping snippets and enforce hard context token limit.
+    """
+    budget = max_tokens or get_settings().max_context_tokens
+    seen_hashes: set[str] = set()
+    kept: list[dict[str, Any]] = []
+    running_tokens = 0
+    dropped = 0
+
+    for chunk in chunks:
+        text = (chunk.get("content") or "").strip()
+        if not text:
+            dropped += 1
+            continue
+        fingerprint = hashlib.sha256(text.lower().encode("utf-8")).hexdigest()[:16]
+        if fingerprint in seen_hashes:
+            dropped += 1
+            continue
+        tokens = count_tokens(text)
+        if running_tokens + tokens > budget:
+            dropped += 1
+            continue
+        seen_hashes.add(fingerprint)
+        kept.append({**chunk, "token_count": tokens})
+        running_tokens += tokens
+
+    return ContextReductionResult(
+        kept_chunks=kept,
+        total_tokens=running_tokens,
+        dropped_count=dropped,
+    )
+
+
+def build_anthropic_cached_messages(
+    system_prompt: str,
+    static_context: str,
+    user_query: str,
+) -> list[dict[str, Any]]:
+    """
+    Structure prompt prefix with Anthropic ephemeral prompt-caching markers
+    on the static system instruction + retrieved reference block when >= 1024 tokens.
+    """
+    system_blocks: list[dict[str, Any]] = [
+        {
+            "type": "text",
+            "text": system_prompt,
+        }
+    ]
+    if static_context:
+        block: dict[str, Any] = {"type": "text", "text": static_context}
+        if count_tokens(system_prompt + "\n" + static_context) >= 1024:
+            block["cache_control"] = {"type": "ephemeral"}
+        system_blocks.append(block)
+
+    return [
+        {"role": "system", "content": system_blocks},
+        {"role": "user", "content": user_query},
+    ]
+
+
+class SemanticCache:
+    """Redis-backed response cache with in-memory LRU fallback."""
+
+    def __init__(self, redis_client: Any = None, ttl_seconds: int = 3600) -> None:
+        self.redis = redis_client
+        self.ttl = ttl_seconds
+        self._local: dict[str, tuple[float, dict[str, Any]]] = {}
+
+    @staticmethod
+    def _make_key(query: str, module_filter: str = "") -> str:
+        normalized = " ".join(query.lower().split()) + f"|{module_filter.lower()}"
+        digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+        return f"atlas:rag_cache:{digest}"
+
+    def get(self, query: str, module_filter: str = "") -> dict[str, Any] | None:
+        key = self._make_key(query, module_filter)
+        if self.redis is not None:
+            try:
+                raw = self.redis.get(key)
+                if raw:
+                    return json.loads(raw)
+            except Exception:
+                pass
+        entry = self._local.get(key)
+        if entry:
+            expires_at, value = entry
+            if expires_at > time.time():
+                return value
+            self._local.pop(key, None)
+        return None
+
+    def set(self, query: str, payload: dict[str, Any], module_filter: str = "") -> None:
+        key = self._make_key(query, module_filter)
+        if self.redis is not None:
+            try:
+                self.redis.setex(key, self.ttl, json.dumps(payload))
+                return
+            except Exception:
+                pass
+        self._local[key] = (time.time() + self.ttl, payload)

@@ -1,0 +1,216 @@
+from __future__ import annotations
+
+import uuid
+from typing import Any, Literal
+
+import redis
+from fastapi import Depends, FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
+
+from app.config import get_settings
+from app.db import get_db_connection
+from app.evals.runner import run_reproducible_evals
+from app.graphs.assistant_graph import build_user_assistant_graph
+from app.graphs.discovery_graph import build_discovery_graph, resume_discovery_approval
+from app.rag.embeddings import MissingEmbeddingConfigError, get_live_embedder
+from app.rag.ingestion import ingest_approved_document
+from app.rag.pipeline import MissingLLMConfigError
+from app.security.guardrails import GuardrailViolation, verify_internal_service_token
+
+app = FastAPI(
+    title="Claude Atlas GenAI Service",
+    version="1.0.0",
+    description="LangChain, LangGraph, pgvector RAG, Guardrails, Cost Optimization, and Evals API.",
+)
+
+
+def _get_redis_client() -> Any | None:
+    try:
+        client = redis.from_url(get_settings().redis_url, decode_responses=True, socket_connect_timeout=1)
+        client.ping()
+        return client
+    except Exception:
+        return None
+
+
+def require_internal_auth(authorization: str | None = Header(default=None)) -> None:
+    token = None
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+    if not verify_internal_service_token(token):
+        raise HTTPException(status_code=401, detail="Invalid or missing internal service token.")
+
+
+class AssistantQueryRequest(BaseModel):
+    query: str = Field(..., min_length=2, max_length=8000)
+    user_id: str | None = None
+    rate_limit_key: str = Field(default="anonymous")
+    source_type_filter: str | None = None
+
+
+class IngestDocumentRequest(BaseModel):
+    source_type: Literal["sanity_tutorial", "tool_entry", "official_doc", "workflow"]
+    external_id: str = Field(..., min_length=1, max_length=200)
+    slug: str = Field(..., min_length=1, max_length=160)
+    title: str = Field(..., min_length=1, max_length=250)
+    source_url: str = Field(..., min_length=8, max_length=500)
+    content: str = Field(..., min_length=10, max_length=120000)
+    is_approved: bool = True
+
+
+class DiscoveryRunRequest(BaseModel):
+    query: str = Field(..., min_length=2, max_length=300)
+    candidate_url: str = Field(..., min_length=10, max_length=500)
+    triggered_by_id: str | None = None
+
+
+class DiscoveryResumeRequest(BaseModel):
+    thread_id: str = Field(..., min_length=3, max_length=120)
+    decision: Literal["approved", "rejected"]
+    reviewer_id: str = Field(..., min_length=1, max_length=120)
+    notes: str = Field(default="", max_length=1000)
+
+
+# Shared in-process discovery graph instance (uses PostgresSaver in production when configured)
+_discovery_graph = build_discovery_graph()
+
+
+@app.get("/health")
+def health_check() -> dict[str, Any]:
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "service": "claude-atlas-genai",
+        "providers": {
+            "anthropic_configured": settings.has_anthropic,
+            "openai_embeddings_configured": settings.has_openai,
+            "langsmith_configured": settings.has_langsmith,
+        },
+    }
+
+
+@app.post("/v1/assistant/query")
+def assistant_query(req: AssistantQueryRequest) -> dict[str, Any]:
+    graph = build_user_assistant_graph()
+    try:
+        out = graph.invoke(
+            {
+                "query": req.query,
+                "user_id": req.user_id,
+                "rate_limit_key": req.rate_limit_key,
+                "source_type_filter": req.source_type_filter,
+            }
+        )
+        return out["rag_response"]
+    except GuardrailViolation as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={"rule": exc.rule_name, "message": exc.message},
+        ) from exc
+    except (MissingLLMConfigError, MissingEmbeddingConfigError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "SERVICE_NOT_CONFIGURED", "message": str(exc)},
+        ) from exc
+
+
+@app.post("/v1/rag/ingest", dependencies=[Depends(require_internal_auth)])
+def rag_ingest(req: IngestDocumentRequest) -> dict[str, Any]:
+    try:
+        embedder = get_live_embedder()
+        result = ingest_approved_document(
+            source_type=req.source_type,
+            external_id=req.external_id,
+            slug=req.slug,
+            title=req.title,
+            source_url=req.source_url,
+            content=req.content,
+            embedder=embedder,
+            is_approved=req.is_approved,
+        )
+        return result.__dict__
+    except GuardrailViolation as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    except MissingEmbeddingConfigError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "SERVICE_NOT_CONFIGURED", "message": str(exc)},
+        ) from exc
+
+
+@app.post("/v1/discovery/run", dependencies=[Depends(require_internal_auth)])
+def trigger_discovery(req: DiscoveryRunRequest) -> dict[str, Any]:
+    thread_id = f"disc-{uuid.uuid4()}"
+    out = _discovery_graph.invoke(
+        {
+            "thread_id": thread_id,
+            "query": req.query,
+            "candidate_url": req.candidate_url,
+            "triggered_by_id": req.triggered_by_id,
+        },
+        config={"configurable": {"thread_id": thread_id}},
+    )
+    return {
+        "thread_id": thread_id,
+        "status": "awaiting_approval" if "__interrupt__" in out else out.get("status"),
+        "prepared_listing": out.get("prepared_listing"),
+        "guardrail_report": out.get("guardrail_report"),
+        "error": out.get("error"),
+    }
+
+
+@app.post("/v1/discovery/resume", dependencies=[Depends(require_internal_auth)])
+def resume_discovery(req: DiscoveryResumeRequest) -> dict[str, Any]:
+    out = resume_discovery_approval(
+        _discovery_graph,
+        thread_id=req.thread_id,
+        decision=req.decision,
+        reviewer_id=req.reviewer_id,
+        notes=req.notes,
+    )
+    return {
+        "thread_id": req.thread_id,
+        "status": out.get("status"),
+        "published_tool_slug": out.get("published_tool_slug"),
+        "error": out.get("error"),
+    }
+
+
+@app.post("/v1/evals/run", dependencies=[Depends(require_internal_auth)])
+def run_evals_endpoint(persist: bool = True) -> dict[str, Any]:
+    results = run_reproducible_evals(persist_to_db=persist)
+    return {
+        "total": len(results),
+        "passed": sum(1 for r in results if r.passed),
+        "results": [r.__dict__ for r in results],
+    }
+
+
+@app.get("/v1/observability/summary", dependencies=[Depends(require_internal_auth)])
+def observability_summary() -> dict[str, Any]:
+    try:
+        with get_db_connection() as conn, conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT
+                        COUNT(*)::int AS total_requests,
+                        COALESCE(SUM(input_tokens), 0)::int AS input_tokens,
+                        COALESCE(SUM(output_tokens), 0)::int AS output_tokens,
+                        COALESCE(SUM(cached_input_tokens), 0)::int AS cached_input_tokens,
+                        COALESCE(SUM(estimated_cost_usd), 0)::float AS total_cost_usd,
+                        COALESCE(SUM(CASE WHEN cache_hit THEN 1 ELSE 0 END), 0)::int AS cache_hits
+                    FROM ai_usage
+                    """
+                )
+                usage = cur.fetchone()
+                cur.execute(
+                    "SELECT event_type, severity, COUNT(*)::int AS count FROM guardrail_events GROUP BY event_type, severity"
+                )
+                guardrails = cur.fetchall()
+                cur.execute(
+                    "SELECT dataset_name, metric_name, score::float AS score, passed, created_at FROM evaluations ORDER BY created_at DESC LIMIT 10"
+                )
+                evals = cur.fetchall()
+        return {"usage": usage, "guardrails": guardrails, "recent_evaluations": evals}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
