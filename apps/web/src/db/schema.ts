@@ -1,0 +1,891 @@
+import {
+  boolean,
+  check,
+  customType,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+/**
+ * Custom Drizzle type for pgvector `vector(1536)` column.
+ */
+export const vector = customType<{
+  data: number[];
+  driverData: string;
+  config: { dimensions: number };
+}>({
+  dataType(config) {
+    return `vector(${config?.dimensions ?? 1536})`;
+  },
+  toDriver(value: number[]): string {
+    return `[${value.join(",")}]`;
+  },
+  fromDriver(value: string): number[] {
+    if (!value) return [];
+    return value
+      .replace(/^\[|\]$/g, "")
+      .split(",")
+      .filter(Boolean)
+      .map(Number);
+  },
+});
+
+/**
+ * Custom Drizzle type for PostgreSQL `tsvector` full-text search column.
+ */
+export const tsvector = customType<{ data: string }>({
+  dataType() {
+    return "tsvector";
+  },
+});
+
+// ============================================================================
+// Enums
+// ============================================================================
+
+export const moduleEnum = pgEnum("atlas_module", [
+  "discovery",
+  "education",
+  "creative_studio",
+  "development",
+  "automation",
+  "mastery",
+]);
+
+export const toolTypeEnum = pgEnum("tool_type", [
+  "skill",
+  "plugin",
+  "mcp",
+  "connector",
+  "agent",
+  "workflow",
+]);
+
+export const pricingModelEnum = pgEnum("pricing_model", [
+  "free",
+  "open_source",
+  "freemium",
+  "paid",
+]);
+
+export const verificationStatusEnum = pgEnum("verification_status", [
+  "pending",
+  "verified",
+  "rejected",
+  "archived",
+]);
+
+export const publicationStatusEnum = pgEnum("publication_status", [
+  "draft",
+  "in_review",
+  "published",
+  "archived",
+]);
+
+export const compatibilitySurfaceEnum = pgEnum("compatibility_surface", [
+  "claude_desktop",
+  "claude_code",
+  "claude_web",
+  "api",
+  "mcp_client",
+  "n8n",
+]);
+
+export const compatibilityStatusEnum = pgEnum("compatibility_status", [
+  "supported",
+  "partial",
+  "experimental",
+  "unsupported",
+]);
+
+export const sourceTypeEnum = pgEnum("source_type", [
+  "github",
+  "npm",
+  "pypi",
+  "docs",
+  "registry",
+]);
+
+export const contentTypeEnum = pgEnum("content_type", [
+  "tutorial",
+  "article",
+  "course",
+  "learning_path",
+  "guide",
+  "creative_workflow",
+]);
+
+export const difficultyEnum = pgEnum("difficulty_level", [
+  "beginner",
+  "intermediate",
+  "advanced",
+]);
+
+export const progressStatusEnum = pgEnum("progress_status", [
+  "not_started",
+  "in_progress",
+  "completed",
+]);
+
+export const moderationStatusEnum = pgEnum("moderation_status", [
+  "visible",
+  "flagged",
+  "hidden",
+]);
+
+export const submissionStatusEnum = pgEnum("submission_status", [
+  "pending",
+  "in_review",
+  "approved",
+  "changes_requested",
+  "rejected",
+]);
+
+export const discoveryRunStatusEnum = pgEnum("discovery_run_status", [
+  "queued",
+  "running",
+  "awaiting_approval",
+  "completed",
+  "failed",
+  "rejected",
+]);
+
+export const reviewQueueStatusEnum = pgEnum("review_queue_status", [
+  "pending",
+  "approved",
+  "rejected",
+  "needs_revision",
+]);
+
+export const guardrailSeverityEnum = pgEnum("guardrail_severity", [
+  "low",
+  "medium",
+  "high",
+  "critical",
+]);
+
+// ============================================================================
+// 1. Users, Auth.js & RBAC
+// ============================================================================
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    username: text("username").notNull(),
+    email: text("email").notNull(),
+    emailVerified: timestamp("email_verified", { withTimezone: true }),
+    passwordHash: text("password_hash"),
+    image: text("image"),
+    bio: text("bio"),
+    headline: text("headline"),
+    websiteUrl: text("website_url"),
+    githubHandle: text("github_handle"),
+    isActive: boolean("is_active").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("users_email_idx").on(t.email),
+    uniqueIndex("users_username_idx").on(t.username),
+  ],
+);
+
+export const accounts = pgTable(
+  "accounts",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    provider: text("provider").notNull(),
+    providerAccountId: text("provider_account_id").notNull(),
+    refresh_token: text("refresh_token"),
+    access_token: text("access_token"),
+    expires_at: integer("expires_at"),
+    token_type: text("token_type"),
+    scope: text("scope"),
+    id_token: text("id_token"),
+    session_state: text("session_state"),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.providerAccountId] })],
+);
+
+export const sessions = pgTable("sessions", {
+  sessionToken: text("session_token").primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expires: timestamp("expires", { withTimezone: true }).notNull(),
+});
+
+export const verificationTokens = pgTable(
+  "verification_tokens",
+  {
+    identifier: text("identifier").notNull(),
+    token: text("token").notNull(),
+    expires: timestamp("expires", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.identifier, t.token] })],
+);
+
+export const roles = pgTable(
+  "roles",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("roles_slug_idx").on(t.slug)],
+);
+
+export const permissions = pgTable(
+  "permissions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    key: text("key").notNull(),
+    description: text("description"),
+  },
+  (t) => [uniqueIndex("permissions_key_idx").on(t.key)],
+);
+
+export const rolePermissions = pgTable(
+  "role_permissions",
+  {
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    permissionId: uuid("permission_id")
+      .notNull()
+      .references(() => permissions.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.roleId, t.permissionId] })],
+);
+
+export const userRoles = pgTable(
+  "user_roles",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    assignedBy: uuid("assigned_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    assignedAt: timestamp("assigned_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.roleId] })],
+);
+
+// ============================================================================
+// 2. Taxonomy, Sources, Tools, Versions, Compatibility & Tags
+// ============================================================================
+
+export const categories = pgTable(
+  "categories",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    module: moduleEnum("module").notNull(),
+    description: text("description"),
+    icon: text("icon"),
+    sortOrder: integer("sort_order").default(0).notNull(),
+  },
+  (t) => [
+    uniqueIndex("categories_slug_idx").on(t.slug),
+    index("categories_module_idx").on(t.module),
+  ],
+);
+
+export const sources = pgTable(
+  "sources",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    baseUrl: text("base_url").notNull(),
+    sourceType: sourceTypeEnum("source_type").notNull(),
+    isApproved: boolean("is_approved").default(false).notNull(),
+    trustTier: integer("trust_tier").default(1).notNull(),
+    lastFetchedAt: timestamp("last_fetched_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("sources_base_url_idx").on(t.baseUrl),
+    check("sources_trust_tier_check", sql`${t.trustTier} >= 1 AND ${t.trustTier} <= 5`),
+  ],
+);
+
+export const tools = pgTable(
+  "tools",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    toolType: toolTypeEnum("tool_type").notNull(),
+    tagline: text("tagline").notNull(),
+    description: text("description").notNull(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "restrict" }),
+    sourceId: uuid("source_id").references(() => sources.id, {
+      onDelete: "set null",
+    }),
+    authorId: uuid("author_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    officialUrl: text("official_url").notNull(),
+    repoUrl: text("repo_url"),
+    docsUrl: text("docs_url"),
+    pricingModel: pricingModelEnum("pricing_model").default("open_source").notNull(),
+    verificationStatus: verificationStatusEnum("verification_status")
+      .default("pending")
+      .notNull(),
+    publicationStatus: publicationStatusEnum("publication_status")
+      .default("draft")
+      .notNull(),
+    isFeatured: boolean("is_featured").default(false).notNull(),
+    installCommand: text("install_command"),
+    configSnippet: jsonb("config_snippet").$type<Record<string, unknown>>(),
+    averageRating: numeric("average_rating", { precision: 3, scale: 2 })
+      .default("0.00")
+      .notNull(),
+    ratingCount: integer("rating_count").default(0).notNull(),
+    bookmarkCount: integer("bookmark_count").default(0).notNull(),
+    evidenceSummary: text("evidence_summary"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("tools_slug_idx").on(t.slug),
+    index("tools_type_status_idx").on(t.toolType, t.publicationStatus),
+    index("tools_category_idx").on(t.categoryId),
+    index("tools_featured_idx").on(t.isFeatured),
+  ],
+);
+
+export const toolVersions = pgTable(
+  "tool_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+    version: text("version").notNull(),
+    changelog: text("changelog"),
+    minClaudeVersion: text("min_claude_version"),
+    schemaSnapshot: jsonb("schema_snapshot").$type<Record<string, unknown>>(),
+    releasedAt: timestamp("released_at", { withTimezone: true }).defaultNow().notNull(),
+    isLatest: boolean("is_latest").default(false).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("tool_versions_unique_idx").on(t.toolId, t.version),
+    index("tool_versions_tool_idx").on(t.toolId),
+  ],
+);
+
+export const toolCompatibility = pgTable(
+  "tool_compatibility",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+    surface: compatibilitySurfaceEnum("surface").notNull(),
+    status: compatibilityStatusEnum("status").default("supported").notNull(),
+    notes: text("notes"),
+  },
+  (t) => [uniqueIndex("tool_compatibility_unique_idx").on(t.toolId, t.surface)],
+);
+
+export const tags = pgTable(
+  "tags",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+  },
+  (t) => [uniqueIndex("tags_slug_idx").on(t.slug)],
+);
+
+export const toolTags = pgTable(
+  "tool_tags",
+  {
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.toolId, t.tagId] })],
+);
+
+// ============================================================================
+// 3. Tutorials Metadata (Sanity holds editorial body!) & Learning Progress
+// ============================================================================
+
+export const tutorialsMetadata = pgTable(
+  "tutorials_metadata",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    sanityDocumentId: text("sanity_document_id").notNull(),
+    sanityRevision: text("sanity_revision"),
+    contentType: contentTypeEnum("content_type").notNull(),
+    module: moduleEnum("module").notNull(),
+    categoryId: uuid("category_id").references(() => categories.id, {
+      onDelete: "set null",
+    }),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    difficulty: difficultyEnum("difficulty").default("beginner").notNull(),
+    estimatedMinutes: integer("estimated_minutes").default(15).notNull(),
+    isFeatured: boolean("is_featured").default(false).notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("tutorials_metadata_slug_idx").on(t.slug),
+    uniqueIndex("tutorials_metadata_sanity_id_idx").on(t.sanityDocumentId),
+    index("tutorials_metadata_module_idx").on(t.module, t.contentType),
+  ],
+);
+
+export const learningProgress = pgTable(
+  "learning_progress",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tutorialMetadataId: uuid("tutorial_metadata_id")
+      .notNull()
+      .references(() => tutorialsMetadata.id, { onDelete: "cascade" }),
+    status: progressStatusEnum("status").default("in_progress").notNull(),
+    progressPercent: integer("progress_percent").default(0).notNull(),
+    completedSteps: jsonb("completed_steps").$type<string[]>().default([]).notNull(),
+    lastAccessedAt: timestamp("last_accessed_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("learning_progress_user_tutorial_idx").on(
+      t.userId,
+      t.tutorialMetadataId,
+    ),
+    check(
+      "learning_progress_percent_check",
+      sql`${t.progressPercent} >= 0 AND ${t.progressPercent} <= 100`,
+    ),
+  ],
+);
+
+// ============================================================================
+// 4. Community: Bookmarks, Ratings, Reviews, Submissions, Comments, Notifications
+// ============================================================================
+
+export const bookmarks = pgTable(
+  "bookmarks",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetType: text("target_type").notNull(), // 'tool' | 'tutorial'
+    toolId: uuid("tool_id").references(() => tools.id, { onDelete: "cascade" }),
+    tutorialMetadataId: uuid("tutorial_metadata_id").references(
+      () => tutorialsMetadata.id,
+      { onDelete: "cascade" },
+    ),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("bookmarks_user_idx").on(t.userId),
+    uniqueIndex("bookmarks_user_tool_idx").on(t.userId, t.toolId),
+    uniqueIndex("bookmarks_user_tutorial_idx").on(t.userId, t.tutorialMetadataId),
+    check(
+      "bookmarks_target_check",
+      sql`(${t.targetType} = 'tool' AND ${t.toolId} IS NOT NULL AND ${t.tutorialMetadataId} IS NULL) OR (${t.targetType} = 'tutorial' AND ${t.tutorialMetadataId} IS NOT NULL AND ${t.toolId} IS NULL)`,
+    ),
+  ],
+);
+
+export const ratings = pgTable(
+  "ratings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+    score: integer("score").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("ratings_user_tool_idx").on(t.userId, t.toolId),
+    check("ratings_score_check", sql`${t.score} >= 1 AND ${t.score} <= 5`),
+  ],
+);
+
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    pros: text("pros"),
+    cons: text("cons"),
+    moderationStatus: moderationStatusEnum("moderation_status")
+      .default("visible")
+      .notNull(),
+    helpfulCount: integer("helpful_count").default(0).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("reviews_tool_idx").on(t.toolId, t.moderationStatus),
+    index("reviews_user_idx").on(t.userId),
+  ],
+);
+
+export const submissions = pgTable(
+  "submissions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    submitterId: uuid("submitter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    submissionType: toolTypeEnum("submission_type").notNull(),
+    title: text("title").notNull(),
+    proposedSlug: text("proposed_slug").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    sourceUrl: text("source_url").notNull(),
+    status: submissionStatusEnum("status").default("pending").notNull(),
+    reviewerId: uuid("reviewer_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    reviewNotes: text("review_notes"),
+    approvedToolId: uuid("approved_tool_id").references(() => tools.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("submissions_status_idx").on(t.status),
+    index("submissions_submitter_idx").on(t.submitterId),
+  ],
+);
+
+export const comments = pgTable(
+  "comments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetType: text("target_type").notNull(), // 'tool' | 'tutorial' | 'discussion'
+    toolId: uuid("tool_id").references(() => tools.id, { onDelete: "cascade" }),
+    tutorialMetadataId: uuid("tutorial_metadata_id").references(
+      () => tutorialsMetadata.id,
+      { onDelete: "cascade" },
+    ),
+    parentId: uuid("parent_id"),
+    body: text("body").notNull(),
+    isReported: boolean("is_reported").default(false).notNull(),
+    moderationStatus: moderationStatusEnum("moderation_status")
+      .default("visible")
+      .notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("comments_tool_idx").on(t.toolId),
+    index("comments_tutorial_idx").on(t.tutorialMetadataId),
+    index("comments_reported_idx").on(t.isReported),
+  ],
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    notificationType: text("notification_type").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    linkUrl: text("link_url"),
+    isRead: boolean("is_read").default(false).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("notifications_user_read_idx").on(t.userId, t.isRead)],
+);
+
+// ============================================================================
+// 5. Discovery, Review Queues, Agent Executions, Prompts, RAG, Evals, Audit
+// ============================================================================
+
+export const discoveryRuns = pgTable(
+  "discovery_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    triggeredById: uuid("triggered_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    sourceId: uuid("source_id").references(() => sources.id, {
+      onDelete: "set null",
+    }),
+    query: text("query").notNull(),
+    threadId: text("thread_id").notNull(),
+    status: discoveryRunStatusEnum("status").default("queued").notNull(),
+    discoveredCount: integer("discovered_count").default(0).notNull(),
+    errorMessage: text("error_message"),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("discovery_runs_thread_idx").on(t.threadId),
+    index("discovery_runs_status_idx").on(t.status),
+  ],
+);
+
+export const reviewQueues = pgTable(
+  "review_queues",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    discoveryRunId: uuid("discovery_run_id").references(() => discoveryRuns.id, {
+      onDelete: "cascade",
+    }),
+    submissionId: uuid("submission_id").references(() => submissions.id, {
+      onDelete: "cascade",
+    }),
+    queueType: text("queue_type").notNull(), // 'discovery_candidate' | 'community_submission' | 'reported_content'
+    candidateTitle: text("candidate_title").notNull(),
+    candidatePayload: jsonb("candidate_payload")
+      .$type<Record<string, unknown>>()
+      .notNull(),
+    evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull(),
+    guardrailSummary: jsonb("guardrail_summary").$type<Record<string, unknown>>(),
+    status: reviewQueueStatusEnum("status").default("pending").notNull(),
+    assignedReviewerId: uuid("assigned_reviewer_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    decisionNotes: text("decision_notes"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("review_queues_status_idx").on(t.status, t.queueType),
+    index("review_queues_discovery_idx").on(t.discoveryRunId),
+  ],
+);
+
+export const agentExecutions = pgTable(
+  "agent_executions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    runId: uuid("run_id").references(() => discoveryRuns.id, {
+      onDelete: "set null",
+    }),
+    threadId: text("thread_id").notNull(),
+    agentName: text("agent_name").notNull(),
+    graphName: text("graph_name").notNull(),
+    stepName: text("step_name").notNull(),
+    status: text("status").notNull(),
+    inputSummary: jsonb("input_summary").$type<Record<string, unknown>>(),
+    outputSummary: jsonb("output_summary").$type<Record<string, unknown>>(),
+    langsmithRunId: text("langsmith_run_id"),
+    latencyMs: integer("latency_ms").default(0).notNull(),
+    errorMessage: text("error_message"),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("agent_executions_thread_idx").on(t.threadId),
+    index("agent_executions_agent_idx").on(t.agentName, t.startedAt),
+  ],
+);
+
+export const promptVersions = pgTable(
+  "prompt_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    promptKey: text("prompt_key").notNull(),
+    version: integer("version").notNull(),
+    systemPrompt: text("system_prompt").notNull(),
+    modelTier: text("model_tier").default("balanced").notNull(),
+    temperature: numeric("temperature", { precision: 3, scale: 2 })
+      .default("0.20")
+      .notNull(),
+    maxTokens: integer("max_tokens").default(1536).notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
+    createdById: uuid("created_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("prompt_versions_key_ver_idx").on(t.promptKey, t.version),
+  ],
+);
+
+export const knowledgeDocuments = pgTable(
+  "knowledge_documents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sourceType: text("source_type").notNull(), // 'sanity_tutorial' | 'tool_entry' | 'official_doc' | 'workflow'
+    externalId: text("external_id").notNull(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    sourceUrl: text("source_url").notNull(),
+    contentHash: text("content_hash").notNull(),
+    isApproved: boolean("is_approved").default(false).notNull(),
+    lastIndexedAt: timestamp("last_indexed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("knowledge_documents_external_idx").on(t.sourceType, t.externalId),
+    index("knowledge_documents_approved_idx").on(t.isApproved),
+  ],
+);
+
+export const documentChunks = pgTable(
+  "document_chunks",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => knowledgeDocuments.id, { onDelete: "cascade" }),
+    chunkIndex: integer("chunk_index").notNull(),
+    content: text("content").notNull(),
+    tokenCount: integer("token_count").notNull(),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().default({}).notNull(),
+    embedding: vector("embedding", { dimensions: 1536 }),
+    searchVector: tsvector("search_vector"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("document_chunks_doc_idx").on(t.documentId, t.chunkIndex),
+  ],
+);
+
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    agentName: text("agent_name").notNull(),
+    model: text("model").notNull(),
+    promptKey: text("prompt_key").notNull(),
+    promptVersion: integer("prompt_version").default(1).notNull(),
+    inputTokens: integer("input_tokens").default(0).notNull(),
+    outputTokens: integer("output_tokens").default(0).notNull(),
+    cachedInputTokens: integer("cached_input_tokens").default(0).notNull(),
+    embeddingTokens: integer("embedding_tokens").default(0).notNull(),
+    estimatedCostUsd: numeric("estimated_cost_usd", { precision: 10, scale: 6 })
+      .default("0.000000")
+      .notNull(),
+    latencyMs: integer("latency_ms").default(0).notNull(),
+    cacheHit: boolean("cache_hit").default(false).notNull(),
+    langsmithTraceId: text("langsmith_trace_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("ai_usage_created_idx").on(t.createdAt),
+    index("ai_usage_model_idx").on(t.model, t.agentName),
+  ],
+);
+
+export const evaluations = pgTable(
+  "evaluations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    datasetName: text("dataset_name").notNull(),
+    experimentName: text("experiment_name").notNull(),
+    metricName: text("metric_name").notNull(),
+    score: numeric("score", { precision: 5, scale: 4 }).notNull(),
+    passed: boolean("passed").default(false).notNull(),
+    details: jsonb("details").$type<Record<string, unknown>>().default({}).notNull(),
+    langsmithExperimentId: text("langsmith_experiment_id"),
+    runById: uuid("run_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("evaluations_dataset_idx").on(t.datasetName, t.createdAt),
+  ],
+);
+
+export const guardrailEvents = pgTable(
+  "guardrail_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    eventType: text("event_type").notNull(),
+    severity: guardrailSeverityEnum("severity").default("medium").notNull(),
+    ruleName: text("rule_name").notNull(),
+    blocked: boolean("blocked").default(true).notNull(),
+    payloadExcerpt: text("payload_excerpt"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("guardrail_events_type_idx").on(t.eventType, t.severity, t.createdAt),
+  ],
+);
+
+export const auditLogs = pgTable(
+  "audit_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    resourceType: text("resource_type").notNull(),
+    resourceId: text("resource_id").notNull(),
+    ipAddress: text("ip_address"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("audit_logs_actor_idx").on(t.actorId, t.createdAt),
+    index("audit_logs_resource_idx").on(t.resourceType, t.resourceId),
+  ],
+);
+
+export const systemSettings = pgTable("system_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+  description: text("description"),
+  updatedById: uuid("updated_by_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
