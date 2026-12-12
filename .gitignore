@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Next.js & Sanity
+apps/web/.next/
+apps/web/out/
+apps/sanity/dist/
+apps/sanity/.sanity/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Testing & Coverage
+coverage/
+playwright-report/
+test-results/
+.coverage
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log

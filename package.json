@@ -1,0 +1,21 @@
+{
+  "name": "claude-atlas",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Claude Atlas — Independent educational ecosystem, community marketplace, and GenAI-powered discovery platform. Discover. Learn. Build. Automate.",
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @claude-atlas/web dev",
+    "build:web": "pnpm --filter @claude-atlas/web build",
+    "lint:web": "pnpm --filter @claude-atlas/web lint",
+    "typecheck:web": "pnpm --filter @claude-atlas/web typecheck",
+    "db:generate": "pnpm --filter @claude-atlas/web db:generate",
+    "db:migrate": "pnpm --filter @claude-atlas/web db:migrate",
+    "db:seed": "pnpm --filter @claude-atlas/web db:seed",
+    "test:web": "pnpm --filter @claude-atlas/web test",
+    "test:e2e": "pnpm --filter @claude-atlas/web test:e2e"
+  },
+  "workspaces": [
+    "apps/*"
+  ]
+}
