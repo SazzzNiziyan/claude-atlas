@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { BuilderPlayground } from "@/components/interactive/BuilderPlayground";
 import { WorkflowVisualizer, type WorkflowStage } from "@/components/interactive/WorkflowVisualizer";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { getRelatedVideosForTopic } from "@/lib/videos";
@@ -66,6 +67,7 @@ export default async function BuildPlaygroundsPage() {
           files, structure cache-friendly Messages API requests, and inspect multi-stage Claude
           agent architectures interactively.
         </p>
+        <SectionNav section="build" />
       </div>
 
       <div className="mt-8">

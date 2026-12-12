@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, ListVideo, PlayCircle, Search, ShieldCheck, Users } from "lucide-react";
 import { VideoCard } from "@/components/videos/VideoCard";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { AlertBanner, Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import {
   listPublishedVideos,
@@ -90,6 +91,7 @@ export default async function VideosHubPage() {
             Database offline: displaying verified oEmbed/Atom RSS reference video catalog.
           </AlertBanner>
         )}
+        <SectionNav section="learn" />
       </section>
 
       {/* 1. Featured Videos */}

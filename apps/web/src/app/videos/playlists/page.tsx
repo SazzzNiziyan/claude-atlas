@@ -1,4 +1,5 @@
 import { VideoCard } from "@/components/videos/VideoCard";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs } from "@/components/ui/primitives";
 import { listVideoPlaylists } from "@/lib/videos";
 
@@ -22,6 +23,7 @@ export default async function VideoPlaylistsPage() {
         <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
           Editorial Video Playlists
         </h1>
+        <SectionNav section="learn" />
       </div>
 
       <div className="mt-8 space-y-12">

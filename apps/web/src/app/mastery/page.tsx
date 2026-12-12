@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { auth } from "@/auth";
 import { TokenCostCalculator } from "@/components/mastery/TokenCostCalculator";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listTutorialsMetadata } from "@/lib/catalog";
@@ -59,6 +60,9 @@ export default async function MasteryPage() {
         >
           Open API &amp; SKILL.md Builder &rarr;
         </Link>
+        <div className="w-full">
+          <SectionNav section="learn" />
+        </div>
       </div>
 
       <div className="mt-8 grid gap-5 md:grid-cols-2">

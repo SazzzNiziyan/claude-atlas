@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { LearningPathChecklist } from "@/components/videos/LearningPathChecklist";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { userLearningPathProgress } from "@/db/schema";
@@ -48,6 +49,7 @@ export default async function VideoLearningPathsPage() {
         <p className="mt-2 text-sm text-ink-muted">
           Combine official masterclasses, documentation, tool setup, written guides, and hands-on projects.
         </p>
+        <SectionNav section="learn" />
       </div>
 
       <div className="mt-8 space-y-8">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ExternalLink, ShieldCheck } from "lucide-react";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { listPublishedVideos, listVideoChannels } from "@/lib/videos";
 
@@ -29,6 +30,7 @@ export default async function VideoCreatorsPage() {
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Official vendor channels and vetted engineering educators. Only verified metadata is displayed; no unverified subscriber metrics are fabricated.
         </p>
+        <SectionNav section="learn" />
       </div>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">

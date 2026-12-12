@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { listVideoTopics } from "@/lib/videos";
 
@@ -30,6 +31,7 @@ export default async function VideoTopicsPage() {
         <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
           Topic-Based Video Collections
         </h1>
+        <SectionNav section="learn" />
       </div>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">

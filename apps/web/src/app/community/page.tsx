@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { MessageSquare, Users } from "lucide-react";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { comments, users } from "@/db/schema";
@@ -65,6 +66,7 @@ export default async function CommunityPage() {
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Explore contributor profiles, recent technical discussions, and verified community feedback.
         </p>
+        <SectionNav section="community" />
       </div>
 
       <section className="mt-8">

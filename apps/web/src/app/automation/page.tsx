@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Bot, Globe, Webhook, Workflow } from "lucide-react";
 import { auth } from "@/auth";
 import { ToolCard } from "@/components/catalog/ToolCard";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
@@ -82,6 +83,9 @@ export default async function AutomationPage() {
         >
           Submit Automation Workflow &rarr;
         </Link>
+        <div className="w-full">
+          <SectionNav section="build" />
+        </div>
       </div>
 
       <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

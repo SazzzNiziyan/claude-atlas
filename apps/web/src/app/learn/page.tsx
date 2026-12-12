@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpen, Clock, ExternalLink, GraduationCap } from "lucide-react";
 import { auth } from "@/auth";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
@@ -37,6 +38,7 @@ export default async function LearnPage({
           Editorial curriculum authored in Sanity CMS paired with PostgreSQL
           step-by-step progress tracking and official Claude Academy course metadata.
         </p>
+        <SectionNav section="learn" />
       </div>
 
       <div className="mt-6 flex flex-wrap gap-2">

@@ -19,6 +19,7 @@ import {
 import { auth } from "@/auth";
 import { ToolCard } from "@/components/catalog/ToolCard";
 import { WorkflowVisualizer, type WorkflowStage } from "@/components/interactive/WorkflowVisualizer";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
@@ -106,6 +107,7 @@ export default async function CreativeStudioPage() {
           stage breakdowns, copy-ready prompts, Skills &amp; Connectors, capstone projects, and
           curated video tutorials pairing Claude with Remotion, Blender, FFmpeg, Figma, and Canva.
         </p>
+        <SectionNav section="build" />
       </div>
 
       {/* Interactive Category Grid (All 13 Clickable Categories) */}

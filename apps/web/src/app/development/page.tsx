@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Code2, Cpu, Database, GitBranch, Plug, Server, Terminal } from "lucide-react";
 import { auth } from "@/auth";
 import { ToolCard } from "@/components/catalog/ToolCard";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
@@ -89,6 +90,9 @@ export default async function DevelopmentPage() {
         >
           Open Builder Utilities &rarr;
         </Link>
+        <div className="w-full">
+          <SectionNav section="build" />
+        </div>
       </div>
 
       <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

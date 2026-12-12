@@ -2,6 +2,7 @@ import Link from "next/link";
 import { desc } from "drizzle-orm";
 import { PlusCircle, ShieldCheck } from "lucide-react";
 import { ToolCard } from "@/components/catalog/ToolCard";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { submissions } from "@/db/schema";
@@ -59,6 +60,9 @@ export default async function MarketplacePage() {
           <PlusCircle className="h-4 w-4" aria-hidden="true" />
           Submit Listing
         </Link>
+        <div className="w-full">
+          <SectionNav section="community" />
+        </div>
       </div>
 
       <section className="mt-8">
