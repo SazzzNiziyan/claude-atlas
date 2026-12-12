@@ -205,4 +205,82 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/auth\/signin/);
   });
+
+  test("premium navbar interactions: animated indicator on nested routes, Ctrl+K expanding search, scroll compactness, mobile close-on-navigate & reduced motion", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    const header = page.locator("header").first();
+    const primaryNav = page.getByRole("navigation", { name: "Primary navigation" });
+
+    // Nested route active indicator checks
+    for (const check of [
+      { route: "/products/claude-code", navName: "Discover" },
+      { route: "/videos/topics", navName: "Learn" },
+      { route: "/creative-studio/motion-graphics", navName: "Build" },
+      { route: "/marketplace", navName: "Community" },
+    ]) {
+      await page.goto(check.route, { waitUntil: "networkidle" });
+      const activeLink = primaryNav.getByRole("link", { name: check.navName });
+      await expect(activeLink).toHaveAttribute("aria-current", "page");
+      await expect(activeLink.getByTestId("navbar-active-indicator")).toBeVisible();
+    }
+
+    // Scroll-responsive subtle height/elevation transition
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(header).toHaveAttribute("data-scrolled", "false");
+    await page.evaluate(() => window.scrollTo(0, 260));
+    await expect(header).toHaveAttribute("data-scrolled", "true");
+    const overflowOnExpandScroll = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflowOnExpandScroll).toBeLessThanOrEqual(2);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(header).toHaveAttribute("data-scrolled", "false");
+
+    // Expandable search via click + close button + Ctrl+K shortcut -> /discover?q=MCP
+    const searchTrigger = header.getByRole("button", { name: /Search Claude Atlas/i });
+    await searchTrigger.click();
+    const navSearchInput = page.locator("#navbar-search-input");
+    await expect(navSearchInput).toBeVisible();
+    await expect(navSearchInput).toBeFocused();
+    await page.getByRole("button", { name: /Close search/i }).click();
+    await expect(navSearchInput).toBeHidden();
+
+    await page.keyboard.press("Control+k");
+    await expect(navSearchInput).toBeVisible();
+    await expect(navSearchInput).toBeFocused();
+    await navSearchInput.fill("MCP");
+    await navSearchInput.press("Enter");
+    await expect(page).toHaveURL(/\/discover\?q=MCP/, { timeout: 15000 });
+    await expect(navSearchInput).toBeHidden();
+
+    // Mobile drawer auto-close on navigation & mobile search at 375px
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /Open navigation menu/i }).click();
+    const drawer = page.locator("#mobile-nav-drawer");
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole("button", { name: /Expand Learn subsections/i }).click();
+    await drawer.getByRole("link", { name: /YouTube Learning Hub/i }).click();
+    await expect(page).toHaveURL(/\/videos$/, { timeout: 15000 });
+    await expect(drawer).toBeHidden();
+
+    await header.getByRole("button", { name: /Search Claude Atlas/i }).click();
+    await expect(page.locator("#navbar-search-input")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#navbar-search-input")).toBeHidden();
+
+    // Reduced-motion functional verification
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.goto("/learn", { waitUntil: "networkidle" });
+    await expect(
+      primaryNav.getByRole("link", { name: "Learn" }).getByTestId("navbar-active-indicator"),
+    ).toBeVisible();
+    await page.keyboard.press("Control+k");
+    await expect(page.locator("#navbar-search-input")).toBeVisible();
+  });
 });

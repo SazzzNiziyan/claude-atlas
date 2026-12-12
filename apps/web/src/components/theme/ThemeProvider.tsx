@@ -173,10 +173,10 @@ export function ThemeSelector({
               role="radio"
               aria-checked={active}
               onClick={() => setTheme(value)}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 py-2 text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 py-2 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer ${
                 active
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-edge bg-surface text-ink hover:bg-elevated"
+                  ? "border-accent bg-accent text-on-accent shadow-xs"
+                  : "border-edge bg-surface text-ink hover:border-edge-strong hover:bg-surface-hover"
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
@@ -205,10 +205,10 @@ export function ThemeSelector({
             aria-label={`${label} theme`}
             title={`${label} theme`}
             onClick={() => setTheme(value)}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-xs transition-colors cursor-pointer ${
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-xs transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.95] motion-reduce:active:scale-100 cursor-pointer ${
               active
-                ? "bg-accent text-on-accent"
-                : "text-ink-muted hover:bg-muted hover:text-ink"
+                ? "bg-accent text-on-accent shadow-xs"
+                : "text-ink-muted hover:bg-surface-hover hover:text-ink"
             }`}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />

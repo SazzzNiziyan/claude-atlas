@@ -244,7 +244,16 @@ Chronological engineering log of all stages built in **Claude Atlas**.
 - **Stage 4 — Resource Detail `InstallationPanel` & Global Search Alignment (`a5ca24c`)**:
   - `apps/web/src/components/catalog/{ResourceDetailHeader,InstallationPanel,ResourceMetadata}.tsx` & `apps/web/src/app/discover/[slug]/page.tsx` — Type-adaptive setup/CTA rail with copyable CLI & `.mcp.json` snippets, prominent `Start Learning` CTAs for courses/docs, `Permissions & Security`, surface compatibility, provenance metadata, and related `<RelatedVideosSection>`.
   - `apps/web/src/app/page.tsx` — Unified homepage hero search form target to `/discover`.
-- **Stage 5 — Multi-Viewport E2E, Responsive Overflow Fixes, DB Backoff Fix & Documentation**:
+- **Stage 5 — Multi-Viewport E2E, Responsive Overflow Fixes, DB Backoff Fix & Documentation (`4ce00e0`)**:
   - `apps/web/src/components/catalog/ResourceCard.tsx`, `apps/web/src/app/videos/page.tsx`, `apps/web/src/app/creative-studio/[slug]/page.tsx`, & `apps/web/src/components/creative/CreativeDiagram.tsx` — Added `min-w-0` on CSS Grid item wrappers so long repository/source names, video titles, and `<CodeBlock>` prompt blocks never cause horizontal overflow down to `320px` mobile.
   - `apps/web/src/db/index.ts` — Disabled `postgres.js` exponential reconnect `backoff: false` so offline fallback paths trigger immediately (`~43ms`) instead of queuing multi-second pool retries.
   - `apps/web/e2e/smoke.spec.ts` & `apps/web/playwright.config.ts` — Verified 4 direct navbar destinations, near-black dark mode `rgb(17, 17, 17)`, `/discover` 3-zone filtering/search/view-switch, `/discover/[slug]` `InstallationPanel`, mobile drawer accordions, and zero horizontal overflow/console errors across all 8 viewports (`320px`, `375px`, `390px`, `768px`, `1024px`, `1366px`, `1440px`, `1920px`).
+
+---
+
+## Premium Navbar Interactions & Accessibility Pass
+**Date**: 2026-12-12
+- `apps/web/src/components/layout/SiteHeaderClient.tsx` — Added `LayoutGroup` shared `layoutId` active underline & background pill across `Discover`, `Learn`, `Build`, and `Community` (nested routes included), restrained hover/press CSS transitions (`150ms`), passive scroll listener (`data-scrolled` toggling `h-14` → `h-12` + border/shadow), interactive expanding `#navbar-search-input` w/ `Ctrl/Cmd+K`, clear button, `Escape`/outside-click close, and responsive single-DOM-input placement (`lg:` inline, `<lg` header slide-down) routing directly into `/discover`.
+- `apps/web/src/components/layout/NavigationDrawer.tsx` — Added `AnimatePresence` + `useReducedMotion` drawer & subsection accordion transitions, active indicator dots, auto-close on navigation, and mobile search integration.
+- `apps/web/src/components/theme/ThemeProvider.tsx` — Refined hover, focus, and active press micro-interactions on `ThemeSelector`.
+- `apps/web/e2e/smoke.spec.ts` — Added comprehensive E2E tests covering nested active indicator states, `Ctrl+K` / click search expansion & submission, scroll compactness, mobile auto-close on navigation, and `prefers-reduced-motion: reduce`.
