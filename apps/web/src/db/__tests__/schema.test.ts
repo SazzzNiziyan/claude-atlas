@@ -90,12 +90,6 @@ describe("Database Schema & Migrations", () => {
     expect(extSql).toContain("CREATE TABLE IF NOT EXISTS tool_source_provenance");
     expect(extSql).toContain("CREATE TABLE IF NOT EXISTS source_discovery_logs");
     expect(extSql).toContain("tools_fts_idx ON tools USING GIN (search_vector)");
-
-    const monSqlPath = path.join(process.cwd(), "src", "db", "migrations", "0004_source_monitoring_provenance.sql");
-    const monSql = fs.readFileSync(monSqlPath, "utf-8");
-    expect(monSql).toContain("resource_origin_kind");
-    expect(monSql).toContain("broken_links_count");
-    expect(monSql).toContain("license_spdx");
   });
 
   it("hashes and verifies passwords with timing-safe scrypt", () => {

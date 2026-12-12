@@ -77,15 +77,6 @@ export const toolTypeEnum = pgEnum("tool_type", [
   "course",
 ]);
 
-export const resourceOriginKindEnum = pgEnum("resource_origin_kind", [
-  "official_anthropic",
-  "third_party",
-  "community",
-  "open_source",
-  "educational",
-  "user_submitted",
-]);
-
 export const pricingModelEnum = pgEnum("pricing_model", [
   "free",
   "open_source",
@@ -342,12 +333,6 @@ export const sources = pgTable(
     accessStatus: text("access_status").default("unverified").notNull(),
     discoveredCount: integer("discovered_count").default(0).notNull(),
     importedCount: integer("imported_count").default(0).notNull(),
-    validatedCount: integer("validated_count").default(0).notNull(),
-    rejectedCount: integer("rejected_count").default(0).notNull(),
-    brokenLinksCount: integer("broken_links_count").default(0).notNull(),
-    outdatedCount: integer("outdated_count").default(0).notNull(),
-    failedCount: integer("failed_count").default(0).notNull(),
-    apiQuotaNote: text("api_quota_note"),
     totalAvailableEstimate: integer("total_available_estimate"),
     inaccessibleSections: jsonb("inaccessible_sections")
       .$type<string[]>()
@@ -397,9 +382,6 @@ export const tools = pgTable(
       .notNull(),
     isFeatured: boolean("is_featured").default(false).notNull(),
     isOfficial: boolean("is_official").default(false).notNull(),
-    originKind: resourceOriginKindEnum("origin_kind").default("community").notNull(),
-    licenseSpdx: text("license_spdx"),
-    discoveredAt: timestamp("discovered_at", { withTimezone: true }).defaultNow(),
     difficulty: difficultyEnum("difficulty").default("intermediate").notNull(),
     prerequisites: jsonb("prerequisites").$type<string[]>().default([]).notNull(),
     permissionsNotes: text("permissions_notes"),
@@ -458,10 +440,6 @@ export const sourceDiscoveryLogs = pgTable(
     discoveredCount: integer("discovered_count").default(0).notNull(),
     importedCount: integer("imported_count").default(0).notNull(),
     duplicateCount: integer("duplicate_count").default(0).notNull(),
-    validatedCount: integer("validated_count").default(0).notNull(),
-    rejectedCount: integer("rejected_count").default(0).notNull(),
-    brokenLinksCount: integer("broken_links_count").default(0).notNull(),
-    failedCount: integer("failed_count").default(0).notNull(),
     inaccessibleSections: jsonb("inaccessible_sections")
       .$type<string[]>()
       .default([])
