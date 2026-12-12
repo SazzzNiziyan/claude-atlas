@@ -131,7 +131,7 @@ export default async function HomePage() {
 
               {/* Prominent Global Search */}
               <form
-                action="/videos/search"
+                action="/discover"
                 method="GET"
                 role="search"
                 aria-label="Global Claude Atlas search"
