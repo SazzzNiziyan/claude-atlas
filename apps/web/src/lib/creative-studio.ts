@@ -50,6 +50,93 @@ export interface CreativeCategoryEntry {
 
 export const CREATIVE_CATEGORIES: CreativeCategoryEntry[] = [
   {
+    slug: "ai-video-generation",
+    name: "AI Video Generation",
+    tagline: "Turn concepts into scripted, narrated, storyboarded, and edited AI videos with 10 structured stages.",
+    iconName: "Video",
+    accentLabel: "10-Stage AI Video",
+    introduction:
+      "AI video generation works best when broken into deterministic stages rather than one giant prompt. Claude handles concept framing, two-column A/V scripting, shot breakdowns, narration pacing, asset prompts, captioning, and final FFmpeg verification.",
+    practicalUseCases: [
+      "Product explainers and educational micro-documentaries generated from structured briefs",
+      "Consistent character & visual continuity sheets across multi-shot AI video prompts",
+      "Automated FFmpeg assembly combining AI B-roll, voiceover, music stems, and burned captions",
+    ],
+    workflowTiers: [
+      {
+        level: "beginner",
+        title: "60-Second Concept-to-Video Explainer",
+        summary: "Write a 140-word script, generate 6 shot prompts, narrate cleanly, and assemble in an NLE or FFmpeg.",
+        deliverable: "1080p MP4 explainer with synchronized voiceover and captions.",
+      },
+      {
+        level: "intermediate",
+        title: "Consistent Multi-Scene Storyboard Pipeline",
+        summary: "Lock style tokens, aspect ratios, and voiceover timing cues before generating B-roll clips.",
+        deliverable: "Shot-list JSON + timecoded `.srt` + final color-matched edit.",
+      },
+      {
+        level: "advanced",
+        title: "Programmatic Remotion + FFmpeg Video Factory",
+        summary: "Combine Claude-generated React overlays with AI B-roll and automated `-16 LUFS` loudness mastering.",
+        deliverable: "Reproducible CLI video build pipeline.",
+      },
+    ],
+    stepByStepGuide: [
+      { step: "1. Lock Concept & Audience", detail: "Define one clear takeaway and target aspect ratio (16:9 or 9:16)." },
+      { step: "2. Write Timed Two-Column Script", detail: "Pair every spoken sentence (~140 wpm) with an explicit visual shot." },
+      { step: "3. Generate & Inspect Assets", detail: "Generate keyframes/clips per scene, rejecting continuity drift early." },
+      { step: "4. Master Audio, Captions & Export", detail: "Normalize voiceover, duck background music, burn readable captions, and verify playback." },
+    ],
+    stages: [
+      { id: "aiv-1", title: "1. Concept", role: "Define thesis, audience, and target runtime.", modelRecommendation: "Claude Sonnet", toolsAndSkills: ["Creative Brief"], promptFocus: "State one concrete viewer takeaway.", qualityGate: "Approved 3-line concept.", marketlyQuery: "claude" },
+      { id: "aiv-2", title: "2. Script", role: "Draft timed two-column A/V script at ~140 words/min.", modelRecommendation: "Claude Sonnet", toolsAndSkills: ["A/V Script Skill"], promptFocus: "Keep sentences crisp for spoken delivery.", qualityGate: "Word count matches duration.", dependsOn: ["aiv-1"], marketlyQuery: "writing" },
+      { id: "aiv-3", title: "3. Scene Breakdown", role: "Split script into numbered shots with camera & mood cues.", modelRecommendation: "Claude Sonnet", toolsAndSkills: ["Shot List JSON"], promptFocus: "Maintain consistent palette and lens cues.", qualityGate: "Every beat has a visual.", dependsOn: ["aiv-2"], marketlyQuery: "video" },
+      { id: "aiv-4", title: "4. Voiceover", role: "Record or synthesize narration and check pronunciation.", modelRecommendation: "TTS / Studio Mic", toolsAndSkills: ["Voice Synthesis", "Audition"], promptFocus: "Mark pauses and emphasis in script.", qualityGate: "Zero clipping or mispronunciations.", dependsOn: ["aiv-3"], marketlyQuery: "audio" },
+      { id: "aiv-5", title: "5. Visual / B-roll Generation", role: "Generate AI video clips, stills, or Remotion graphics per shot.", modelRecommendation: "Video Gen + Remotion", toolsAndSkills: ["Remotion", "Image/Video Gen"], promptFocus: "Verify temporal stability and hands/text.", qualityGate: "All shots visually coherent.", dependsOn: ["aiv-3"], marketlyQuery: "video" },
+      { id: "aiv-6", title: "6. Music & SFX", role: "Select licensed stems and spot subtle transitions.", modelRecommendation: "Audio Mastering", toolsAndSkills: ["Music Stems", "SFX"], promptFocus: "Keep music -18 dB under speech.", qualityGate: "Clear vocal intelligibility.", dependsOn: ["aiv-4"], marketlyQuery: "audio" },
+      { id: "aiv-7", title: "7. Editing & Assembly", role: "Align cuts to voiceover beats and add motion callouts.", modelRecommendation: "FFmpeg / NLE", toolsAndSkills: ["OpenTimelineIO", "FFmpeg"], promptFocus: "Trim dead air cleanly.", qualityGate: "Smooth pacing on desktop & mobile.", dependsOn: ["aiv-5", "aiv-6"], marketlyQuery: "ffmpeg" },
+      { id: "aiv-8", title: "8. Captions", role: "Generate accurate `.srt` subtitles and style safe-zone overlays.", modelRecommendation: "Whisper + Claude", toolsAndSkills: ["SRT Captions", "FFmpeg"], promptFocus: "Check technical spellings manually.", qualityGate: "Zero overlapping UI text.", dependsOn: ["aiv-7"], marketlyQuery: "video" },
+      { id: "aiv-9", title: "9. Export", role: "Render H.264/H.265 master with `-16 LUFS` integrated loudness.", modelRecommendation: "FFmpeg CLI", toolsAndSkills: ["FFmpeg loudnorm"], promptFocus: "Preserve archival ProRes/high-bitrate master.", qualityGate: "Target bitrate & LUFS verified.", dependsOn: ["aiv-8"], marketlyQuery: "ffmpeg" },
+      { id: "aiv-10", title: "10. Verification", role: "Audition full export on phone & desktop speakers before release.", modelRecommendation: "Human QA", toolsAndSkills: ["QA Checklist"], promptFocus: "Verify aspect framing and disclosures.", qualityGate: "Signed off for publishing.", dependsOn: ["aiv-9"], marketlyQuery: "video" },
+    ],
+    architectureSummary: "Concept -> Script -> Scene JSON -> Voiceover + B-roll -> Music/SFX -> Assembly -> Captions -> Master Export -> Human QA",
+    architectureNodes: [
+      { label: "Concept & Script", sublabel: "Timed A/V ~140wpm" },
+      { label: "Scenes & Voice", sublabel: "Shot list + TTS" },
+      { label: "B-roll & Edit", sublabel: "FFmpeg / Remotion" },
+      { label: "Verify & Ship", sublabel: "-16 LUFS + Captions" },
+    ],
+    toolKeywords: ["video", "remotion", "ffmpeg", "media", "creative"],
+    skillKeywords: ["video", "script", "creative", "media"],
+    videoKeywords: ["video", "creative", "claude", "filmmaking"],
+    officialDocs: [
+      { label: "FFmpeg Documentation", url: "https://ffmpeg.org/documentation.html" },
+      { label: "Remotion Docs", url: "https://www.remotion.dev/docs" },
+    ],
+    examplePrompts: [
+      {
+        title: "Timed 60s AI Video Breakdown",
+        level: "beginner",
+        prompt: "Turn this 140-word product summary into a 6-shot two-column A/V script with camera framing notes and narration timing.",
+        expectedOutput: "Structured markdown table with Shot #, Spoken Line, Duration (s), and Visual Prompt.",
+      },
+    ],
+    practicalExercises: [
+      "Convert a technical blog post into a 6-shot AI video storyboard with exact second counts.",
+    ],
+    completeProject: {
+      title: "60-Second Claude Feature Walkthrough Video",
+      objective: "Produce a narrated, captioned 1080p walkthrough from script to verified MP4.",
+      deliverables: ["A/V script", "6-shot prompt sheet", "Normalized MP4 + .srt captions"],
+    },
+    prerequisitesAndSoftware: ["Claude / Claude Code", "FFmpeg", "Optional: Remotion or NLE"],
+    commonMistakes: [
+      { mistake: "Generating video clips before locking narration timing.", fix: "Lock spoken duration first so visuals match exact beat lengths." },
+    ],
+    relatedLearningPathSlug: "claude-creative-workflows",
+  },
+  {
     slug: "motion-graphics",
     name: "Motion Graphics",
     tagline: "Build declarative Remotion React compositions, spring physics, kinetic typography, and SVG morph pipelines with Claude.",
@@ -546,9 +633,9 @@ export const CREATIVE_CATEGORIES: CreativeCategoryEntry[] = [
       alt: "Generated visual demonstration of a 3D wireframe geometry transitioning to a shaded warm terracotta sculpture render",
       caption: "Generated visual demonstration — Wireframe-to-PBR studio shader progression.",
     },
-    toolKeywords: ["3d", "blender", "three", "webgl", "mesh"],
+    toolKeywords: ["3d", "blender", "blender-mcp", "three", "webgl", "mesh"],
     skillKeywords: ["3d", "blender", "design"],
-    videoKeywords: ["claude", "agent", "code"],
+    videoKeywords: ["blender", "3d", "mcp", "claude"],
     officialDocs: [
       { label: "Blender Python (`bpy`) API Reference", url: "https://docs.blender.org/api/current/" },
     ],

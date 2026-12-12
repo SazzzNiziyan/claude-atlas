@@ -30,11 +30,11 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
         height: el.getBoundingClientRect().height,
       })),
     );
-    expect(navLinks.map((l) => l.text)).toEqual(["Discover", "Learn", "Build", "Community"]);
+    expect(navLinks.map((l) => l.text)).toEqual(["Marketly", "Learn", "Build", "Community"]);
     expect(navLinks.map((l) => l.href)).toEqual([
       "/discover",
       "/learn",
-      "/development",
+      "/build",
       "/community",
     ]);
 
@@ -43,10 +43,10 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     }
 
     // Direct navigation checks (no forced dropdowns)
-    await primaryNav.getByRole("link", { name: "Discover" }).click();
+    await primaryNav.getByRole("link", { name: "Marketly" }).click();
     await expect(page).toHaveURL(/\/discover$/, { timeout: 15000 });
     await expect(
-      page.getByRole("heading", { name: /Claude Ecosystem Catalogue/i }),
+      page.getByRole("heading", { name: /Marketly — Claude Ecosystem Marketplace/i }),
     ).toBeVisible();
 
     await primaryNav.getByRole("link", { name: "Learn" }).click();
@@ -56,9 +56,9 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     ).toBeVisible();
 
     await primaryNav.getByRole("link", { name: "Build" }).click();
-    await expect(page).toHaveURL(/\/development$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/build$/, { timeout: 15000 });
     await expect(
-      page.getByRole("navigation", { name: /Engineering & Build sections/i }),
+      page.getByRole("heading", { name: /Build Real Systems with Claude/i }),
     ).toBeVisible();
 
     await primaryNav.getByRole("link", { name: "Community" }).click();
@@ -171,7 +171,7 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await toggleBtn.click();
     const drawer = page.locator("#mobile-nav-drawer");
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole("link", { name: "Discover" })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Marketly" })).toBeVisible();
     await drawer.getByRole("button", { name: /Expand Learn subsections/i }).click();
     await expect(drawer.getByRole("link", { name: /YouTube Learning Hub/i })).toBeVisible();
 
@@ -217,7 +217,7 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
 
     // Nested route active indicator checks
     for (const check of [
-      { route: "/products/claude-code", navName: "Discover" },
+      { route: "/products/claude-code", navName: "Marketly" },
       { route: "/videos/topics", navName: "Learn" },
       { route: "/creative-studio/motion-graphics", navName: "Build" },
       { route: "/marketplace", navName: "Community" },
@@ -240,22 +240,22 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(header).toHaveAttribute("data-scrolled", "false");
 
-    // Expandable search via click + close button + Ctrl+K shortcut -> /discover?q=MCP
+    // Global Search Command Overlay via click & Ctrl+K shortcut (does NOT redirect to Marketly)
     const searchTrigger = header.getByRole("button", { name: /Search Claude Atlas/i });
     await searchTrigger.click();
-    const navSearchInput = page.locator("#navbar-search-input");
-    await expect(navSearchInput).toBeVisible();
-    await expect(navSearchInput).toBeFocused();
-    await page.getByRole("button", { name: /Close search/i }).click();
-    await expect(navSearchInput).toBeHidden();
+    const searchDialog = page.getByRole("dialog", { name: /Global Claude Atlas search/i });
+    await expect(searchDialog).toBeVisible();
+    const cmdInput = searchDialog.getByRole("searchbox");
+    await expect(cmdInput).toBeFocused();
+    await cmdInput.fill("Blender");
+    await expect(searchDialog.getByText(/Creative Studio/i).first()).toBeVisible({ timeout: 10000 });
+    await page.keyboard.press("Escape");
+    await expect(searchDialog).toBeHidden();
 
     await page.keyboard.press("Control+k");
-    await expect(navSearchInput).toBeVisible();
-    await expect(navSearchInput).toBeFocused();
-    await navSearchInput.fill("MCP");
-    await navSearchInput.press("Enter");
-    await expect(page).toHaveURL(/\/discover\?q=MCP/, { timeout: 15000 });
-    await expect(navSearchInput).toBeHidden();
+    await expect(searchDialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(searchDialog).toBeHidden();
 
     // Mobile drawer auto-close on navigation & mobile search at 375px
     await page.setViewportSize({ width: 375, height: 812 });
@@ -306,5 +306,52 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
       .locator("main header a[target='_blank']")
       .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
     expect(new Set(headerExternalHrefs).size).toBe(headerExternalHrefs.length);
+  });
+
+  test("redesign flows: Learn goal recommender, 10 Build cards, Claude Code Studio, Onboarding, AI Video & Automation", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+
+    // 1. Learn goal recommender
+    await page.goto("/learn", { waitUntil: "networkidle" });
+    const goalInput = page.getByPlaceholder(/I am a beginner|What do you want to learn/i).first();
+    await goalInput.fill("I am a beginner and want to build an AI agent using Claude");
+    await page.getByRole("button", { name: /Recommend Path/i }).click();
+    await expect(page.getByText(/Recommended Learning Path/i)).toBeVisible({ timeout: 10000 });
+
+    // 2. Build landing hub: 10 cards & Creative Studio prominent #2
+    await page.goto("/build", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: /10 Build Disciplines/i })).toBeVisible();
+    await expect(page.getByText(/Featured Studio/i).first()).toBeVisible();
+
+    // 3. Claude Code Studio: hero, 3 courses, 10-stage workflow visualizer
+    await page.goto("/build/claude-code", { waitUntil: "networkidle" });
+    await expect(
+      page.getByRole("heading", { name: /Build Anything with Claude Code/i }),
+    ).toBeVisible();
+    await expect(page.getByText(/Course 1: Claude Code Fundamentals/i)).toBeVisible();
+    await expect(page.getByText(/Course 2: Practical Claude Code Development/i)).toBeVisible();
+    await expect(page.getByText(/Course 3: Production Engineering with Claude Code/i)).toBeVisible();
+    await expect(page.getByText(/Workflow A: Build a Web Application/i)).toBeVisible();
+
+    // 4. New to Claude? onboarding without login
+    await page.getByRole("button", { name: /Build AI Agents/i }).click();
+    await page.getByRole("button", { name: /Total beginner/i }).click();
+    await expect(page.getByText(/Open AI Agent Studio/i)).toBeVisible();
+
+    // 5. Creative Studio AI Video Generation & Automation Studio
+    await page.goto("/creative-studio/ai-video-generation", { waitUntil: "networkidle" });
+    await expect(
+      page.getByRole("heading", { name: "AI Video Generation", exact: true }),
+    ).toBeVisible();
+
+    await page.goto("/build/automation", { waitUntil: "networkidle" });
+    await expect(
+      page.getByRole("heading", { name: /Claude Automation & Workflow Engineering/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Automate customer support using Claude and n8n/i).first(),
+    ).toBeVisible();
   });
 });

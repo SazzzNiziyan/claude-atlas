@@ -16,6 +16,7 @@ import { CodeBlock } from "@/components/ui/code-block";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
+import { enrichStagesWithMarketly } from "@/lib/build-disciplines";
 import { CREATIVE_CATEGORIES, getCreativeCategoryBySlug } from "@/lib/creative-studio";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
@@ -38,6 +39,8 @@ export default async function CreativeCategoryDetailPage({
     listTutorialsMetadata(),
     getRelatedVideosForTopic(category.videoKeywords, { limit: 3 }),
   ]);
+
+  const enrichedStages = enrichStagesWithMarketly(category.stages, allTools);
 
   const recommendedSkills = allTools
     .filter((t) => {
@@ -148,7 +151,7 @@ export default async function CreativeCategoryDetailPage({
         <WorkflowVisualizer
           title={`${category.name} Interactive Workflow`}
           subtitle="Click any stage to view the recommended Claude model tier, Skills/tools involved, prompt pattern, and quality check."
-          stages={category.stages}
+          stages={enrichedStages}
         />
       </section>
 

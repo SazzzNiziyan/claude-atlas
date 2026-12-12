@@ -17,11 +17,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { auth } from "@/auth";
+import { BuildTopologyLazy } from "@/components/build/BuildTopologyLazy";
 import { ToolCard } from "@/components/catalog/ToolCard";
 import { WorkflowVisualizer, type WorkflowStage } from "@/components/interactive/WorkflowVisualizer";
 import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
+import { enrichStagesWithMarketly } from "@/lib/build-disciplines";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
 import { CREATIVE_CATEGORIES } from "@/lib/creative-studio";
 import { getRelatedVideosForTopic } from "@/lib/videos";
@@ -84,14 +86,16 @@ const STUDIO_PIPELINE_STAGES: WorkflowStage[] = [
 ];
 
 export default async function CreativeStudioPage() {
-  const [session, { tutorials }, { tools }, relatedVideos] = await Promise.all([
+  const [session, { tutorials }, { tools }, { tools: allTools }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
     listTutorialsMetadata({ module: "creative_studio" }),
     listPublishedTools({ category: "creative-production", limit: 6 }),
-    getRelatedVideosForTopic(["design", "creative", "video", "claude", "workflow"], {
+    listPublishedTools({}),
+    getRelatedVideosForTopic(["design", "creative", "video", "blender", "claude"], {
       limit: 3,
     }),
   ]);
+  const enrichedPipeline = enrichStagesWithMarketly(STUDIO_PIPELINE_STAGES, allTools);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -156,12 +160,25 @@ export default async function CreativeStudioPage() {
         </div>
       </section>
 
+      {/* Interactive 3D Creative Pipeline Topology */}
+      <section className="mt-8">
+        <BuildTopologyLazy
+          title="Creative Production Pipeline — Brief, Script, Assets & Export"
+          nodes={[
+            { label: "Creative Brief", sub: "Tone · Aspect · Tokens" },
+            { label: "Script & Shots", sub: "Two-column A/V · Storyboard" },
+            { label: "Assets & 3D", sub: "Blender MCP · Remotion · Audio" },
+            { label: "Master & QA", sub: "-16 LUFS · Captions · Verify" },
+          ]}
+        />
+      </section>
+
       {/* Interactive End-to-End Studio Workflow */}
-      <section className="mt-12">
+      <section className="mt-10">
         <WorkflowVisualizer
           title="Creative Brief to Master Export Pipeline"
           subtitle="Click each production stage to inspect Claude's role, Skills/tools involved, prompt constraints, and quality checks."
-          stages={STUDIO_PIPELINE_STAGES}
+          stages={enrichedPipeline}
         />
       </section>
 

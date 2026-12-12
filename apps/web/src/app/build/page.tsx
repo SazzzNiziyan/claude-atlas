@@ -15,7 +15,9 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
+import { auth } from "@/auth";
 import { BuildTopologyLazy } from "@/components/build/BuildTopologyLazy";
+import { NewToClaudeOnboarding } from "@/components/build/NewToClaudeOnboarding";
 import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { BUILD_DISCIPLINES, type BuildDisciplineCard } from "@/lib/build-disciplines";
@@ -35,7 +37,8 @@ const ICON_MAP: Record<BuildDisciplineCard["iconKey"], typeof Terminal> = {
   zap: Zap,
 };
 
-export default function BuildHubPage() {
+export default async function BuildHubPage() {
+  const session = await auth().catch(() => null);
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Build" }]} />
@@ -54,13 +57,13 @@ export default function BuildHubPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link
-              href="/build/claude-code#onboarding"
+            <a
+              href="#new-to-claude"
               className="inline-flex items-center gap-2 rounded-lg bg-terracotta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-terracotta-dark"
             >
               <Compass className="h-4 w-4" />
               New to Claude? Start Guided Path
-            </Link>
+            </a>
             <Link
               href="/build/utilities"
               className="inline-flex items-center gap-2 rounded-lg border border-edge bg-surface px-4 py-2.5 text-sm font-medium text-ink transition hover:border-terracotta"
@@ -176,6 +179,11 @@ export default function BuildHubPage() {
             );
           })}
         </div>
+      </section>
+
+      {/* Guided Onboarding Section */}
+      <section id="new-to-claude" className="mt-12 scroll-mt-24">
+        <NewToClaudeOnboarding isAuthenticated={Boolean(session?.user?.id)} />
       </section>
     </div>
   );

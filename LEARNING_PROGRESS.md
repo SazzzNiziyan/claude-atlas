@@ -34,3 +34,11 @@ All original 7 stages AND the **YouTube Research & Video Learning Hub Extension*
   - Simplified primary navigation to 4 direct navigable hubs (`Discover`, `Learn`, `Build`, `Community`) backed by `SectionNav` across all secondary hubs and expandable mobile `NavigationDrawer` sections.
   - Built 3-zone Marketplace `/discover` experience (`CatalogueSidebar` collapsible + mobile drawer with real grouped counts, debounced `CatalogueSearch` w/ `/` shortcut & clear button, Grid/List toggle `ResourceCard`/`ResourceListRow`, `LoadingSkeleton`) and sticky copy-ready `InstallationPanel` + `ResourceDetailHeader` on `/discover/[slug]`.
   - Verified cleanly across 8 viewports (`320px–1920px`), `typecheck`, `eslint`, `vitest`, `next build`, and Playwright E2E.
+
+
+## Milestone: Product Architecture & Experience Redesign
+
+- Completed Marketly naming & `/marketly` aliases while keeping `/discover` backward-compatible.
+- Completed Global Search overlay (`GlobalSearchCommand`) & Learn Goal Recommender (`course_graph.py` + `LearnSearchClient.tsx`).
+- Completed 10-discipline `/build` hub, `/build/claude-code` (3 courses + 3 x 10-stage workflows), `/build/automation` (11 disciplines + 9-stage n8n flow), `/build/[slug]`, `/build/utilities`, `NewToClaudeOnboarding`, and Creative Studio `ai-video-generation` + Blender MCP stage enrichment.
+- Verified with `tsc --noEmit`, `eslint .`, Vitest (`36 passed | 8 DB integration skipped`), GenAI `ruff` + `pytest` (`44 passed`), MCP `pytest` (`1 passed`), `next build`, and Playwright E2E (`9 passed`).
