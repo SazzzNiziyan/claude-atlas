@@ -73,6 +73,33 @@ export function GlobalSearchCommand({
     }
   }, [initialQuery, open]);
 
+  // Lock background page scroll while modal is open and restore exact scrollY on close/unmount
+  useEffect(() => {
+    if (!open) return;
+    const scrollY = window.scrollY;
+    const prev = {
+      position: document.body.style.position,
+      top: document.body.style.top,
+      left: document.body.style.left,
+      right: document.body.style.right,
+      overflowY: document.body.style.overflowY,
+    };
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.overflowY = "scroll";
+
+    return () => {
+      document.body.style.position = prev.position;
+      document.body.style.top = prev.top;
+      document.body.style.left = prev.left;
+      document.body.style.right = prev.right;
+      document.body.style.overflowY = prev.overflowY;
+      window.scrollTo(0, scrollY);
+    };
+  }, [open]);
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem(RECENT_KEY);
@@ -217,10 +244,10 @@ export function GlobalSearchCommand({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? undefined : { opacity: 0, y: -6, scale: 0.99 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-edge-strong bg-surface shadow-elevated"
+            className="relative z-10 flex max-h-[82dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-edge-strong bg-surface shadow-elevated"
           >
             {/* Top Search Input Bar */}
-            <div className="flex items-center gap-3 border-b border-edge px-4 py-3.5">
+            <div className="flex shrink-0 items-center gap-3 border-b border-edge px-4 py-3.5">
               <Search className="h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
               <input
                 ref={inputRef}
@@ -259,7 +286,7 @@ export function GlobalSearchCommand({
 
             {/* Category Filter Strip */}
             <div
-              className="flex items-center gap-1.5 overflow-x-auto border-b border-edge bg-surface-secondary/60 px-4 py-2"
+              className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-edge bg-surface-secondary/60 px-4 py-2"
               role="tablist"
               aria-label="Filter search results by category"
             >
@@ -282,10 +309,13 @@ export function GlobalSearchCommand({
               ))}
             </div>
 
-            {/* Desktop Two-Panel Body / Mobile Single-Column */}
-            <div className="grid max-h-[62vh] min-h-[340px] grid-cols-1 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+            {/* Desktop Two-Panel Body / Mobile Single-Column with independent internal scroll */}
+            <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
               {/* LEFT PANEL: Grouped Scrollable Results */}
-              <div className="overflow-y-auto border-b border-edge p-3 md:border-r md:border-b-0">
+              <div
+                data-testid="global-search-results-scroll"
+                className="min-h-0 overflow-y-auto overscroll-contain touch-pan-y border-b border-edge p-3 md:border-r md:border-b-0"
+              >
                 {!query.trim() && (recentSearches.length > 0 || category === "all") && (
                   <div className="mb-3 space-y-2 border-b border-edge pb-3">
                     {recentSearches.length > 0 && (
@@ -402,7 +432,7 @@ export function GlobalSearchCommand({
               </div>
 
               {/* RIGHT PANEL: Live Selected Resource Preview (Desktop) */}
-              <div className="hidden flex-col justify-between bg-surface-secondary/40 p-5 md:flex">
+              <div className="hidden min-h-0 flex-col justify-between overflow-y-auto overscroll-contain bg-surface-secondary/40 p-5 md:flex">
                 {selectedHit ? (
                   <>
                     <div>

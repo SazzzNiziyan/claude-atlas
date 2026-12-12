@@ -46,7 +46,7 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await primaryNav.getByRole("link", { name: "Marketly" }).click();
     await expect(page).toHaveURL(/\/marketly$/, { timeout: 15000 });
     await expect(
-      page.getByRole("heading", { name: /Find the best tools for/i }),
+      page.getByRole("heading", { name: /Discover the Tools That Power AI/i }),
     ).toBeVisible();
 
     await primaryNav.getByRole("link", { name: "Learn" }).click();
@@ -354,17 +354,22 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     ).toBeVisible();
   });
 
-  test("Marketly homepage: rotating AI identity hero, unified two-panel search preview, and below-fold discovery", async ({
+  test("Marketly homepage: hero, 3 supporting sections, unified two-panel search w/ scroll lock & below-fold discovery", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.goto("/marketly", { waitUntil: "networkidle" });
 
-    // Hero & supporting text
-    await expect(page.getByRole("heading", { name: /Find the best tools for/i })).toBeVisible();
+    // Hero, supporting text & 3 supporting sections
     await expect(
-      page.getByText(/Discover Skills, MCP servers, plugins, connectors and AI tools/i),
+      page.getByRole("heading", { name: /Discover the Tools That Power AI/i }),
     ).toBeVisible();
+    await expect(
+      page.getByText(/Explore powerful Skills, MCP servers, plugins, connectors and AI agents/i),
+    ).toBeVisible();
+    await expect(page.getByText(/Discover AI Tools/i).first()).toBeVisible();
+    await expect(page.getByText(/Build with Claude/i).first()).toBeVisible();
+    await expect(page.getByText(/Explore What's Trending/i).first()).toBeVisible();
 
     // Below-fold sections
     await expect(page.getByRole("heading", { name: /Featured Resources/i })).toBeVisible();
@@ -377,7 +382,9 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await page.getByRole("tab", { name: "Skills" }).click();
     await expect(page.getByRole("tab", { name: "Skills" })).toHaveAttribute("aria-selected", "true");
 
-    // Clicking hero search bar opens unified two-panel search overlay
+    // Scroll down page, then open search overlay and verify background scroll lock + restoration
+    await page.evaluate(() => window.scrollTo(0, 320));
+
     const heroSearchInput = page.getByRole("searchbox", {
       name: /Search Skills, MCP servers, plugins, connectors and AI tools/i,
     });
@@ -385,16 +392,22 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
 
     const searchDialog = page.getByRole("dialog", { name: /Global Claude Atlas search/i });
     await expect(searchDialog).toBeVisible();
+    await expect(page.locator("body")).toHaveCSS("position", "fixed");
+
+    const resultsScroll = searchDialog.getByTestId("global-search-results-scroll");
+    await expect(resultsScroll).toHaveCSS("overflow-y", "auto");
+    await expect(resultsScroll).toHaveCSS("overscroll-behavior", "contain");
 
     // Default popular groups + right-side preview panel visible
     const cmdInput = searchDialog.getByRole("searchbox");
     await expect(cmdInput).toBeFocused();
     await expect(searchDialog.getByRole("button", { name: /Open /i })).toBeVisible({ timeout: 10000 });
 
-    // Keyboard navigation updates selection & Escape closes cleanly
+    // Keyboard navigation updates selection & Escape closes cleanly + restores scroll
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Escape");
     await expect(searchDialog).toBeHidden();
+    await expect(page.locator("body")).not.toHaveCSS("position", "fixed");
 
     // Mobile 320px check on /marketly: zero horizontal overflow
     await page.setViewportSize({ width: 320, height: 700 });

@@ -211,7 +211,7 @@ export default async function MarketlyHomepage({
         </section>
 
         {/* C. Recently Added (Interactive Type Filter Tabs) */}
-        <section aria-label="Recently added resources">
+        <section id="recently-added" className="scroll-mt-24" aria-label="Recently added resources">
           <MarketlyRecentlyAdded tools={recentTools} />
         </section>
 
