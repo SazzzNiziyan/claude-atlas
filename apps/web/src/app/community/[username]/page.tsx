@@ -50,15 +50,7 @@ export default async function UserProfilePage({
         .limit(10);
     }
   } catch {
-    if (username === "elena_admin" || username === "marcus_mod" || username === "priya_builds") {
-      profile = {
-        id: "ref-user",
-        name: username === "elena_admin" ? "Elena Vance" : username === "marcus_mod" ? "Marcus Chen" : "Priya Nair",
-        username,
-        headline: "Claude Atlas Community Contributor",
-        bio: "Contributor profile (database offline; displaying reference profile).",
-      };
-    }
+    profile = null;
   }
 
   if (!profile) {

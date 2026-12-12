@@ -81,6 +81,16 @@ export default async function ToolDetailPage({
         <Badge tone="neutral" className="capitalize">
           {tool.difficulty}
         </Badge>
+        {tool.originKind && (
+          <Badge tone="neutral" className="capitalize">
+            {tool.originKind.replace(/_/g, " ")}
+          </Badge>
+        )}
+        {tool.licenseSpdx && (
+          <Badge tone="neutral" className="font-mono-code">
+            {tool.licenseSpdx}
+          </Badge>
+        )}
         {tool.latestVersion && (
           <Badge tone="neutral" className="font-mono-code">
             v{tool.latestVersion}

@@ -46,6 +46,8 @@ export interface CatalogTool {
   publicationStatus: "draft" | "in_review" | "published" | "archived";
   isFeatured: boolean;
   isOfficial: boolean;
+  originKind: string | null;
+  licenseSpdx: string | null;
   difficulty: "beginner" | "intermediate" | "advanced";
   prerequisites: string[];
   permissionsNotes: string | null;
@@ -77,7 +79,13 @@ export interface CatalogSource {
   providerKind: string;
   accessStatus: string;
   discoveredCount: number;
+  validatedCount: number;
+  rejectedCount: number;
   importedCount: number;
+  failedCount: number;
+  brokenLinksCount: number;
+  outdatedCount: number;
+  apiQuotaNote: string | null;
   totalAvailableEstimate: number | null;
   inaccessibleSections: string[];
   lastDiscoveryStatus: string;
@@ -98,250 +106,6 @@ export interface CatalogTutorial {
   estimatedMinutes: number;
   isFeatured: boolean;
 }
-
-const REFERENCE_TOOLS: CatalogTool[] = [
-  {
-    id: "ref-tool-1",
-    slug: "postgres-mcp-inspector",
-    name: "PostgreSQL Read-Only MCP Server",
-    toolType: "mcp",
-    tagline: "Inspect schemas, explain query plans, and run bounded read-only SQL via MCP.",
-    description:
-      "A hardened Model Context Protocol server enabling Claude Desktop and Claude Code to inspect normalized PostgreSQL schemas, analyze pgvector HNSW indexes, and execute read-only analytical queries with row limits.",
-    categoryName: "MCP Servers",
-    categorySlug: "mcp-servers",
-    officialUrl: "https://modelcontextprotocol.io/examples",
-    repoUrl: "https://github.com/modelcontextprotocol/servers",
-    docsUrl: "https://modelcontextprotocol.io/docs",
-    pricingModel: "open_source",
-    verificationStatus: "verified",
-    publicationStatus: "published",
-    isFeatured: true,
-    isOfficial: true,
-    difficulty: "intermediate",
-    prerequisites: ["PostgreSQL 14+ with read-only role", "Node.js 20+"],
-    permissionsNotes: "Enforces SELECT-only database connection and row limits.",
-    examples: ["Inspect normalized PostgreSQL tables and EXPLAIN ANALYZE plans via Claude Desktop."],
-    popularityScore: 95,
-    availabilityStatus: "available",
-    sourceName: "Model Context Protocol Registry",
-    sourceBaseUrl: "https://modelcontextprotocol.io",
-    verifiedAt: "2026-12-12T00:00:00.000Z",
-    installCommand: "npx -y @modelcontextprotocol/server-postgres postgresql://localhost:5432/claude_atlas",
-    configSnippet: { mcpServers: { postgres: { command: "npx", args: ["-y", "@modelcontextprotocol/server-postgres"] } } },
-    averageRating: "4.90",
-    ratingCount: 42,
-    bookmarkCount: 128,
-    evidenceSummary: "Verified against official MCP specification and read-only transaction guardrails.",
-    latestVersion: "1.4.2",
-    compatibility: [
-      { surface: "claude_desktop", status: "supported", notes: "Tested over stdio transport." },
-      { surface: "claude_code", status: "supported", notes: "Supports /mcp inspect." },
-      { surface: "mcp_client", status: "supported", notes: "Compliant with MCP 2.x." },
-    ],
-    tags: ["mcp", "postgresql", "security"],
-  },
-  {
-    id: "ref-tool-2",
-    slug: "claude-code-architect-skill",
-    name: "Claude Code Principal Architect Skill",
-    toolType: "skill",
-    tagline: "Structured repository auditing, ADR drafting, and test-driven refactor instructions.",
-    description:
-      "An instructional SKILL.md bundle for Claude Code enforcing codebase discovery before editing, dependency-ordered migration planning, and mandatory regression verification.",
-    categoryName: "Skills",
-    categorySlug: "claude-skills",
-    officialUrl: "https://docs.anthropic.com/en/docs/claude-code",
-    repoUrl: "https://github.com/anthropics/claude-code",
-    docsUrl: "https://docs.anthropic.com/en/docs/claude-code",
-    pricingModel: "free",
-    verificationStatus: "verified",
-    publicationStatus: "published",
-    isFeatured: true,
-    isOfficial: true,
-    difficulty: "intermediate",
-    prerequisites: ["Claude Code CLI installed"],
-    permissionsNotes: "Operates on local repository workspace with explicit edit and test permissions.",
-    examples: ["Plan database migrations and verify full regression suite after editing."],
-    popularityScore: 92,
-    availabilityStatus: "available",
-    sourceName: "Anthropic Documentation",
-    sourceBaseUrl: "https://docs.anthropic.com",
-    verifiedAt: "2026-12-12T00:00:00.000Z",
-    installCommand: "mkdir -p ~/.claude/skills/architect",
-    configSnippet: { skill: "claude-code-architect", permissions: ["read", "edit", "test"] },
-    averageRating: "4.85",
-    ratingCount: 31,
-    bookmarkCount: 96,
-    evidenceSummary: "Validated across multi-file TypeScript and Python repositories.",
-    latestVersion: "2.1.0",
-    compatibility: [
-      { surface: "claude_code", status: "supported", notes: "Primary target surface." },
-      { surface: "claude_desktop", status: "supported", notes: "Compatible via project instructions." },
-    ],
-    tags: ["claude-code", "typescript"],
-  },
-  {
-    id: "ref-tool-3",
-    slug: "context-hygiene-plugin",
-    name: "Context Budget & Prompt Cache Plugin",
-    toolType: "plugin",
-    tagline: "Track prompt cache hit rates, token ceilings, and context pruning thresholds live.",
-    description:
-      "Developer plugin surfacing real-time token budgets, Anthropic prompt caching breakpoints, and redundant file-read alerts inside coding sessions.",
-    categoryName: "Plugins & Connectors",
-    categorySlug: "plugins-connectors",
-    officialUrl: "https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching",
-    repoUrl: "https://github.com/claude-atlas/context-hygiene-plugin",
-    docsUrl: "https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching",
-    pricingModel: "open_source",
-    verificationStatus: "verified",
-    publicationStatus: "published",
-    isFeatured: true,
-    isOfficial: false,
-    difficulty: "intermediate",
-    prerequisites: ["Anthropic Messages API or Claude Code telemetry"],
-    permissionsNotes: "Read-only token usage inspection; does not transmit prompt payloads externally.",
-    examples: ["Monitor 1024+ token static cache prefixes across multi-turn sessions."],
-    popularityScore: 86,
-    availabilityStatus: "available",
-    sourceName: "Claude Atlas Core",
-    sourceBaseUrl: "https://docs.anthropic.com",
-    verifiedAt: "2026-12-12T00:00:00.000Z",
-    installCommand: "pnpm add -D @claude-atlas/context-hygiene-plugin",
-    configSnippet: { cacheBreakpointMinTokens: 1024, maxContextRatio: 0.75 },
-    averageRating: "4.75",
-    ratingCount: 19,
-    bookmarkCount: 64,
-    evidenceSummary: "Measured against Anthropic prompt caching minimum token requirements.",
-    latestVersion: "1.1.0",
-    compatibility: [
-      { surface: "claude_code", status: "supported", notes: "IDE telemetry panel." },
-      { surface: "api", status: "supported", notes: "Compatible with Messages API usage metadata." },
-    ],
-    tags: ["claude-code", "security"],
-  },
-  {
-    id: "ref-tool-4",
-    slug: "n8n-claude-triage-connector",
-    name: "n8n Webhook & Claude Triage Connector",
-    toolType: "connector",
-    tagline: "Route inbound support and GitHub webhooks through deterministic Claude classification.",
-    description:
-      "Production connector linking n8n webhook triggers with structured JSON Claude responses, retry backoff, and Slack/Linear escalation.",
-    categoryName: "Business Automation",
-    categorySlug: "business-automation",
-    officialUrl: "https://n8n.io/integrations/",
-    repoUrl: "https://github.com/claude-atlas/n8n-claude-connector",
-    docsUrl: "https://docs.n8n.io/",
-    pricingModel: "open_source",
-    verificationStatus: "verified",
-    publicationStatus: "published",
-    isFeatured: true,
-    isOfficial: false,
-    difficulty: "intermediate",
-    prerequisites: ["n8n instance v1.50+", "Anthropic API key"],
-    permissionsNotes: "Validates HMAC webhook signatures before dispatching Claude calls.",
-    examples: ["Classify inbound GitHub issues and route P1 bugs to engineering Slack."],
-    popularityScore: 84,
-    availabilityStatus: "available",
-    sourceName: "n8n Integrations",
-    sourceBaseUrl: "https://n8n.io/integrations/",
-    verifiedAt: "2026-12-12T00:00:00.000Z",
-    installCommand: "npm install n8n-nodes-claude-atlas",
-    configSnippet: { webhookMethod: "POST", responseFormat: "json_schema", maxRetries: 3 },
-    averageRating: "4.70",
-    ratingCount: 24,
-    bookmarkCount: 73,
-    evidenceSummary: "Verified webhook HMAC signature verification and structured output parsing.",
-    latestVersion: "1.3.0",
-    compatibility: [
-      { surface: "n8n", status: "supported", notes: "Custom node & webhook trigger." },
-      { surface: "api", status: "supported", notes: "Messages API JSON schema." },
-    ],
-    tags: ["n8n", "security"],
-  },
-  {
-    id: "ref-tool-5",
-    slug: "langgraph-rag-verifier-agent",
-    name: "Grounded Citation Verification Agent",
-    toolType: "agent",
-    tagline: "Multi-step LangGraph agent that audits RAG answers against retrieved source chunks.",
-    description:
-      "A stateful LangGraph agent implementing hybrid pgvector + BM25 retrieval, reranking, and deterministic citation validation before emitting responses.",
-    categoryName: "Agents",
-    categorySlug: "autonomous-agents",
-    officialUrl: "https://langchain-ai.github.io/langgraph/",
-    repoUrl: "https://github.com/claude-atlas/rag-verifier-agent",
-    docsUrl: "https://langchain-ai.github.io/langgraph/",
-    pricingModel: "open_source",
-    verificationStatus: "verified",
-    publicationStatus: "published",
-    isFeatured: true,
-    isOfficial: false,
-    difficulty: "advanced",
-    prerequisites: ["Python 3.12+", "PostgreSQL with pgvector"],
-    permissionsNotes: "Validates citations strictly against retrieved document chunk IDs.",
-    examples: ["Verify that every factual sentence maps to a verified indexed source chunk."],
-    popularityScore: 90,
-    availabilityStatus: "available",
-    sourceName: "LangGraph Documentation",
-    sourceBaseUrl: "https://langchain-ai.github.io/langgraph/",
-    verifiedAt: "2026-12-12T00:00:00.000Z",
-    installCommand: "pip install claude-atlas-rag-verifier",
-    configSnippet: { graph: "rag_verifier", checkpoint: "postgres", minCitations: 1 },
-    averageRating: "4.92",
-    ratingCount: 37,
-    bookmarkCount: 112,
-    evidenceSummary: "Evaluated with LangSmith citation correctness and retrieval relevance datasets.",
-    latestVersion: "1.0.4",
-    compatibility: [
-      { surface: "api", status: "supported", notes: "FastAPI + LangGraph runtime." },
-      { surface: "mcp_client", status: "supported", notes: "Can consume MCP retrieval tools." },
-    ],
-    tags: ["rag", "langgraph", "postgresql"],
-  },
-  {
-    id: "ref-tool-6",
-    slug: "remotion-storyboard-workflow",
-    name: "Claude Storyboard to Motion Graphics Pipeline",
-    toolType: "workflow",
-    tagline: "Convert creative briefs into shot lists, React Remotion scenes, and audio cues.",
-    description:
-      "End-to-end Creative Studio automation generating structured scene timelines, typography tokens, and camera-motion keyframes for short-form reels and film pre-visualization.",
-    categoryName: "Creative Production",
-    categorySlug: "creative-production",
-    officialUrl: "https://www.remotion.dev/",
-    repoUrl: "https://github.com/claude-atlas/remotion-storyboard-workflow",
-    docsUrl: "https://www.remotion.dev/docs/",
-    pricingModel: "free",
-    verificationStatus: "verified",
-    publicationStatus: "published",
-    isFeatured: false,
-    isOfficial: false,
-    difficulty: "intermediate",
-    prerequisites: ["Node.js 20+", "FFmpeg installed locally"],
-    permissionsNotes: "Local media rendering only; no external credential access required.",
-    examples: ["Generate 9:16 vertical reel storyboards and Remotion TSX timelines."],
-    popularityScore: 80,
-    availabilityStatus: "available",
-    sourceName: "Remotion Templates",
-    sourceBaseUrl: "https://www.remotion.dev/",
-    verifiedAt: "2026-12-12T00:00:00.000Z",
-    installCommand: "npx create-video@latest --template claude-atlas-storyboard",
-    configSnippet: { fps: 30, aspectRatios: ["16:9", "9:16"], exportFormat: "mp4" },
-    averageRating: "4.80",
-    ratingCount: 18,
-    bookmarkCount: 54,
-    evidenceSummary: "Tested across 1080p vertical reel and 16:9 explainer templates.",
-    latestVersion: "1.2.0",
-    compatibility: [
-      { surface: "claude_web", status: "supported", notes: "Artifacts & storyboard JSON." },
-      { surface: "claude_code", status: "supported", notes: "Remotion TSX generation." },
-    ],
-    tags: ["creative-ai", "typescript"],
-  },
-];
 
 const REFERENCE_TUTORIALS: CatalogTutorial[] = [
   {
@@ -440,7 +204,13 @@ interface VerifiedCatalogPayload {
     isOfficial: boolean;
     accessStatus: string;
     discoveredCount: number;
+    validatedCount?: number;
+    rejectedCount?: number;
     importedCount: number;
+    failedCount?: number;
+    brokenLinksCount?: number;
+    outdatedCount?: number;
+    apiQuotaNote?: string | null;
     totalAvailableEstimate: number | null;
     inaccessibleSections: string[];
     lastDiscoveryStatus: string;
@@ -469,57 +239,59 @@ interface VerifiedCatalogPayload {
     tags: string[];
     external_id: string | null;
     popularity_score: number;
+    license_spdx?: string | null;
+    origin_kind?: string | null;
   }>;
 }
 
 const verifiedCatalogData = verifiedCatalogRaw as unknown as VerifiedCatalogPayload;
 
-const VERIFIED_ECOSYSTEM_TOOLS: CatalogTool[] = (() => {
-  const seen = new Set(REFERENCE_TOOLS.map((t) => t.slug));
-  const harvestedTools: CatalogTool[] = verifiedCatalogData.resources
-    .filter((r) => !seen.has(r.slug))
-    .map((r, idx) => ({
-      id: `ext-tool-${idx}-${r.slug}`,
-      slug: r.slug,
-      name: r.name,
-      toolType: r.tool_type,
-      tagline: r.tagline,
-      description: r.description,
-      categoryName: CATEGORY_NAMES[r.category_slug] ?? "Plugins & Connectors",
-      categorySlug: r.category_slug,
-      officialUrl: r.official_url,
-      repoUrl: r.repo_url,
-      docsUrl: r.docs_url,
-      pricingModel: r.pricing_model,
-      verificationStatus: "verified",
-      publicationStatus: "published",
-      isFeatured: r.is_official && r.popularity_score >= 80,
-      isOfficial: r.is_official,
-      difficulty: r.difficulty,
-      prerequisites: r.prerequisites,
-      permissionsNotes: r.permissions_notes,
-      examples: r.examples,
-      popularityScore: r.popularity_score,
-      availabilityStatus: "available",
-      sourceName: r.source_name,
-      sourceBaseUrl: r.source_base_url,
-      verifiedAt: verifiedCatalogData.harvestedAt,
-      installCommand: r.install_command,
-      configSnippet: null,
-      averageRating: r.is_official ? "4.80" : "4.50",
-      ratingCount: r.is_official ? 18 : 6,
-      bookmarkCount: Math.max(4, Math.round(r.popularity_score / 2)),
-      evidenceSummary: `Verified from ${r.source_name} (${verifiedCatalogData.harvestedAt.slice(0, 10)}).`,
-      latestVersion: null,
-      compatibility: r.surfaces.map((s) => ({
-        surface: s,
-        status: "supported",
-        notes: `Indexed via ${r.source_name}.`,
-      })),
-      tags: r.tags,
-    }));
-  return [...REFERENCE_TOOLS, ...harvestedTools];
-})();
+const VERIFIED_ECOSYSTEM_TOOLS: CatalogTool[] = verifiedCatalogData.resources.map(
+  (r, idx) => ({
+    id: `ext-tool-${idx}-${r.slug}`,
+    slug: r.slug,
+    name: r.name,
+    toolType: r.tool_type,
+    tagline: r.tagline,
+    description: r.description,
+    categoryName: CATEGORY_NAMES[r.category_slug] ?? "Plugins & Connectors",
+    categorySlug: r.category_slug,
+    officialUrl: r.official_url,
+    repoUrl: r.repo_url,
+    docsUrl: r.docs_url,
+    pricingModel: r.pricing_model,
+    verificationStatus: "verified",
+    publicationStatus: "published",
+    isFeatured:
+      r.is_official &&
+      (r.popularity_score >= 20 || r.tool_type === "course" || r.tool_type === "plugin"),
+    isOfficial: r.is_official,
+    originKind: r.origin_kind ?? (r.is_official ? "official_anthropic" : "community"),
+    licenseSpdx: r.license_spdx ?? null,
+    difficulty: r.difficulty,
+    prerequisites: r.prerequisites,
+    permissionsNotes: r.permissions_notes,
+    examples: r.examples,
+    popularityScore: r.popularity_score,
+    availabilityStatus: "available",
+    sourceName: r.source_name,
+    sourceBaseUrl: r.source_base_url,
+    verifiedAt: verifiedCatalogData.harvestedAt,
+    installCommand: r.install_command,
+    configSnippet: null,
+    averageRating: "0.00",
+    ratingCount: 0,
+    bookmarkCount: 0,
+    evidenceSummary: `Verified from ${r.source_name} (${verifiedCatalogData.harvestedAt.slice(0, 10)}).`,
+    latestVersion: null,
+    compatibility: r.surfaces.map((s) => ({
+      surface: s,
+      status: "supported",
+      notes: `Indexed via ${r.source_name}.`,
+    })),
+    tags: r.tags,
+  }),
+);
 
 /** Maximum accepted search-term length; longer input is truncated. */
 export const MAX_SEARCH_QUERY_LENGTH = 200;
@@ -626,6 +398,8 @@ export async function listPublishedTools(filters?: {
         publicationStatus: tools.publicationStatus,
         isFeatured: tools.isFeatured,
         isOfficial: tools.isOfficial,
+        originKind: tools.originKind,
+        licenseSpdx: tools.licenseSpdx,
         difficulty: tools.difficulty,
         prerequisites: tools.prerequisites,
         permissionsNotes: tools.permissionsNotes,
@@ -790,7 +564,13 @@ export async function listEcosystemSources(): Promise<{
         providerKind: s.providerKind,
         accessStatus: s.accessStatus,
         discoveredCount: s.discoveredCount,
+        validatedCount: s.validatedCount,
+        rejectedCount: s.rejectedCount,
         importedCount: s.importedCount,
+        failedCount: s.failedCount,
+        brokenLinksCount: s.brokenLinksCount,
+        outdatedCount: s.outdatedCount,
+        apiQuotaNote: s.apiQuotaNote,
         totalAvailableEstimate: s.totalAvailableEstimate,
         inaccessibleSections: s.inaccessibleSections ?? [],
         lastDiscoveryStatus: s.lastDiscoveryStatus,
@@ -813,7 +593,13 @@ export async function listEcosystemSources(): Promise<{
         providerKind: s.providerKind,
         accessStatus: s.accessStatus,
         discoveredCount: s.discoveredCount,
+        validatedCount: s.validatedCount ?? s.discoveredCount,
+        rejectedCount: s.rejectedCount ?? 0,
         importedCount: s.importedCount,
+        failedCount: s.failedCount ?? 0,
+        brokenLinksCount: s.brokenLinksCount ?? 0,
+        outdatedCount: s.outdatedCount ?? 0,
+        apiQuotaNote: s.apiQuotaNote ?? null,
         totalAvailableEstimate: s.totalAvailableEstimate,
         inaccessibleSections: s.inaccessibleSections,
         lastDiscoveryStatus: s.lastDiscoveryStatus,
@@ -853,6 +639,8 @@ export async function getToolDetailBySlug(slug: string): Promise<{
         publicationStatus: tools.publicationStatus,
         isFeatured: tools.isFeatured,
         isOfficial: tools.isOfficial,
+        originKind: tools.originKind,
+        licenseSpdx: tools.licenseSpdx,
         difficulty: tools.difficulty,
         prerequisites: tools.prerequisites,
         permissionsNotes: tools.permissionsNotes,

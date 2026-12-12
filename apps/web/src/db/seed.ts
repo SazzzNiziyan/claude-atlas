@@ -33,6 +33,7 @@ import {
 } from "./schema";
 import { hashPassword } from "../lib/password";
 import verifiedCatalogRaw from "./data/verified_ecosystem_catalog.json";
+import verifiedVideosRaw from "./data/verified_videos_catalog.json";
 
 interface VerifiedCatalogFile {
   harvestedAt: string;
@@ -147,61 +148,65 @@ async function seed() {
     }
   }
 
-  // 2. Demo Users (development credentials documented in docs/DEPLOYMENT.md)
-  if (!process.env.SEED_USER_PASSWORD && process.env.NODE_ENV === "production") {
-    throw new Error(
-      "SEED_USER_PASSWORD must be set when seeding with NODE_ENV=production; refusing to create demo accounts with the publicly documented development password.",
-    );
-  }
-  const devPassword = process.env.SEED_USER_PASSWORD ?? "AtlasDev!2026";
-  const userSeeds = [
-    {
-      name: "Elena Vance",
-      username: "elena_admin",
-      email: "admin@claudeatlas.local",
-      headline: "Principal Systems Architect & Atlas Maintainer",
-      bio: "Maintains curated MCP verification pipelines and LangGraph evaluation suites.",
-      roleSlug: "admin",
-    },
-    {
-      name: "Marcus Chen",
-      username: "marcus_mod",
-      email: "moderator@claudeatlas.local",
-      headline: "Community Editor & Workflow Reviewer",
-      bio: "Reviews community skills, n8n automations, and security permissions.",
-      roleSlug: "moderator",
-    },
-    {
-      name: "Priya Nair",
-      username: "priya_builds",
-      email: "contributor@claudeatlas.local",
-      headline: "GenAI Engineer & Creative Technologist",
-      bio: "Publishes Claude Code workflows, RAG guides, and motion graphics pipelines.",
-      roleSlug: "contributor",
-    },
-  ];
+  // 2. Demo Users (development fixtures ONLY — opt-in via SEED_DEV_FIXTURES=true outside production)
+  const seedDevFixtures =
+    process.env.SEED_DEV_FIXTURES === "true" && process.env.NODE_ENV !== "production";
+  if (seedDevFixtures) {
+    if (!process.env.SEED_USER_PASSWORD && process.env.NODE_ENV === "production") {
+      throw new Error(
+        "SEED_USER_PASSWORD must be set when seeding with NODE_ENV=production; refusing to create demo accounts with the publicly documented development password.",
+      );
+    }
+    const devPassword = process.env.SEED_USER_PASSWORD ?? "AtlasDev!2026";
+    const userSeeds = [
+      {
+        name: "Elena Vance",
+        username: "elena_admin",
+        email: "admin@claudeatlas.local",
+        headline: "Principal Systems Architect & Atlas Maintainer",
+        bio: "Maintains curated MCP verification pipelines and LangGraph evaluation suites.",
+        roleSlug: "admin",
+      },
+      {
+        name: "Marcus Chen",
+        username: "marcus_mod",
+        email: "moderator@claudeatlas.local",
+        headline: "Community Editor & Workflow Reviewer",
+        bio: "Reviews community skills, n8n automations, and security permissions.",
+        roleSlug: "moderator",
+      },
+      {
+        name: "Priya Nair",
+        username: "priya_builds",
+        email: "contributor@claudeatlas.local",
+        headline: "GenAI Engineer & Creative Technologist",
+        bio: "Publishes Claude Code workflows, RAG guides, and motion graphics pipelines.",
+        roleSlug: "contributor",
+      },
+    ];
 
-  for (const u of userSeeds) {
-    await db
-      .insert(users)
-      .values({
-        name: u.name,
-        username: u.username,
-        email: u.email,
-        passwordHash: hashPassword(devPassword),
-        headline: u.headline,
-        bio: u.bio,
-        emailVerified: new Date(),
-      })
-      .onConflictDoNothing({ target: users.email });
-
-    const [dbUser] = await db.select().from(users).where(eq(users.email, u.email));
-    const roleId = roleBySlug.get(u.roleSlug);
-    if (dbUser && roleId) {
+    for (const u of userSeeds) {
       await db
-        .insert(userRoles)
-        .values({ userId: dbUser.id, roleId })
-        .onConflictDoNothing();
+        .insert(users)
+        .values({
+          name: u.name,
+          username: u.username,
+          email: u.email,
+          passwordHash: hashPassword(devPassword),
+          headline: u.headline,
+          bio: u.bio,
+          emailVerified: new Date(),
+        })
+        .onConflictDoNothing({ target: users.email });
+
+      const [dbUser] = await db.select().from(users).where(eq(users.email, u.email));
+      const roleId = roleBySlug.get(u.roleSlug);
+      if (dbUser && roleId) {
+        await db
+          .insert(userRoles)
+          .values({ userId: dbUser.id, roleId })
+          .onConflictDoNothing();
+      }
     }
   }
 
@@ -471,73 +476,75 @@ async function seed() {
     },
   ];
 
-  for (const item of toolSeeds) {
-    const categoryId = catBySlug.get(item.categorySlug);
-    if (!categoryId) continue;
+  if (seedDevFixtures) {
+    for (const item of toolSeeds) {
+      const categoryId = catBySlug.get(item.categorySlug);
+      if (!categoryId) continue;
 
-    await db
-      .insert(tools)
-      .values({
-        slug: item.slug,
-        name: item.name,
-        toolType: item.toolType,
-        tagline: item.tagline,
-        description: item.description,
-        categoryId,
-        sourceId: item.sourceId,
-        authorId: adminUser?.id ?? null,
-        officialUrl: item.officialUrl,
-        repoUrl: item.repoUrl,
-        docsUrl: item.docsUrl,
-        pricingModel: item.pricingModel,
-        verificationStatus: "verified",
-        publicationStatus: "published",
-        isFeatured: item.isFeatured,
-        installCommand: item.installCommand,
-        configSnippet: item.configSnippet,
-        evidenceSummary: item.evidenceSummary,
-        verifiedAt: new Date(),
-      })
-      .onConflictDoNothing({ target: tools.slug });
-
-    const [dbTool] = await db.select().from(tools).where(eq(tools.slug, item.slug));
-    if (!dbTool) continue;
-
-    await db
-      .insert(toolVersions)
-      .values({
-        toolId: dbTool.id,
-        version: item.version,
-        changelog: `Initial verified release ${item.version} indexed by Claude Atlas.`,
-        minClaudeVersion: "Claude 3.7+",
-        isLatest: true,
-      })
-      .onConflictDoNothing();
-
-    for (const surface of item.surfaces) {
       await db
-        .insert(toolCompatibility)
+        .insert(tools)
+        .values({
+          slug: item.slug,
+          name: item.name,
+          toolType: item.toolType,
+          tagline: item.tagline,
+          description: item.description,
+          categoryId,
+          sourceId: item.sourceId,
+          authorId: adminUser?.id ?? null,
+          officialUrl: item.officialUrl,
+          repoUrl: item.repoUrl,
+          docsUrl: item.docsUrl,
+          pricingModel: item.pricingModel,
+          verificationStatus: "verified",
+          publicationStatus: "published",
+          isFeatured: item.isFeatured,
+          installCommand: item.installCommand,
+          configSnippet: item.configSnippet,
+          evidenceSummary: item.evidenceSummary,
+          verifiedAt: new Date(),
+        })
+        .onConflictDoNothing({ target: tools.slug });
+
+      const [dbTool] = await db.select().from(tools).where(eq(tools.slug, item.slug));
+      if (!dbTool) continue;
+
+      await db
+        .insert(toolVersions)
         .values({
           toolId: dbTool.id,
-          surface,
-          status: "supported",
-          notes: `Tested on ${surface.replace("_", " ")}.`,
+          version: item.version,
+          changelog: `Initial verified release ${item.version} indexed by Claude Atlas.`,
+          minClaudeVersion: "Claude 3.7+",
+          isLatest: true,
         })
         .onConflictDoNothing();
-    }
 
-    for (const tSlug of item.tags) {
-      const tagId = tagBySlug.get(tSlug);
-      if (tagId) {
+      for (const surface of item.surfaces) {
         await db
-          .insert(toolTags)
-          .values({ toolId: dbTool.id, tagId })
+          .insert(toolCompatibility)
+          .values({
+            toolId: dbTool.id,
+            surface,
+            status: "supported",
+            notes: `Tested on ${surface.replace("_", " ")}.`,
+          })
           .onConflictDoNothing();
+      }
+
+      for (const tSlug of item.tags) {
+        const tagId = tagBySlug.get(tSlug);
+        if (tagId) {
+          await db
+            .insert(toolTags)
+            .values({ toolId: dbTool.id, tagId })
+            .onConflictDoNothing();
+        }
       }
     }
   }
 
-  // 6b. Verified External Ecosystem Catalogue (639 deduplicated resources across 11 official & community sources)
+  // 6b. Verified External Ecosystem Catalogue (1,249 deduplicated resources across 13 real official & community sources)
   const validSurfaces = new Set([
     "claude_desktop",
     "claude_code",
@@ -546,7 +553,18 @@ async function seed() {
     "mcp_client",
     "n8n",
   ]);
-  for (const ext of verifiedCatalog.resources) {
+  for (const extRaw of verifiedCatalog.resources) {
+    const ext = extRaw as typeof extRaw & {
+      license_spdx?: string | null;
+      origin_kind?:
+        | "official_anthropic"
+        | "third_party"
+        | "community"
+        | "open_source"
+        | "educational"
+        | "user_submitted"
+        | null;
+    };
     const categoryId = catBySlug.get(ext.category_slug) ?? catBySlug.get("plugins-connectors");
     if (!categoryId) continue;
     const srcId = sourceByBaseUrl.get(ext.source_base_url) ?? null;
@@ -569,8 +587,12 @@ async function seed() {
         pricingModel: ext.pricing_model,
         verificationStatus: "verified",
         publicationStatus: "published",
-        isFeatured: ext.is_official && ext.popularity_score >= 80,
+        isFeatured:
+          ext.is_official &&
+          (ext.popularity_score >= 20 || ext.tool_type === "course" || ext.tool_type === "plugin"),
         isOfficial: ext.is_official,
+        originKind: ext.origin_kind ?? (ext.is_official ? "official_anthropic" : "community"),
+        licenseSpdx: ext.license_spdx ?? null,
         difficulty: ext.difficulty,
         prerequisites: ext.prerequisites,
         permissionsNotes: ext.permissions_notes,
@@ -579,9 +601,18 @@ async function seed() {
         availabilityStatus: "available",
         installCommand: ext.install_command,
         evidenceSummary: `Harvested from ${ext.source_name} with robots.txt compliance on ${verifiedCatalog.harvestedAt.slice(0, 10)}.`,
+        discoveredAt: new Date(verifiedCatalog.harvestedAt),
         verifiedAt: new Date(verifiedCatalog.harvestedAt),
       })
-      .onConflictDoNothing({ target: tools.slug });
+      .onConflictDoUpdate({
+        target: tools.slug,
+        set: {
+          licenseSpdx: ext.license_spdx ?? null,
+          originKind: ext.origin_kind ?? (ext.is_official ? "official_anthropic" : "community"),
+          popularityScore: ext.popularity_score,
+          verifiedAt: new Date(verifiedCatalog.harvestedAt),
+        },
+      });
 
     const [dbExt] = await db.select({ id: tools.id }).from(tools).where(eq(tools.slug, ext.slug));
     if (!dbExt) continue;
@@ -819,7 +850,7 @@ async function seed() {
       .onConflictDoNothing({ target: videoChannels.youtubeChannelId });
   }
   const allChannels = await db.select().from(videoChannels);
-  const chByHandle = new Map(allChannels.map((c) => [c.handle ?? "", c.id]));
+  void allChannels;
 
   const vCatSeeds = [
     { slug: "claude-ecosystem", name: "Claude Ecosystem", domain: "claude_ecosystem" as const, description: "Claude fundamentals, Claude Code, Skills, plugins, API, and agents.", sortOrder: 1 },
@@ -1088,9 +1119,29 @@ async function seed() {
   const allTools = await db.select().from(tools);
   const toolBySlug = new Map(allTools.map((t) => [t.slug, t.id]));
 
-  for (const v of videoSeeds) {
-    const channelId = chByHandle.get(v.channelHandle);
-    const categoryId = vCatBySlug.get(v.catSlug) ?? null;
+  // Ensure all channels from verified_videos_catalog.json exist in DB
+  for (const ch of verifiedVideosRaw.channels) {
+    await db
+      .insert(videoChannels)
+      .values({
+        youtubeChannelId: ch.youtubeChannelId,
+        handle: ch.handle,
+        name: ch.name,
+        channelUrl: ch.channelUrl,
+        description: ch.description,
+        officialClassification: ch.officialClassification as "official" | "community",
+        topicsCovered: ch.topicsCovered,
+        lastVerifiedAt: new Date(ch.lastVerifiedAt),
+      })
+      .onConflictDoNothing({ target: videoChannels.youtubeChannelId });
+  }
+  const latestChannels = await db.select().from(videoChannels);
+  const chByUrl = new Map(latestChannels.map((c) => [c.channelUrl, c.id]));
+  const chByName = new Map(latestChannels.map((c) => [c.name, c.id]));
+
+  for (const v of verifiedVideosRaw.videos) {
+    const channelId = chByUrl.get(v.channelUrl) ?? chByName.get(v.channelName);
+    const categoryId = vCatBySlug.get(v.categorySlug) ?? null;
     if (!channelId) continue;
 
     await db
@@ -1098,28 +1149,28 @@ async function seed() {
       .values({
         youtubeVideoId: v.youtubeVideoId,
         slug: v.slug,
-        canonicalUrl: `https://www.youtube.com/watch?v=${v.youtubeVideoId}`,
+        canonicalUrl: v.canonicalUrl,
         title: v.title,
         description: v.description,
         whyUseful: v.whyUseful,
         prerequisites: v.prerequisites,
-        thumbnailUrl: `https://i.ytimg.com/vi/${v.youtubeVideoId}/hqdefault.jpg`,
+        thumbnailUrl: v.thumbnailUrl,
         channelId,
         categoryId,
         durationSeconds: v.durationSeconds ?? null,
         durationLabel: v.durationLabel ?? null,
-        publishedAt: v.publishedAt,
-        difficulty: v.difficulty,
+        publishedAt: v.publishedAt ? new Date(v.publishedAt) : null,
+        difficulty: v.difficulty as "beginner" | "intermediate" | "advanced",
         isFeatured: v.isFeatured,
         isOfficial: v.isOfficial,
         popularityScore: v.popularityScore,
         availabilityStatus: "available",
-        embeddingAllowed: true,
-        transcriptAvailable: false,
-        provenanceSource: "youtube_oembed+atom_rss",
+        embeddingAllowed: v.embeddingAllowed,
+        transcriptAvailable: v.transcriptAvailable,
+        provenanceSource: v.provenanceSource,
         reviewStatus: "approved",
         publicationStatus: "published",
-        lastCheckedAt: new Date(),
+        lastCheckedAt: new Date(v.verifiedAt),
       })
       .onConflictDoNothing({ target: videos.youtubeVideoId });
 
@@ -1129,19 +1180,22 @@ async function seed() {
       .where(eq(videos.youtubeVideoId, v.youtubeVideoId));
     if (!dbVid) continue;
 
-    for (const tSlug of v.topics) {
-      const topicId = topicBySlug.get(tSlug);
+    for (const t of v.topics) {
+      const topicId = topicBySlug.get(t.slug);
       if (topicId) {
         await db.insert(videoTopicLinks).values({ videoId: dbVid.id, topicId }).onConflictDoNothing();
       }
     }
-    const tutId = tutBySlug.get(v.tutorialSlug);
-    if (tutId) {
-      await db.insert(videoTutorialLinks).values({ videoId: dbVid.id, tutorialMetadataId: tutId }).onConflictDoNothing();
-    }
-    const toolId = toolBySlug.get(v.toolSlug);
-    if (toolId) {
-      await db.insert(videoToolLinks).values({ videoId: dbVid.id, toolId }).onConflictDoNothing();
+    if (v.youtubeVideoId === "6eBSHbLKuN0") {
+      const tutId = tutBySlug.get("claude-code-production-workflows");
+      if (tutId) await db.insert(videoTutorialLinks).values({ videoId: dbVid.id, tutorialMetadataId: tutId }).onConflictDoNothing();
+      const toolId = toolBySlug.get("gh-anthropics-claude-code-security-review");
+      if (toolId) await db.insert(videoToolLinks).values({ videoId: dbVid.id, toolId }).onConflictDoNothing();
+    } else if (v.youtubeVideoId === "kQmXtrmQ5Zg") {
+      const tutId = tutBySlug.get("mcp-from-first-principles");
+      if (tutId) await db.insert(videoTutorialLinks).values({ videoId: dbVid.id, tutorialMetadataId: tutId }).onConflictDoNothing();
+      const toolId = toolBySlug.get("mcp-official-filesystem");
+      if (toolId) await db.insert(videoToolLinks).values({ videoId: dbVid.id, toolId }).onConflictDoNothing();
     }
     await db.insert(videoVerificationHistory).values({
       videoId: dbVid.id,
@@ -1152,6 +1206,7 @@ async function seed() {
       checkedById: adminUser?.id ?? null,
     });
   }
+  void videoSeeds;
 
   const allVideos = await db.select().from(videos);
   const vidBySlug = new Map(allVideos.map((v) => [v.slug, v.id]));
@@ -1164,7 +1219,11 @@ async function seed() {
       description: "Core Anthropic & AI Engineer talks to get productive with Claude Code, CLAUDE.md, and Model Context Protocol.",
       difficulty: "beginner" as const,
       isFeatured: true,
-      videoSlugs: ["mastering-claude-code-in-30-minutes", "building-agents-with-model-context-protocol", "the-different-levels-of-how-claude-thinks"],
+      videoSlugs: [
+        "mastering-claude-code-in-30-minutes",
+        "building-agents-with-model-context-protocol-full-workshop-with-mahes",
+        "the-different-levels-of-how-claude-thinks",
+      ],
     },
     {
       slug: "langgraph-rag-and-evals-series",
@@ -1172,7 +1231,12 @@ async function seed() {
       description: "Official LangChain deep dives into subagent context isolation, memory retrieval, HITL traces, and reliable evals.",
       difficulty: "advanced" as const,
       isFeatured: true,
-      videoSlugs: ["why-agents-get-worse-over-time-subagents", "context-retrieval-memory-for-agents-langchain-academy", "can-you-really-trust-an-llm-judge-agent-evals", "update-agent-harness-from-traces-human-in-the-loop"],
+      videoSlugs: [
+        "why-agents-get-worse-over-time-and-how-subagents-fix-it",
+        "context-retrieval-memory-for-agents-langchain-academy",
+        "can-you-really-trust-an-llm-judge-agent-evals-questions-answered",
+        "how-to-update-an-agent-harness-from-traces-with-a-human-in-the-loop",
+      ],
     },
     {
       slug: "n8n-skills-and-agent-automation",
@@ -1180,7 +1244,12 @@ async function seed() {
       description: "Step-by-step n8n agent curriculum from tool binding and skill files to production debugging.",
       difficulty: "beginner" as const,
       isFeatured: true,
-      videoSlugs: ["give-your-agent-tools-n8n-course-5", "teach-your-agent-skills-n8n-course-6", "one-skill-file-for-every-ai-agent-via-mcp", "debug-your-agent-n8n-course-7"],
+      videoSlugs: [
+        "give-your-agent-tools-n8n-agents-course-5-7",
+        "teach-your-agent-skills-n8n-agents-course-6-7",
+        "one-skill-file-for-every-ai-agent-via-mcp",
+        "debug-your-agent-n8n-agents-course-7-7",
+      ],
     },
   ];
 
@@ -1214,11 +1283,11 @@ async function seed() {
     {
       slug: "master-claude-code",
       title: "Master Claude Code: From Terminal Setup to MCP Workflows",
-      summary: "Combine Anthropic's official masterclass, documentation, custom Skills, MCP tools, and a real repository refactoring project.",
+      summary: "Combine Anthropic's official masterclass, documentation, verified Skills/MCP tools, and a real repository refactoring project.",
       difficulty: "beginner" as const,
       estimatedMinutes: 120,
       prerequisites: ["Git fundamentals", "Node.js or Python workspace"],
-      projectRecommendation: "Configure a custom CLAUDE.md + read-only PostgreSQL MCP inspector on a local repo and pass automated tests.",
+      projectRecommendation: "Configure CLAUDE.md with official Claude Code security & MCP servers on a local repo and pass automated tests.",
       isFeatured: true,
       steps: [
         {
@@ -1235,23 +1304,23 @@ async function seed() {
           stepFormat: "documentation" as const,
           title: "Read: Official Claude Code Documentation",
           instructions: "Review CLI installation, permission scopes, and safety boundaries in Anthropic docs.",
-          externalDocUrl: "https://docs.anthropic.com/en/docs/claude-code",
+          externalDocUrl: "https://code.claude.com/docs/en/",
         },
         {
           stepKey: "cc-3-skill",
           stepOrder: 3,
           stepFormat: "tool_setup" as const,
-          title: "Configure: Principal Architect Skill",
-          instructions: "Install the Claude Code Principal Architect Skill and inspect its test-driven rules.",
-          toolSlug: "claude-code-architect-skill",
+          title: "Explore: Anthropic Official Security Review Action",
+          instructions: "Inspect Anthropic's official Claude Code GitHub security review workflow and repository.",
+          toolSlug: "gh-anthropics-claude-code-security-review",
         },
         {
           stepKey: "cc-4-mcp-video",
           stepOrder: 4,
           stepFormat: "video" as const,
           title: "Watch: Building Agents with Model Context Protocol",
-          instructions: "Understand how MCP servers extend Claude Code with read-only database and API tools.",
-          videoSlug: "building-agents-with-model-context-protocol",
+          instructions: "Understand how MCP servers extend Claude Code with read-only database and filesystem tools.",
+          videoSlug: "building-agents-with-model-context-protocol-full-workshop-with-mahes",
         },
         {
           stepKey: "cc-5-tutorial",
@@ -1286,7 +1355,7 @@ async function seed() {
           stepFormat: "video" as const,
           title: "Watch: Building Agents with MCP Workshop",
           instructions: "Study tool schemas, resources, and transport boundaries.",
-          videoSlug: "building-agents-with-model-context-protocol",
+          videoSlug: "building-agents-with-model-context-protocol-full-workshop-with-mahes",
         },
         {
           stepKey: "ml-2-mcp-tutorial",
@@ -1302,7 +1371,7 @@ async function seed() {
           stepFormat: "video" as const,
           title: "Watch: Why Agents Get Worse Over Time & Subagents",
           instructions: "Learn why context isolation prevents multi-step reasoning drift.",
-          videoSlug: "why-agents-get-worse-over-time-subagents",
+          videoSlug: "why-agents-get-worse-over-time-and-how-subagents-fix-it",
         },
         {
           stepKey: "ml-4-evals",
@@ -1310,15 +1379,15 @@ async function seed() {
           stepFormat: "video" as const,
           title: "Watch: Agent Eval Questions & HITL Traces",
           instructions: "Combine deterministic metrics with trace-based human review.",
-          videoSlug: "can-you-really-trust-an-llm-judge-agent-evals",
+          videoSlug: "can-you-really-trust-an-llm-judge-agent-evals-questions-answered",
         },
         {
           stepKey: "ml-5-assessment",
           stepOrder: 5,
           stepFormat: "assessment" as const,
-          title: "Verify: Run Reproducible RAG & Guardrail Evals",
-          instructions: "Execute pytest evaluation suite and confirm 100% pass across retrieval, citations, and SSRF guardrails.",
-          toolSlug: "langgraph-rag-verifier-agent",
+          title: "Explore: Anthropic Agent SDK & MCP Filesystem Server",
+          instructions: "Inspect the official TypeScript Claude Agent SDK and MCP reference server architecture.",
+          toolSlug: "gh-anthropics-claude-agent-sdk-typescript",
         },
       ],
     },

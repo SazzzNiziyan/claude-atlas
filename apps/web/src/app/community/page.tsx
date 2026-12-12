@@ -49,26 +49,8 @@ export default async function CommunityPage() {
       .orderBy(desc(comments.createdAt))
       .limit(10);
   } catch {
-    contributors = [
-      {
-        name: "Elena Vance",
-        username: "elena_admin",
-        headline: "Principal Systems Architect & Atlas Maintainer",
-        bio: "Maintains curated MCP verification pipelines and LangGraph evaluation suites.",
-      },
-      {
-        name: "Marcus Chen",
-        username: "marcus_mod",
-        headline: "Community Editor & Workflow Reviewer",
-        bio: "Reviews community skills, n8n automations, and security permissions.",
-      },
-      {
-        name: "Priya Nair",
-        username: "priya_builds",
-        headline: "GenAI Engineer & Creative Technologist",
-        bio: "Publishes Claude Code workflows, RAG guides, and motion graphics pipelines.",
-      },
-    ];
+    contributors = [];
+    discussions = [];
   }
 
   return (
@@ -90,22 +72,28 @@ export default async function CommunityPage() {
           <Users className="h-5 w-5 text-accent-text" aria-hidden="true" />
           Contributors
         </h2>
-        <div className="mt-4 grid gap-5 md:grid-cols-3">
-          {contributors.map((c) => (
-            <Link key={c.username} href={`/community/${c.username}`}>
-              <Card variant="interactive" className="h-full p-6">
-                <h3 className="font-editorial text-xl font-semibold text-ink">
-                  {c.name}
-                </h3>
-                <p className="text-xs font-medium text-accent-text">@{c.username}</p>
-                {c.headline && (
-                  <p className="mt-2 text-xs font-medium text-ink">{c.headline}</p>
-                )}
-                {c.bio && <p className="mt-2 text-sm text-ink-muted">{c.bio}</p>}
-              </Card>
-            </Link>
-          ))}
-        </div>
+        {contributors.length === 0 ? (
+          <Card className="mt-4 p-6 text-sm text-ink-muted">
+            No public community contributor profiles have been published yet. Sign in to publish resources, tutorials, or reviews and appear here.
+          </Card>
+        ) : (
+          <div className="mt-4 grid gap-5 md:grid-cols-3">
+            {contributors.map((c) => (
+              <Link key={c.username} href={`/community/${c.username}`}>
+                <Card variant="interactive" className="h-full p-6">
+                  <h3 className="font-editorial text-xl font-semibold text-ink">
+                    {c.name}
+                  </h3>
+                  <p className="text-xs font-medium text-accent-text">@{c.username}</p>
+                  {c.headline && (
+                    <p className="mt-2 text-xs font-medium text-ink">{c.headline}</p>
+                  )}
+                  {c.bio && <p className="mt-2 text-sm text-ink-muted">{c.bio}</p>}
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="mt-12">

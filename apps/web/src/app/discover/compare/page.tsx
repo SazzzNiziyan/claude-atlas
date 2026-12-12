@@ -136,10 +136,20 @@ export default async function CompareToolsPage({
                 ))}
               </tr>
               <tr>
-                <td className="p-4 font-medium text-ink-muted">Average Rating</td>
+                <td className="p-4 font-medium text-ink-muted">License</td>
+                {selected.map((t) => (
+                  <td key={t.slug} className="font-mono-code p-4 text-xs text-ink">
+                    {t.licenseSpdx ?? "Not specified"}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="p-4 font-medium text-ink-muted">Community Rating</td>
                 {selected.map((t) => (
                   <td key={t.slug} className="p-4 font-medium text-ink">
-                    {Number(t.averageRating).toFixed(2)} ({t.ratingCount})
+                    {t.ratingCount > 0
+                      ? `${Number(t.averageRating).toFixed(2)} (${t.ratingCount})`
+                      : "No reviews yet"}
                   </td>
                 ))}
               </tr>

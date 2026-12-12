@@ -108,7 +108,8 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
     const routes = [
       "/discover",
       "/discover?type=course&origin=official",
-      "/discover/postgres-mcp-inspector",
+      "/discover/mcp-official-filesystem",
+      "/discover/gh-anthropics-claude-agent-sdk-typescript",
       "/discover/plugin-context7",
       "/discover/compare",
       "/learn",
@@ -144,16 +145,19 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
     await expect(page.getByRole("link", { name: /Open on YouTube/i })).toBeVisible();
   });
 
-  test("discover directory displays 645+ resources with pagination and academy integration", async ({
+  test("discover directory displays 1249 verified resources with pagination, SPDX badge, and honest no-reviews state", async ({
     page,
   }) => {
     await page.goto("/discover");
-    await expect(page.getByText(/645 verified resources/i)).toBeVisible();
+    await expect(page.getByText(/1249 verified resources/i)).toBeVisible();
     await expect(page.getByRole("link", { name: /Next/i })).toBeVisible();
 
     await page.goto("/discover/plugin-context7");
     await expect(page.getByRole("heading", { name: /context7/i })).toBeVisible();
     await expect(page.getByText(/anthropics\/claude-plugins-official/i).first()).toBeVisible();
+
+    await page.goto("/discover/gh-anthropics-claude-agent-sdk-typescript");
+    await expect(page.getByRole("heading", { name: /claude-agent-sdk-typescript/i })).toBeVisible();
 
     await page.goto("/learn");
     await expect(page.getByRole("heading", { name: /Claude Academy Courses/i })).toBeVisible();

@@ -8,13 +8,17 @@ export const dynamic = "force-dynamic";
 
 const TOOL_TYPES = [
   { key: "all", label: "All Types" },
+  { key: "mcp", label: "MCP Servers" },
   { key: "plugin", label: "Plugins" },
   { key: "skill", label: "Skills" },
-  { key: "mcp", label: "MCP Servers" },
+  { key: "documentation", label: "Documentation" },
+  { key: "repository", label: "Repositories" },
+  { key: "course", label: "Academy Courses" },
+  { key: "sdk", label: "SDKs" },
   { key: "connector", label: "Connectors" },
   { key: "agent", label: "Agents" },
-  { key: "course", label: "Academy Courses" },
-  { key: "documentation", label: "Documentation" },
+  { key: "template", label: "Templates" },
+  { key: "framework", label: "Frameworks" },
   { key: "workflow", label: "Workflows" },
 ];
 

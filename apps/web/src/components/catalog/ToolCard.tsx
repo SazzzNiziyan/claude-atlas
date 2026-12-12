@@ -71,14 +71,18 @@ export function ToolCard({
 
       <div className="mt-6 flex items-center justify-between border-t border-edge pt-4 text-xs text-ink-muted">
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1 font-medium text-ink">
-            <Star
-              className="h-3.5 w-3.5 fill-accent text-accent-text"
-              aria-hidden="true"
-            />
-            {Number(tool.averageRating).toFixed(1)}
-          </span>
-          <span className="capitalize">{tool.pricingModel.replace("_", " ")}</span>
+          {tool.ratingCount > 0 ? (
+            <span className="inline-flex items-center gap-1 font-medium text-ink">
+              <Star
+                className="h-3.5 w-3.5 fill-accent text-accent-text"
+                aria-hidden="true"
+              />
+              {Number(tool.averageRating).toFixed(1)} ({tool.ratingCount})
+            </span>
+          ) : (
+            <span className="text-ink-subtle">No reviews yet</span>
+          )}
+          <span className="capitalize">{tool.licenseSpdx ?? tool.pricingModel.replace("_", " ")}</span>
         </div>
 
         <div className="flex items-center gap-3">
