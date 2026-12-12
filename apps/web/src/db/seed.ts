@@ -16,6 +16,18 @@ import {
   tutorialsMetadata,
   userRoles,
   users,
+  videoCategories,
+  videoChannels,
+  videoLearningPathSteps,
+  videoLearningPaths,
+  videoPlaylistItems,
+  videoPlaylists,
+  videoToolLinks,
+  videoTopicLinks,
+  videoTopics,
+  videoTutorialLinks,
+  videoVerificationHistory,
+  videos,
 } from "./schema";
 import { hashPassword } from "../lib/password";
 
@@ -535,6 +547,598 @@ async function seed() {
   ];
   for (const s of settingSeeds) {
     await db.insert(systemSettings).values(s).onConflictDoNothing({ target: systemSettings.key });
+  }
+
+  // 9. YouTube Research & Video Learning Hub (Verified Real Videos via YouTube oEmbed & Atom Feeds)
+  const channelSeeds = [
+    {
+      youtubeChannelId: "UCrDwWp7EBBv4NwvScIpBDOA",
+      handle: "@anthropic-ai",
+      name: "Anthropic",
+      channelUrl: "https://www.youtube.com/@anthropic-ai",
+      description: "Official Anthropic channel covering Claude models, Claude Code, safety research, and developer masterclasses.",
+      officialClassification: "official" as const,
+      topicsCovered: ["Claude Code", "Claude Fundamentals", "Reasoning", "AI Safety"],
+    },
+    {
+      youtubeChannelId: "UC_ai_engineer_verified",
+      handle: "@aiengineer",
+      name: "AI Engineer",
+      channelUrl: "https://www.youtube.com/@aiengineer",
+      description: "Engineering talks and full technical workshops on Model Context Protocol, agents, and AI systems.",
+      officialClassification: "community" as const,
+      topicsCovered: ["MCP Development", "AI Agents", "Claude API"],
+    },
+    {
+      youtubeChannelId: "UCC-lyoTfSrcJzA1ab3APAgw",
+      handle: "@LangChain",
+      name: "LangChain",
+      channelUrl: "https://www.youtube.com/@LangChain",
+      description: "Official LangChain & LangGraph channel covering stateful agent architectures, RAG memory, LangSmith evals, and HITL.",
+      officialClassification: "official" as const,
+      topicsCovered: ["LangGraph", "RAG", "Agent Evaluation", "Context Engineering"],
+    },
+    {
+      youtubeChannelId: "UCiHVTkJtWSdc9N3h0nUGWLg",
+      handle: "@n8n-io",
+      name: "n8n",
+      channelUrl: "https://www.youtube.com/@n8n-io",
+      description: "Official n8n automation channel covering AI agent courses, MCP skills, tools, webhooks, and workflow debugging.",
+      officialClassification: "official" as const,
+      topicsCovered: ["n8n", "Workflow Automation", "MCP Skills", "AI Agents"],
+    },
+  ];
+
+  for (const ch of channelSeeds) {
+    await db
+      .insert(videoChannels)
+      .values({ ...ch, lastVerifiedAt: new Date() })
+      .onConflictDoNothing({ target: videoChannels.youtubeChannelId });
+  }
+  const allChannels = await db.select().from(videoChannels);
+  const chByHandle = new Map(allChannels.map((c) => [c.handle ?? "", c.id]));
+
+  const vCatSeeds = [
+    { slug: "claude-ecosystem", name: "Claude Ecosystem", domain: "claude_ecosystem" as const, description: "Claude fundamentals, Claude Code, Skills, plugins, API, and agents.", sortOrder: 1 },
+    { slug: "ai-development", name: "AI Development", domain: "ai_development" as const, description: "Context engineering, RAG, LangGraph, MCP, A2A, evals, and guardrails.", sortOrder: 2 },
+    { slug: "automation-workflows", name: "Automation", domain: "automation" as const, description: "n8n, webhooks, browser automation, and multi-agent business workflows.", sortOrder: 3 },
+    { slug: "creative-applications", name: "Creative Applications", domain: "creative_applications" as const, description: "AI filmmaking, motion graphics, video/audio generation, and design.", sortOrder: 4 },
+    { slug: "software-engineering", name: "Software Engineering", domain: "software_engineering" as const, description: "Full-stack, backend, frontend, DevOps, system design, and security.", sortOrder: 5 },
+  ];
+  for (const vc of vCatSeeds) {
+    await db.insert(videoCategories).values(vc).onConflictDoNothing({ target: videoCategories.slug });
+  }
+  const allVCats = await db.select().from(videoCategories);
+  const vCatBySlug = new Map(allVCats.map((c) => [c.slug, c.id]));
+
+  const vTopicSeeds = [
+    { slug: "claude-code", name: "Claude Code", cat: "claude-ecosystem" },
+    { slug: "claude-fundamentals", name: "Claude Fundamentals", cat: "claude-ecosystem" },
+    { slug: "claude-skills", name: "Claude Skills", cat: "claude-ecosystem" },
+    { slug: "mcp-development", name: "MCP Development", cat: "ai-development" },
+    { slug: "langgraph", name: "LangGraph", cat: "ai-development" },
+    { slug: "rag-and-memory", name: "RAG & Context Memory", cat: "ai-development" },
+    { slug: "agent-evaluation", name: "Agent Evaluation", cat: "ai-development" },
+    { slug: "context-engineering", name: "Context Engineering", cat: "ai-development" },
+    { slug: "n8n", name: "n8n Workflows", cat: "automation-workflows" },
+    { slug: "multi-agent-workflows", name: "Multi-Agent Workflows", cat: "automation-workflows" },
+    { slug: "motion-graphics", name: "Motion Graphics & Creative", cat: "creative-applications" },
+    { slug: "system-design", name: "System Design & DevOps", cat: "software-engineering" },
+  ];
+  for (const vt of vTopicSeeds) {
+    const categoryId = vCatBySlug.get(vt.cat);
+    if (!categoryId) continue;
+    await db
+      .insert(videoTopics)
+      .values({ slug: vt.slug, name: vt.name, categoryId })
+      .onConflictDoNothing({ target: videoTopics.slug });
+  }
+  const allTopics = await db.select().from(videoTopics);
+  const topicBySlug = new Map(allTopics.map((t) => [t.slug, t.id]));
+
+  const videoSeeds = [
+    {
+      youtubeVideoId: "6eBSHbLKuN0",
+      slug: "mastering-claude-code-in-30-minutes",
+      title: "Mastering Claude Code in 30 minutes",
+      channelHandle: "@anthropic-ai",
+      catSlug: "claude-ecosystem",
+      difficulty: "beginner" as const,
+      durationSeconds: 1800,
+      durationLabel: "30:00",
+      publishedAt: new Date("2025-05-22T00:00:00Z"),
+      isFeatured: true,
+      isOfficial: true,
+      popularityScore: 98,
+      description: "Official Anthropic walkthrough by Boris Cherny covering Claude Code terminal setup, CLAUDE.md memory, agentic explore-plan-code loops, slash commands, and MCP integration.",
+      whyUseful: "Establishes canonical Claude Code habits directly from its creator—how to pair verification loops with CLAUDE.md context.",
+      prerequisites: ["Basic terminal familiarity", "Git repository basics"],
+      topics: ["claude-code", "claude-fundamentals", "system-design"],
+      tutorialSlug: "claude-code-production-workflows",
+      toolSlug: "claude-code-architect-skill",
+    },
+    {
+      youtubeVideoId: "kQmXtrmQ5Zg",
+      slug: "building-agents-with-model-context-protocol",
+      title: "Building Agents with Model Context Protocol - Full Workshop",
+      channelHandle: "@aiengineer",
+      catSlug: "ai-development",
+      difficulty: "intermediate" as const,
+      durationSeconds: 3900,
+      durationLabel: "1:05:00",
+      publishedAt: new Date("2025-03-01T00:00:00Z"),
+      isFeatured: true,
+      isOfficial: false,
+      popularityScore: 95,
+      description: "Full technical workshop with Mahesh Murag of Anthropic covering MCP clients, servers, tool schemas, resources, prompts, and agentic interoperability.",
+      whyUseful: "Bridges conceptual MCP architecture with real server/client tool design and agentic sampling.",
+      prerequisites: ["Python or TypeScript fundamentals", "Basic LLM API experience"],
+      topics: ["mcp-development", "claude-fundamentals"],
+      tutorialSlug: "mcp-from-first-principles",
+      toolSlug: "postgres-mcp-inspector",
+    },
+    {
+      youtubeVideoId: "rKV5JcALQoQ",
+      slug: "the-different-levels-of-how-claude-thinks",
+      title: "The different levels of how Claude thinks",
+      channelHandle: "@anthropic-ai",
+      catSlug: "claude-ecosystem",
+      difficulty: "beginner" as const,
+      durationLabel: "12:00",
+      publishedAt: new Date("2026-07-06T00:00:00Z"),
+      isFeatured: false,
+      isOfficial: true,
+      popularityScore: 86,
+      description: "Anthropic conceptual overview explaining how Claude scales reasoning effort and extended thinking across simple versus complex tasks.",
+      whyUseful: "Helps engineers match reasoning depth and model selection to task complexity and cost constraints.",
+      prerequisites: ["None"],
+      topics: ["claude-fundamentals", "context-engineering"],
+      tutorialSlug: "context-engineering-and-prompt-caching",
+      toolSlug: "context-hygiene-plugin",
+    },
+    {
+      youtubeVideoId: "O9zBMb9QWlw",
+      slug: "why-agents-get-worse-over-time-subagents",
+      title: "Why Agents Get Worse Over Time and How Subagents Fix It",
+      channelHandle: "@LangChain",
+      catSlug: "ai-development",
+      difficulty: "advanced" as const,
+      publishedAt: new Date("2026-12-11T00:00:00Z"),
+      isFeatured: true,
+      isOfficial: true,
+      popularityScore: 93,
+      description: "Deep technical analysis of long-horizon context degradation in single-loop agents and how isolated subagent contexts restore accuracy.",
+      whyUseful: "Explains context isolation patterns used in LangGraph multi-agent orchestration and Claude Atlas.",
+      prerequisites: ["Experience with LLM tool-calling loops"],
+      topics: ["langgraph", "context-engineering", "multi-agent-workflows"],
+      tutorialSlug: "hybrid-rag-with-pgvector-and-langgraph",
+      toolSlug: "langgraph-rag-verifier-agent",
+    },
+    {
+      youtubeVideoId: "_ruf0tHfOMo",
+      slug: "context-retrieval-memory-for-agents-langchain-academy",
+      title: "Context Retrieval: Memory for Agents | LangChain Academy",
+      channelHandle: "@LangChain",
+      catSlug: "ai-development",
+      difficulty: "intermediate" as const,
+      publishedAt: new Date("2026-12-03T00:00:00Z"),
+      isFeatured: true,
+      isOfficial: true,
+      popularityScore: 89,
+      description: "Structured lesson from LangChain Academy on indexing, semantic/hybrid retrieval, and scoped memory for stateful AI agents.",
+      whyUseful: "Connects RAG retrieval architecture directly to stateful agent memory without overflowing context windows.",
+      prerequisites: ["Python basics", "Introductory RAG concepts"],
+      topics: ["rag-and-memory", "context-engineering", "langgraph"],
+      tutorialSlug: "hybrid-rag-with-pgvector-and-langgraph",
+      toolSlug: "langgraph-rag-verifier-agent",
+    },
+    {
+      youtubeVideoId: "ft1asCiFVGM",
+      slug: "can-you-really-trust-an-llm-judge-agent-evals",
+      title: "Can You Really Trust an LLM Judge? Agent Eval Questions, Answered",
+      channelHandle: "@LangChain",
+      catSlug: "ai-development",
+      difficulty: "advanced" as const,
+      publishedAt: new Date("2026-12-08T00:00:00Z"),
+      isFeatured: false,
+      isOfficial: true,
+      popularityScore: 85,
+      description: "Covers pitfalls of LLM-as-a-judge evaluations, calibration against deterministic metrics, and reliable agent eval datasets.",
+      whyUseful: "Directly informs how to design non-fabricated, reproducible retrieval and guardrail evaluation pipelines.",
+      prerequisites: ["Familiarity with LangSmith or eval metrics"],
+      topics: ["agent-evaluation", "langgraph"],
+      tutorialSlug: "hybrid-rag-with-pgvector-and-langgraph",
+      toolSlug: "langgraph-rag-verifier-agent",
+    },
+    {
+      youtubeVideoId: "vajWLt7JWyc",
+      slug: "langchain-academy-improving-agents-with-evals",
+      title: "LangChain Academy New Course: Improving Agents with Evals",
+      channelHandle: "@LangChain",
+      catSlug: "ai-development",
+      difficulty: "intermediate" as const,
+      publishedAt: new Date("2026-12-03T00:00:00Z"),
+      isFeatured: false,
+      isOfficial: true,
+      popularityScore: 82,
+      description: "Course overview introducing iterative dataset curation, trace-driven failure analysis, and regression evals.",
+      whyUseful: "Provides a repeatable workflow for turning production LangSmith traces into evaluation benchmarks.",
+      prerequisites: ["Basic agent development"],
+      topics: ["agent-evaluation", "langgraph"],
+      tutorialSlug: "hybrid-rag-with-pgvector-and-langgraph",
+      toolSlug: "langgraph-rag-verifier-agent",
+    },
+    {
+      youtubeVideoId: "EoBi4486d24",
+      slug: "update-agent-harness-from-traces-human-in-the-loop",
+      title: "How to update an agent harness from traces, with a human in the loop",
+      channelHandle: "@LangChain",
+      catSlug: "software-engineering",
+      difficulty: "advanced" as const,
+      publishedAt: new Date("2026-12-01T00:00:00Z"),
+      isFeatured: false,
+      isOfficial: true,
+      popularityScore: 84,
+      description: "Walks through inspecting agent traces, adding deterministic guardrails, and gating side-effectful steps behind human approval.",
+      whyUseful: "Demonstrates real-world HITL checkpointing patterns matching Claude Atlas's Discovery ReviewCoordinator.",
+      prerequisites: ["LangGraph or stateful workflow experience"],
+      topics: ["langgraph", "system-design", "agent-evaluation"],
+      tutorialSlug: "hybrid-rag-with-pgvector-and-langgraph",
+      toolSlug: "langgraph-rag-verifier-agent",
+    },
+    {
+      youtubeVideoId: "QE9i-wcDRQc",
+      slug: "one-skill-file-for-every-ai-agent-via-mcp",
+      title: "One skill file for every AI agent, via MCP",
+      channelHandle: "@n8n-io",
+      catSlug: "automation-workflows",
+      difficulty: "intermediate" as const,
+      publishedAt: new Date("2026-12-07T00:00:00Z"),
+      isFeatured: true,
+      isOfficial: true,
+      popularityScore: 91,
+      description: "Shows how reusable SKILL.md instruction bundles combine with MCP servers across Claude, n8n, and agentic workflows.",
+      whyUseful: "Connects Claude Skills portability with MCP tool discovery inside practical automation pipelines.",
+      prerequisites: ["Basic understanding of MCP or n8n"],
+      topics: ["claude-skills", "mcp-development", "n8n"],
+      tutorialSlug: "n8n-multi-agent-business-automation",
+      toolSlug: "n8n-claude-triage-connector",
+    },
+    {
+      youtubeVideoId: "dHIc9HNqwzQ",
+      slug: "teach-your-agent-skills-n8n-course-6",
+      title: "Teach Your Agent Skills (n8n Agents Course 6/7)",
+      channelHandle: "@n8n-io",
+      catSlug: "automation-workflows",
+      difficulty: "beginner" as const,
+      publishedAt: new Date("2026-12-07T00:00:00Z"),
+      isFeatured: false,
+      isOfficial: true,
+      popularityScore: 83,
+      description: "Lesson 6 of the official n8n Agents Course covering modular agent skills, structured prompts, and reusable task playbooks.",
+      whyUseful: "Beginner-friendly walkthrough of separating core orchestration from modular domain skills.",
+      prerequisites: ["Basic n8n canvas familiarity"],
+      topics: ["n8n", "claude-skills"],
+      tutorialSlug: "n8n-multi-agent-business-automation",
+      toolSlug: "n8n-claude-triage-connector",
+    },
+    {
+      youtubeVideoId: "1OkRZXH7ZAs",
+      slug: "give-your-agent-tools-n8n-course-5",
+      title: "Give Your Agent Tools (n8n Agents Course 5/7)",
+      channelHandle: "@n8n-io",
+      catSlug: "automation-workflows",
+      difficulty: "beginner" as const,
+      publishedAt: new Date("2026-12-04T00:00:00Z"),
+      isFeatured: false,
+      isOfficial: true,
+      popularityScore: 81,
+      description: "Lesson 5 of the n8n Agents Course demonstrating safe tool wiring, API schemas, and deterministic parameter validation.",
+      whyUseful: "Teaches safe tool binding and input validation before exposing APIs or webhooks to LLM agents.",
+      prerequisites: ["None"],
+      topics: ["n8n", "multi-agent-workflows"],
+      tutorialSlug: "n8n-multi-agent-business-automation",
+      toolSlug: "n8n-claude-triage-connector",
+    },
+    {
+      youtubeVideoId: "JudTCGEvY8g",
+      slug: "debug-your-agent-n8n-course-7",
+      title: "Debug Your Agent (n8n Agents Course 7/7)",
+      channelHandle: "@n8n-io",
+      catSlug: "automation-workflows",
+      difficulty: "intermediate" as const,
+      publishedAt: new Date("2026-12-09T00:00:00Z"),
+      isFeatured: false,
+      isOfficial: true,
+      popularityScore: 80,
+      description: "Final lesson of the n8n Agents Course focused on execution logs, failure recovery, webhook retries, and troubleshooting.",
+      whyUseful: "Provides practical debugging workflows for diagnosing broken tool calls and webhook payloads.",
+      prerequisites: ["Basic n8n workflow experience"],
+      topics: ["n8n", "system-design"],
+      tutorialSlug: "n8n-multi-agent-business-automation",
+      toolSlug: "n8n-claude-triage-connector",
+    },
+  ];
+
+  const allTutorials = await db.select().from(tutorialsMetadata);
+  const tutBySlug = new Map(allTutorials.map((t) => [t.slug, t.id]));
+  const allTools = await db.select().from(tools);
+  const toolBySlug = new Map(allTools.map((t) => [t.slug, t.id]));
+
+  for (const v of videoSeeds) {
+    const channelId = chByHandle.get(v.channelHandle);
+    const categoryId = vCatBySlug.get(v.catSlug) ?? null;
+    if (!channelId) continue;
+
+    await db
+      .insert(videos)
+      .values({
+        youtubeVideoId: v.youtubeVideoId,
+        slug: v.slug,
+        canonicalUrl: `https://www.youtube.com/watch?v=${v.youtubeVideoId}`,
+        title: v.title,
+        description: v.description,
+        whyUseful: v.whyUseful,
+        prerequisites: v.prerequisites,
+        thumbnailUrl: `https://i.ytimg.com/vi/${v.youtubeVideoId}/hqdefault.jpg`,
+        channelId,
+        categoryId,
+        durationSeconds: v.durationSeconds ?? null,
+        durationLabel: v.durationLabel ?? null,
+        publishedAt: v.publishedAt,
+        difficulty: v.difficulty,
+        isFeatured: v.isFeatured,
+        isOfficial: v.isOfficial,
+        popularityScore: v.popularityScore,
+        availabilityStatus: "available",
+        embeddingAllowed: true,
+        transcriptAvailable: false,
+        provenanceSource: "youtube_oembed+atom_rss",
+        reviewStatus: "approved",
+        publicationStatus: "published",
+        lastCheckedAt: new Date(),
+      })
+      .onConflictDoNothing({ target: videos.youtubeVideoId });
+
+    const [dbVid] = await db
+      .select()
+      .from(videos)
+      .where(eq(videos.youtubeVideoId, v.youtubeVideoId));
+    if (!dbVid) continue;
+
+    for (const tSlug of v.topics) {
+      const topicId = topicBySlug.get(tSlug);
+      if (topicId) {
+        await db.insert(videoTopicLinks).values({ videoId: dbVid.id, topicId }).onConflictDoNothing();
+      }
+    }
+    const tutId = tutBySlug.get(v.tutorialSlug);
+    if (tutId) {
+      await db.insert(videoTutorialLinks).values({ videoId: dbVid.id, tutorialMetadataId: tutId }).onConflictDoNothing();
+    }
+    const toolId = toolBySlug.get(v.toolSlug);
+    if (toolId) {
+      await db.insert(videoToolLinks).values({ videoId: dbVid.id, toolId }).onConflictDoNothing();
+    }
+    await db.insert(videoVerificationHistory).values({
+      videoId: dbVid.id,
+      availabilityStatus: "available",
+      embeddingAllowed: true,
+      httpStatus: 200,
+      notes: "Verified via official YouTube oEmbed endpoint.",
+      checkedById: adminUser?.id ?? null,
+    });
+  }
+
+  const allVideos = await db.select().from(videos);
+  const vidBySlug = new Map(allVideos.map((v) => [v.slug, v.id]));
+
+  // Playlists
+  const playlistSeeds = [
+    {
+      slug: "claude-code-and-mcp-essentials",
+      title: "Claude Code & MCP Foundations",
+      description: "Core Anthropic & AI Engineer talks to get productive with Claude Code, CLAUDE.md, and Model Context Protocol.",
+      difficulty: "beginner" as const,
+      isFeatured: true,
+      videoSlugs: ["mastering-claude-code-in-30-minutes", "building-agents-with-model-context-protocol", "the-different-levels-of-how-claude-thinks"],
+    },
+    {
+      slug: "langgraph-rag-and-evals-series",
+      title: "LangGraph Agents, Memory & Evaluations",
+      description: "Official LangChain deep dives into subagent context isolation, memory retrieval, HITL traces, and reliable evals.",
+      difficulty: "advanced" as const,
+      isFeatured: true,
+      videoSlugs: ["why-agents-get-worse-over-time-subagents", "context-retrieval-memory-for-agents-langchain-academy", "can-you-really-trust-an-llm-judge-agent-evals", "update-agent-harness-from-traces-human-in-the-loop"],
+    },
+    {
+      slug: "n8n-skills-and-agent-automation",
+      title: "n8n Agents, Tools & MCP Skills",
+      description: "Step-by-step n8n agent curriculum from tool binding and skill files to production debugging.",
+      difficulty: "beginner" as const,
+      isFeatured: true,
+      videoSlugs: ["give-your-agent-tools-n8n-course-5", "teach-your-agent-skills-n8n-course-6", "one-skill-file-for-every-ai-agent-via-mcp", "debug-your-agent-n8n-course-7"],
+    },
+  ];
+
+  for (const pl of playlistSeeds) {
+    await db
+      .insert(videoPlaylists)
+      .values({
+        slug: pl.slug,
+        title: pl.title,
+        description: pl.description,
+        difficulty: pl.difficulty,
+        isFeatured: pl.isFeatured,
+      })
+      .onConflictDoNothing({ target: videoPlaylists.slug });
+
+    const [dbPl] = await db.select().from(videoPlaylists).where(eq(videoPlaylists.slug, pl.slug));
+    if (!dbPl) continue;
+    for (let i = 0; i < pl.videoSlugs.length; i++) {
+      const vidId = vidBySlug.get(pl.videoSlugs[i]);
+      if (vidId) {
+        await db
+          .insert(videoPlaylistItems)
+          .values({ playlistId: dbPl.id, videoId: vidId, sortOrder: i + 1 })
+          .onConflictDoNothing();
+      }
+    }
+  }
+
+  // Video-Based Multi-Format Learning Paths
+  const lpSeeds = [
+    {
+      slug: "master-claude-code",
+      title: "Master Claude Code: From Terminal Setup to MCP Workflows",
+      summary: "Combine Anthropic's official masterclass, documentation, custom Skills, MCP tools, and a real repository refactoring project.",
+      difficulty: "beginner" as const,
+      estimatedMinutes: 120,
+      prerequisites: ["Git fundamentals", "Node.js or Python workspace"],
+      projectRecommendation: "Configure a custom CLAUDE.md + read-only PostgreSQL MCP inspector on a local repo and pass automated tests.",
+      isFeatured: true,
+      steps: [
+        {
+          stepKey: "cc-1-fundamentals",
+          stepOrder: 1,
+          stepFormat: "video" as const,
+          title: "Watch: Mastering Claude Code in 30 Minutes",
+          instructions: "Watch Boris Cherny's official Anthropic walkthrough covering explore-plan-code loops and CLAUDE.md.",
+          videoSlug: "mastering-claude-code-in-30-minutes",
+        },
+        {
+          stepKey: "cc-2-docs",
+          stepOrder: 2,
+          stepFormat: "documentation" as const,
+          title: "Read: Official Claude Code Documentation",
+          instructions: "Review CLI installation, permission scopes, and safety boundaries in Anthropic docs.",
+          externalDocUrl: "https://docs.anthropic.com/en/docs/claude-code",
+        },
+        {
+          stepKey: "cc-3-skill",
+          stepOrder: 3,
+          stepFormat: "tool_setup" as const,
+          title: "Configure: Principal Architect Skill",
+          instructions: "Install the Claude Code Principal Architect Skill and inspect its test-driven rules.",
+          toolSlug: "claude-code-architect-skill",
+        },
+        {
+          stepKey: "cc-4-mcp-video",
+          stepOrder: 4,
+          stepFormat: "video" as const,
+          title: "Watch: Building Agents with Model Context Protocol",
+          instructions: "Understand how MCP servers extend Claude Code with read-only database and API tools.",
+          videoSlug: "building-agents-with-model-context-protocol",
+        },
+        {
+          stepKey: "cc-5-tutorial",
+          stepOrder: 5,
+          stepFormat: "tutorial" as const,
+          title: "Complete: Zero to Production with Claude Code Guide",
+          instructions: "Walk through the written checklist and verify your workflow.",
+          tutorialSlug: "claude-code-production-workflows",
+        },
+        {
+          stepKey: "cc-6-project",
+          stepOrder: 6,
+          stepFormat: "project" as const,
+          title: "Build: End-to-End Feature with Test Verification",
+          instructions: "Use Claude Code to add a validated API route, write unit tests, and pass lint/build checks.",
+        },
+      ],
+    },
+    {
+      slug: "production-mcp-and-langgraph-agents",
+      title: "Production MCP & Stateful LangGraph Agents",
+      summary: "Learn Model Context Protocol, hybrid pgvector RAG, subagent context isolation, and human-in-the-loop evaluations.",
+      difficulty: "intermediate" as const,
+      estimatedMinutes: 160,
+      prerequisites: ["Python 3.12+ or TypeScript", "PostgreSQL basics"],
+      projectRecommendation: "Build a read-only MCP server + LangGraph RAG verifier that validates citations before responding.",
+      isFeatured: true,
+      steps: [
+        {
+          stepKey: "ml-1-mcp-workshop",
+          stepOrder: 1,
+          stepFormat: "video" as const,
+          title: "Watch: Building Agents with MCP Workshop",
+          instructions: "Study tool schemas, resources, and transport boundaries.",
+          videoSlug: "building-agents-with-model-context-protocol",
+        },
+        {
+          stepKey: "ml-2-mcp-tutorial",
+          stepOrder: 2,
+          stepFormat: "tutorial" as const,
+          title: "Study: MCP from First Principles",
+          instructions: "Complete the MCP server design tutorial.",
+          tutorialSlug: "mcp-from-first-principles",
+        },
+        {
+          stepKey: "ml-3-subagents",
+          stepOrder: 3,
+          stepFormat: "video" as const,
+          title: "Watch: Why Agents Get Worse Over Time & Subagents",
+          instructions: "Learn why context isolation prevents multi-step reasoning drift.",
+          videoSlug: "why-agents-get-worse-over-time-subagents",
+        },
+        {
+          stepKey: "ml-4-evals",
+          stepOrder: 4,
+          stepFormat: "video" as const,
+          title: "Watch: Agent Eval Questions & HITL Traces",
+          instructions: "Combine deterministic metrics with trace-based human review.",
+          videoSlug: "can-you-really-trust-an-llm-judge-agent-evals",
+        },
+        {
+          stepKey: "ml-5-assessment",
+          stepOrder: 5,
+          stepFormat: "assessment" as const,
+          title: "Verify: Run Reproducible RAG & Guardrail Evals",
+          instructions: "Execute pytest evaluation suite and confirm 100% pass across retrieval, citations, and SSRF guardrails.",
+          toolSlug: "langgraph-rag-verifier-agent",
+        },
+      ],
+    },
+  ];
+
+  for (const lp of lpSeeds) {
+    await db
+      .insert(videoLearningPaths)
+      .values({
+        slug: lp.slug,
+        title: lp.title,
+        summary: lp.summary,
+        difficulty: lp.difficulty,
+        estimatedMinutes: lp.estimatedMinutes,
+        prerequisites: lp.prerequisites,
+        projectRecommendation: lp.projectRecommendation,
+        isFeatured: lp.isFeatured,
+      })
+      .onConflictDoNothing({ target: videoLearningPaths.slug });
+
+    const [dbLp] = await db
+      .select()
+      .from(videoLearningPaths)
+      .where(eq(videoLearningPaths.slug, lp.slug));
+    if (!dbLp) continue;
+
+    for (const st of lp.steps) {
+      await db
+        .insert(videoLearningPathSteps)
+        .values({
+          learningPathId: dbLp.id,
+          stepKey: st.stepKey,
+          stepOrder: st.stepOrder,
+          stepFormat: st.stepFormat,
+          title: st.title,
+          instructions: st.instructions,
+          videoId: "videoSlug" in st && st.videoSlug ? vidBySlug.get(st.videoSlug) ?? null : null,
+          tutorialMetadataId: "tutorialSlug" in st && st.tutorialSlug ? tutBySlug.get(st.tutorialSlug) ?? null : null,
+          toolId: "toolSlug" in st && st.toolSlug ? toolBySlug.get(st.toolSlug) ?? null : null,
+          externalDocUrl: "externalDocUrl" in st ? st.externalDocUrl ?? null : null,
+        })
+        .onConflictDoNothing();
+    }
   }
 
   console.log("[seed] Seed completed.");

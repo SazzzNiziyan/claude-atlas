@@ -16,6 +16,12 @@ from app.rag.embeddings import MissingEmbeddingConfigError, get_live_embedder
 from app.rag.ingestion import ingest_approved_document
 from app.rag.pipeline import MissingLLMConfigError
 from app.security.guardrails import GuardrailViolation, verify_internal_service_token
+from app.youtube.discovery import (
+    discover_youtube_videos,
+    ingest_video_to_rag,
+    recheck_video_availability,
+)
+from app.youtube.providers import extract_youtube_video_id
 
 app = FastAPI(
     title="Claude Atlas GenAI Service",
@@ -49,7 +55,7 @@ class AssistantQueryRequest(BaseModel):
 
 
 class IngestDocumentRequest(BaseModel):
-    source_type: Literal["sanity_tutorial", "tool_entry", "official_doc", "workflow"]
+    source_type: Literal["sanity_tutorial", "tool_entry", "official_doc", "workflow", "youtube_video"]
     external_id: str = Field(..., min_length=1, max_length=200)
     slug: str = Field(..., min_length=1, max_length=160)
     title: str = Field(..., min_length=1, max_length=250)
@@ -71,6 +77,29 @@ class DiscoveryResumeRequest(BaseModel):
     notes: str = Field(default="", max_length=1000)
 
 
+class VideoDiscoveryRequest(BaseModel):
+    query: str = Field(default="", max_length=250)
+    youtube_url: str | None = Field(default=None, max_length=400)
+    triggered_by_id: str | None = None
+    persist: bool = True
+
+
+class VideoRecheckRequest(BaseModel):
+    youtube_url_or_id: str = Field(..., min_length=6, max_length=400)
+    checked_by_id: str | None = None
+
+
+class VideoRagIngestRequest(BaseModel):
+    youtube_video_id: str = Field(..., min_length=6, max_length=32)
+    slug: str = Field(..., min_length=2, max_length=160)
+    title: str = Field(..., min_length=2, max_length=250)
+    canonical_url: str = Field(..., min_length=12, max_length=400)
+    description: str = Field(..., min_length=5, max_length=20000)
+    why_useful: str = Field(..., min_length=5, max_length=2000)
+    channel_name: str = Field(..., min_length=1, max_length=120)
+    transcript_text: str | None = None
+
+
 # Shared in-process discovery graph instance (uses PostgresSaver in production when configured)
 _discovery_graph = build_discovery_graph()
 
@@ -85,6 +114,8 @@ def health_check() -> dict[str, Any]:
             "anthropic_configured": settings.has_anthropic,
             "openai_embeddings_configured": settings.has_openai,
             "langsmith_configured": settings.has_langsmith,
+            "youtube_api_configured": settings.has_youtube_api,
+            "youtube_fallback_provider": "public_oembed_atom",
         },
     }
 
@@ -214,3 +245,51 @@ def observability_summary() -> dict[str, Any]:
         return {"usage": usage, "guardrails": guardrails, "recent_evaluations": evals}
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
+
+
+@app.post("/v1/videos/discover", dependencies=[Depends(require_internal_auth)])
+def discover_videos_endpoint(req: VideoDiscoveryRequest) -> dict[str, Any]:
+    try:
+        if not req.query.strip() and not req.youtube_url:
+            raise HTTPException(status_code=400, detail="Provide either query or youtube_url.")
+        result = discover_youtube_videos(
+            query=req.query,
+            youtube_url=req.youtube_url,
+            triggered_by_id=req.triggered_by_id,
+            persist_to_db=req.persist,
+        )
+        return result.__dict__
+    except GuardrailViolation as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@app.post("/v1/videos/recheck", dependencies=[Depends(require_internal_auth)])
+def recheck_video_endpoint(req: VideoRecheckRequest) -> dict[str, Any]:
+    try:
+        vid = extract_youtube_video_id(req.youtube_url_or_id)
+        return recheck_video_availability(vid, checked_by_id=req.checked_by_id)
+    except GuardrailViolation as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@app.post("/v1/videos/ingest-rag", dependencies=[Depends(require_internal_auth)])
+def ingest_video_rag_endpoint(req: VideoRagIngestRequest) -> dict[str, Any]:
+    try:
+        embedder = get_live_embedder()
+        res = ingest_video_to_rag(
+            youtube_video_id=req.youtube_video_id,
+            slug=req.slug,
+            title=req.title,
+            canonical_url=req.canonical_url,
+            description=req.description,
+            why_useful=req.why_useful,
+            channel_name=req.channel_name,
+            embedder=embedder,
+            transcript_text=req.transcript_text,
+        )
+        return res.__dict__
+    except MissingEmbeddingConfigError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "SERVICE_NOT_CONFIGURED", "message": str(exc)},
+        ) from exc

@@ -1,0 +1,61 @@
+import Link from "next/link";
+import { eq } from "drizzle-orm";
+import { auth } from "@/auth";
+import { LearningPathChecklist } from "@/components/videos/LearningPathChecklist";
+import { Badge } from "@/components/ui/primitives";
+import { db } from "@/db";
+import { userLearningPathProgress } from "@/db/schema";
+import { listVideoLearningPaths } from "@/lib/videos";
+
+export const dynamic = "force-dynamic";
+
+export default async function VideoLearningPathsPage() {
+  const session = await auth().catch(() => null);
+  const paths = await listVideoLearningPaths();
+
+  const progressMap = new Map<string, string[]>();
+  if (session?.user?.id) {
+    try {
+      const rows = await db
+        .select({
+          learningPathId: userLearningPathProgress.learningPathId,
+          completedStepKeys: userLearningPathProgress.completedStepKeys,
+        })
+        .from(userLearningPathProgress)
+        .where(eq(userLearningPathProgress.userId, session.user.id));
+      for (const r of rows) {
+        progressMap.set(r.learningPathId, r.completedStepKeys);
+      }
+    } catch {
+      // keep defaults
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+      <Link href="/videos" className="text-xs font-medium text-[#C2593F] hover:underline">
+        &larr; Back to Video Learning Hub
+      </Link>
+      <div className="mt-4 border-b border-[#E5DEC9] pb-6">
+        <Badge tone="terracotta">Structured Multi-Format Curriculum</Badge>
+        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+          Video-Based Learning Paths
+        </h1>
+        <p className="mt-2 text-sm text-[#5E5A54]">
+          Combine official masterclasses, documentation, tool setup, written guides, and hands-on projects.
+        </p>
+      </div>
+
+      <div className="mt-8 space-y-8">
+        {paths.map((lp) => (
+          <LearningPathChecklist
+            key={lp.slug}
+            path={lp}
+            initialCompletedKeys={progressMap.get(lp.id) ?? []}
+            isAuthenticated={Boolean(session?.user?.id)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

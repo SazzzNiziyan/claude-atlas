@@ -4,27 +4,30 @@ Chronological engineering log of all stages built in **Claude Atlas**.
 
 ---
 
-## Stage 1 — Monorepo & Infrastructure Foundation (`18e0ea4`)
-- Initialized monorepo, Docker Compose, `.env.example`, CI pipeline, and mentor docs.
-
-## Stage 2 — PostgreSQL + pgvector Schema, Drizzle ORM & Sanity CMS (`c0f3740`)
-- Built 32-table normalized PostgreSQL schema, `0001_initial.sql`, seed script, Sanity Studio schemas, and GROQ client.
-
-## Stage 3 — FastAPI GenAI, RAG, Guardrails & LangGraph Service (`2b52bda`)
-- Built FastAPI GenAI service, hybrid pgvector+FTS RAG, guardrails, cost controls, 7-node LangGraph Discovery w/ HITL `interrupt()`, UserAssistant, evals, and Redis worker.
-
-## Stage 4 — Read-Only MCP Server & Standalone A2A Agent (`e25dd93`)
-- Built `services/mcp` (6 read-only tools over `SET TRANSACTION READ ONLY`) and `services/a2a` (`AgentCard` + JSON-RPC `SendMessage` + REST).
+## Core Platform (Commits `18e0ea4` → `7745cc2`)
+- **Stage 1 (`18e0ea4`)**: Monorepo, Docker Compose, `.env.example`, CI pipeline, mentor docs.
+- **Stage 2 (`c0f3740`)**: 32-table PostgreSQL + `pgvector` schema, `0001_initial.sql`, seed script, Sanity Studio schemas, GROQ client.
+- **Stage 3 (`2b52bda`)**: FastAPI GenAI service, hybrid pgvector+FTS RAG, hard/soft guardrails, cost optimization, 7-node LangGraph Discovery w/ HITL `interrupt()`, UserAssistant, evals, Redis worker.
+- **Stage 4 (`e25dd93`)**: Read-only MCP server (`services/mcp`) and standalone A2A agent (`services/a2a`).
+- **Stages 5–7 (`7745cc2`)**: Warm ivory/terracotta/charcoal editorial UI, Auth.js v5 + RBAC, Marketplace, Community, Dashboard, Admin Console, Vitest & Playwright E2E verification.
 
 ---
 
-## Stages 5, 6 & 7 — Editorial Next.js App, Auth/RBAC, Marketplace, Admin Console & Verification
+## YouTube Research & Video Learning Hub Extension
 **Date**: 2026-12-12
 
-### Files Created
-- `apps/web/src/app/globals.css`, `apps/web/src/app/layout.tsx`, `apps/web/src/components/layout/{SiteHeader,SiteFooter}.tsx` — Warm ivory, terracotta, charcoal editorial design with independent-from-Anthropic disclosure.
-- `apps/web/src/auth.ts`, `apps/web/src/lib/rbac.ts`, `apps/web/src/lib/catalog.ts`, `apps/web/src/app/api/auth/**` — Auth.js v5 + scrypt verification + RBAC permission checks + audit logging.
-- `apps/web/src/app/{page,discover/page,discover/compare/page,discover/[slug]/page,learn/page,learn/[slug]/page,creative-studio/page,development/page,automation/page,mastery/page,assistant/page,marketplace/page,marketplace/submit/page,community/page,community/[username]/page,dashboard/page,admin/page}.tsx` — Complete public, dynamic, authenticated, and admin routes.
-- `apps/web/src/app/api/{health,assistant,bookmarks,reviews,comments,reports,progress,submissions,admin/*}/route.ts` — Validated Route Handlers.
-- `apps/web/src/lib/__tests__/rbac.test.ts`, `apps/web/e2e/smoke.spec.ts`, `apps/web/playwright.config.ts`
-- `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`
+### Files Added / Modified
+- **Database & Seed**:
+  - `apps/web/src/db/migrations/0002_youtube_learning_hub.sql` — 16 tables (`video_channels`, `video_categories`, `video_topics`, `videos` w/ GIN FTS `search_vector`, `video_topic_links`, `video_playlists`, `video_playlist_items`, `video_learning_paths`, `video_learning_path_steps`, `video_tutorial_links`, `video_tool_links`, `video_verification_history`, `video_discovery_runs`, `user_video_bookmarks`, `user_video_progress`, `user_learning_path_progress`).
+  - `apps/web/src/db/schema.ts`, `apps/web/src/db/seed.ts`, `apps/web/src/db/__tests__/schema.test.ts` — Seeded 12 real YouTube videos verified via YouTube oEmbed & official Atom RSS feeds.
+- **GenAI YouTube Discovery, Availability & RAG**:
+  - `services/genai/app/youtube/{__init__,providers,discovery}.py` — `YouTubeDataAPIProvider`, `PublicYouTubeProvider` (oEmbed + official Atom RSS), `YouTubeSearchCache`, `discover_youtube_videos`, `recheck_video_availability`, `ingest_video_to_rag`, `recommend_indexed_videos`.
+  - `services/genai/app/rag/pipeline.py`, `services/genai/app/graphs/assistant_graph.py`, `services/genai/app/main.py` — Grounded video recommendations + `/v1/videos/{discover,recheck,ingest-rag}` endpoints.
+  - `services/genai/tests/test_youtube.py` — URL/SSRF validation, cached discovery, availability fallback, assistant video recommendation, and auth tests.
+- **Web Video Learning Hub & APIs**:
+  - `apps/web/src/lib/videos.ts`, `apps/web/src/components/videos/{YouTubePlayer,VideoCard,VideoDetailInteractions,LearningPathChecklist}.tsx`
+  - `apps/web/src/app/videos/{page,[slug]/page,topics/page,topics/[slug]/page,learning-paths/page,creators/page,playlists/page,search/page}.tsx`
+  - `apps/web/src/app/api/{search,videos/bookmark,videos/progress,videos/learning-path-progress,admin/videos/discover,admin/videos/manage}/route.ts`
+  - `apps/web/src/components/layout/{SiteHeader,SiteFooter}.tsx`, `apps/web/src/components/assistant/AssistantWorkspace.tsx`, `apps/web/src/components/admin/AdminConsoleClient.tsx`, `apps/web/src/app/admin/page.tsx`, `apps/web/src/app/dashboard/page.tsx`
+- **MCP Extension**:
+  - `services/mcp/src/{repository,server}.py`, `services/mcp/tests/test_mcp_server.py` — Added read-only `search_videos` and `get_video_details`.

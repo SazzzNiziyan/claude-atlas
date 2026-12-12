@@ -14,6 +14,8 @@ class ReadOnlyCatalogRepository(Protocol):
     def get_tutorial(self, slug: str) -> dict[str, Any] | None: ...
     def search_workflows(self, query: str, limit: int = 10) -> list[dict[str, Any]]: ...
     def get_learning_path(self, slug: str) -> dict[str, Any] | None: ...
+    def search_videos(self, query: str, difficulty: str = "", limit: int = 10) -> list[dict[str, Any]]: ...
+    def get_video_details(self, slug: str) -> dict[str, Any] | None: ...
 
 
 class PostgresReadOnlyRepository:
@@ -144,6 +146,48 @@ class PostgresReadOnlyRepository:
                    title, summary, difficulty::text, estimated_minutes
             FROM tutorials_metadata
             WHERE slug = %s AND content_type = 'learning_path'
+            LIMIT 1
+            """,
+            (slug,),
+        )
+        return rows[0] if rows else None
+
+    def search_videos(self, query: str, difficulty: str = "", limit: int = 10) -> list[dict[str, Any]]:
+        capped = max(1, min(limit, 25))
+        like = f"%{query.strip()}%"
+        conditions = [
+            "v.publication_status = 'published'",
+            "v.review_status = 'approved'",
+            "(v.title ILIKE %s OR v.description ILIKE %s OR v.why_useful ILIKE %s)",
+        ]
+        params: list[Any] = [like, like, like]
+        if difficulty:
+            conditions.append("v.difficulty::text = %s")
+            params.append(difficulty)
+        params.append(capped)
+        return self._query(
+            f"""
+            SELECT v.slug, v.youtube_video_id, v.canonical_url, v.title,
+                   v.difficulty::text, v.why_useful, vc.name AS channel_name
+            FROM videos v
+            JOIN video_channels vc ON vc.id = v.channel_id
+            WHERE {' AND '.join(conditions)}
+            ORDER BY v.popularity_score DESC
+            LIMIT %s
+            """,
+            tuple(params),
+        )
+
+    def get_video_details(self, slug: str) -> dict[str, Any] | None:
+        rows = self._query(
+            """
+            SELECT v.slug, v.youtube_video_id, v.canonical_url, v.title, v.description,
+                   v.why_useful, v.difficulty::text, v.duration_label, v.published_at::text,
+                   v.availability_status::text, v.embedding_allowed, vc.name AS channel_name,
+                   vc.channel_url
+            FROM videos v
+            JOIN video_channels vc ON vc.id = v.channel_id
+            WHERE v.slug = %s AND v.publication_status = 'published'
             LIMIT 1
             """,
             (slug,),

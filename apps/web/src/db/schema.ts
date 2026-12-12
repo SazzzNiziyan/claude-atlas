@@ -889,3 +889,356 @@ export const systemSettings = pgTable("system_settings", {
   }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ============================================================================
+// 6. YouTube Research & Video Learning Hub
+// ============================================================================
+
+export const channelClassificationEnum = pgEnum("channel_classification", [
+  "official",
+  "community",
+]);
+
+export const videoDomainEnum = pgEnum("video_domain", [
+  "claude_ecosystem",
+  "ai_development",
+  "automation",
+  "creative_applications",
+  "software_engineering",
+]);
+
+export const videoAvailabilityEnum = pgEnum("video_availability", [
+  "available",
+  "unavailable",
+  "private",
+  "deleted",
+  "age_restricted",
+  "embed_disabled",
+]);
+
+export const learningStepFormatEnum = pgEnum("learning_step_format", [
+  "video",
+  "documentation",
+  "tutorial",
+  "tool_setup",
+  "project",
+  "assessment",
+]);
+
+export const videoChannels = pgTable(
+  "video_channels",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    youtubeChannelId: text("youtube_channel_id").notNull(),
+    handle: text("handle"),
+    name: text("name").notNull(),
+    channelUrl: text("channel_url").notNull(),
+    description: text("description").default("").notNull(),
+    officialClassification: channelClassificationEnum("official_classification")
+      .default("community")
+      .notNull(),
+    topicsCovered: jsonb("topics_covered").$type<string[]>().default([]).notNull(),
+    lastVerifiedAt: timestamp("last_verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("video_channels_yt_id_idx").on(t.youtubeChannelId)],
+);
+
+export const videoCategories = pgTable(
+  "video_categories",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    domain: videoDomainEnum("domain").notNull(),
+    description: text("description"),
+    sortOrder: integer("sort_order").default(0).notNull(),
+  },
+  (t) => [
+    uniqueIndex("video_categories_slug_idx").on(t.slug),
+    index("video_categories_domain_idx").on(t.domain),
+  ],
+);
+
+export const videoTopics = pgTable(
+  "video_topics",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => videoCategories.id, { onDelete: "cascade" }),
+    description: text("description"),
+  },
+  (t) => [
+    uniqueIndex("video_topics_slug_idx").on(t.slug),
+    index("video_topics_category_idx").on(t.categoryId),
+  ],
+);
+
+export const videos = pgTable(
+  "videos",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    youtubeVideoId: text("youtube_video_id").notNull(),
+    slug: text("slug").notNull(),
+    canonicalUrl: text("canonical_url").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    whyUseful: text("why_useful").notNull(),
+    prerequisites: jsonb("prerequisites").$type<string[]>().default([]).notNull(),
+    thumbnailUrl: text("thumbnail_url").notNull(),
+    channelId: uuid("channel_id")
+      .notNull()
+      .references(() => videoChannels.id, { onDelete: "restrict" }),
+    categoryId: uuid("category_id").references(() => videoCategories.id, {
+      onDelete: "set null",
+    }),
+    durationSeconds: integer("duration_seconds"),
+    durationLabel: text("duration_label"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    difficulty: difficultyEnum("difficulty").default("beginner").notNull(),
+    isFeatured: boolean("is_featured").default(false).notNull(),
+    isOfficial: boolean("is_official").default(false).notNull(),
+    popularityScore: integer("popularity_score").default(0).notNull(),
+    availabilityStatus: videoAvailabilityEnum("availability_status")
+      .default("available")
+      .notNull(),
+    embeddingAllowed: boolean("embedding_allowed").default(true).notNull(),
+    transcriptAvailable: boolean("transcript_available").default(false).notNull(),
+    transcriptSummary: text("transcript_summary"),
+    provenanceSource: text("provenance_source").default("youtube_oembed").notNull(),
+    reviewStatus: reviewQueueStatusEnum("review_status").default("pending").notNull(),
+    publicationStatus: publicationStatusEnum("publication_status")
+      .default("draft")
+      .notNull(),
+    searchVector: tsvector("search_vector"),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("videos_yt_id_idx").on(t.youtubeVideoId),
+    uniqueIndex("videos_slug_idx").on(t.slug),
+    index("videos_pub_review_idx").on(t.publicationStatus, t.reviewStatus, t.difficulty),
+    index("videos_channel_idx").on(t.channelId),
+  ],
+);
+
+export const videoTopicLinks = pgTable(
+  "video_topic_links",
+  {
+    videoId: uuid("video_id")
+      .notNull()
+      .references(() => videos.id, { onDelete: "cascade" }),
+    topicId: uuid("topic_id")
+      .notNull()
+      .references(() => videoTopics.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.videoId, t.topicId] })],
+);
+
+export const videoPlaylists = pgTable(
+  "video_playlists",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    difficulty: difficultyEnum("difficulty").default("beginner").notNull(),
+    isFeatured: boolean("is_featured").default(false).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("video_playlists_slug_idx").on(t.slug)],
+);
+
+export const videoPlaylistItems = pgTable(
+  "video_playlist_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    playlistId: uuid("playlist_id")
+      .notNull()
+      .references(() => videoPlaylists.id, { onDelete: "cascade" }),
+    videoId: uuid("video_id")
+      .notNull()
+      .references(() => videos.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").default(0).notNull(),
+  },
+  (t) => [uniqueIndex("video_playlist_items_unique_idx").on(t.playlistId, t.videoId)],
+);
+
+export const videoLearningPaths = pgTable(
+  "video_learning_paths",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    difficulty: difficultyEnum("difficulty").default("beginner").notNull(),
+    estimatedMinutes: integer("estimated_minutes").default(60).notNull(),
+    prerequisites: jsonb("prerequisites").$type<string[]>().default([]).notNull(),
+    projectRecommendation: text("project_recommendation"),
+    isFeatured: boolean("is_featured").default(false).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("video_learning_paths_slug_idx").on(t.slug)],
+);
+
+export const videoLearningPathSteps = pgTable(
+  "video_learning_path_steps",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    learningPathId: uuid("learning_path_id")
+      .notNull()
+      .references(() => videoLearningPaths.id, { onDelete: "cascade" }),
+    stepKey: text("step_key").notNull(),
+    stepOrder: integer("step_order").notNull(),
+    stepFormat: learningStepFormatEnum("step_format").notNull(),
+    title: text("title").notNull(),
+    instructions: text("instructions").notNull(),
+    videoId: uuid("video_id").references(() => videos.id, { onDelete: "set null" }),
+    tutorialMetadataId: uuid("tutorial_metadata_id").references(
+      () => tutorialsMetadata.id,
+      { onDelete: "set null" },
+    ),
+    toolId: uuid("tool_id").references(() => tools.id, { onDelete: "set null" }),
+    externalDocUrl: text("external_doc_url"),
+  },
+  (t) => [uniqueIndex("video_lp_steps_unique_idx").on(t.learningPathId, t.stepKey)],
+);
+
+export const videoTutorialLinks = pgTable(
+  "video_tutorial_links",
+  {
+    videoId: uuid("video_id")
+      .notNull()
+      .references(() => videos.id, { onDelete: "cascade" }),
+    tutorialMetadataId: uuid("tutorial_metadata_id")
+      .notNull()
+      .references(() => tutorialsMetadata.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.videoId, t.tutorialMetadataId] })],
+);
+
+export const videoToolLinks = pgTable(
+  "video_tool_links",
+  {
+    videoId: uuid("video_id")
+      .notNull()
+      .references(() => videos.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.videoId, t.toolId] })],
+);
+
+export const videoVerificationHistory = pgTable(
+  "video_verification_history",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    videoId: uuid("video_id")
+      .notNull()
+      .references(() => videos.id, { onDelete: "cascade" }),
+    availabilityStatus: videoAvailabilityEnum("availability_status").notNull(),
+    embeddingAllowed: boolean("embedding_allowed").notNull(),
+    httpStatus: integer("http_status"),
+    notes: text("notes"),
+    checkedById: uuid("checked_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("video_verification_history_video_idx").on(t.videoId, t.checkedAt)],
+);
+
+export const videoDiscoveryRuns = pgTable(
+  "video_discovery_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    triggeredById: uuid("triggered_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    provider: text("provider").notNull(),
+    query: text("query").notNull(),
+    status: discoveryRunStatusEnum("status").default("queued").notNull(),
+    discoveredCount: integer("discovered_count").default(0).notNull(),
+    duplicateCount: integer("duplicate_count").default(0).notNull(),
+    errorMessage: text("error_message"),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [index("video_discovery_runs_status_idx").on(t.status, t.startedAt)],
+);
+
+export const userVideoBookmarks = pgTable(
+  "user_video_bookmarks",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    videoId: uuid("video_id")
+      .notNull()
+      .references(() => videos.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("user_video_bookmarks_unique_idx").on(t.userId, t.videoId)],
+);
+
+export const userVideoProgress = pgTable(
+  "user_video_progress",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    videoId: uuid("video_id")
+      .notNull()
+      .references(() => videos.id, { onDelete: "cascade" }),
+    status: progressStatusEnum("status").default("in_progress").notNull(),
+    progressPercent: integer("progress_percent").default(0).notNull(),
+    lastWatchedAt: timestamp("last_watched_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("user_video_progress_unique_idx").on(t.userId, t.videoId),
+    check(
+      "user_video_progress_pct_check",
+      sql`${t.progressPercent} >= 0 AND ${t.progressPercent} <= 100`,
+    ),
+  ],
+);
+
+export const userLearningPathProgress = pgTable(
+  "user_learning_path_progress",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    learningPathId: uuid("learning_path_id")
+      .notNull()
+      .references(() => videoLearningPaths.id, { onDelete: "cascade" }),
+    completedStepKeys: jsonb("completed_step_keys")
+      .$type<string[]>()
+      .default([])
+      .notNull(),
+    progressPercent: integer("progress_percent").default(0).notNull(),
+    lastAccessedAt: timestamp("last_accessed_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("user_lp_progress_unique_idx").on(t.userId, t.learningPathId),
+    check(
+      "user_lp_progress_pct_check",
+      sql`${t.progressPercent} >= 0 AND ${t.progressPercent} <= 100`,
+    ),
+  ],
+);

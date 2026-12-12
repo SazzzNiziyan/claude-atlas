@@ -24,6 +24,8 @@ def classify_assistant_intent(query: str) -> tuple[str, str | None]:
     q = query.lower()
     if any(w in q for w in ("error", "fail", "debug", "broken", "troubleshoot", "fix")):
         return "troubleshooting", None
+    if any(w in q for w in ("video", "youtube", "watch", "playlist")):
+        return "video_learning", None
     if any(w in q for w in ("learn", "path", "course", "beginner", "start", "tutorial")):
         return "learning_recommendation", "sanity_tutorial"
     if any(w in q for w in ("mcp", "plugin", "skill", "connector", "agent", "tool", "discover")):
@@ -34,6 +36,7 @@ def classify_assistant_intent(query: str) -> tuple[str, str | None]:
 def build_user_assistant_graph(
     retriever_fn: Callable[[str], list[RetrievedChunk]] | None = None,
     llm_fn: Callable[[str, str, str], tuple[str, int, int, int]] | None = None,
+    video_recommender_fn: Callable[[str], list[dict[str, Any]]] | None = None,
 ):
     """Stateful UserAssistant LangGraph orchestrating intent routing + RAG synthesis."""
 
@@ -54,6 +57,7 @@ def build_user_assistant_graph(
             source_type_filter=state.get("source_type_filter"),
             retriever_fn=retriever_fn,
             llm_fn=llm_fn,
+            video_recommender_fn=video_recommender_fn,
         )
         return {
             "rag_response": {
@@ -69,6 +73,7 @@ def build_user_assistant_graph(
                 "latency_ms": resp.latency_ms,
                 "citations_valid": resp.citations_valid,
                 "guardrail_flags": resp.guardrail_flags,
+                "video_recommendations": resp.video_recommendations,
             }
         }
 

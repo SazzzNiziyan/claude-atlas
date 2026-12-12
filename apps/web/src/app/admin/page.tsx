@@ -12,6 +12,8 @@ import {
   roles,
   userRoles,
   users,
+  videoDiscoveryRuns,
+  videos,
 } from "@/db/schema";
 import { hasAnyRole } from "@/lib/rbac";
 
@@ -71,6 +73,23 @@ export default async function AdminPage() {
     severity: string;
     ruleName: string;
     blocked: boolean;
+  }> = [];
+  let videosList: Array<{
+    id: string;
+    youtubeVideoId: string;
+    title: string;
+    difficulty: string;
+    availabilityStatus: string;
+    reviewStatus: string;
+    publicationStatus: string;
+  }> = [];
+  let videoRuns: Array<{
+    id: string;
+    provider: string;
+    query: string;
+    status: string;
+    discoveredCount: number;
+    duplicateCount: number;
   }> = [];
 
   try {
@@ -137,6 +156,33 @@ export default async function AdminPage() {
       .from(guardrailEvents)
       .orderBy(desc(guardrailEvents.createdAt))
       .limit(10);
+
+    videosList = await db
+      .select({
+        id: videos.id,
+        youtubeVideoId: videos.youtubeVideoId,
+        title: videos.title,
+        difficulty: videos.difficulty,
+        availabilityStatus: videos.availabilityStatus,
+        reviewStatus: videos.reviewStatus,
+        publicationStatus: videos.publicationStatus,
+      })
+      .from(videos)
+      .orderBy(desc(videos.createdAt))
+      .limit(20);
+
+    videoRuns = await db
+      .select({
+        id: videoDiscoveryRuns.id,
+        provider: videoDiscoveryRuns.provider,
+        query: videoDiscoveryRuns.query,
+        status: videoDiscoveryRuns.status,
+        discoveredCount: videoDiscoveryRuns.discoveredCount,
+        duplicateCount: videoDiscoveryRuns.duplicateCount,
+      })
+      .from(videoDiscoveryRuns)
+      .orderBy(desc(videoDiscoveryRuns.startedAt))
+      .limit(8);
   } catch {
     // DB offline handled cleanly
   }
@@ -182,8 +228,32 @@ export default async function AdminPage() {
       </div>
 
       <div className="mt-8">
-        <AdminConsoleClient queueItems={queueItems} usersList={usersList} />
+        <AdminConsoleClient
+          queueItems={queueItems}
+          usersList={usersList}
+          videosList={videosList}
+        />
       </div>
+
+      {videoRuns.length > 0 && (
+        <Card className="mt-8 p-6">
+          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+            YouTube Discovery Run History
+          </h2>
+          <ul className="mt-3 space-y-2 text-xs">
+            {videoRuns.map((r) => (
+              <li key={r.id} className="flex items-center justify-between border-b border-[#EDE7D9] pb-2">
+                <span>
+                  <strong>{r.query}</strong> via {r.provider}
+                </span>
+                <span>
+                  +{r.discoveredCount} new · {r.duplicateCount} dup · {r.status}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         <Card className="p-6">

@@ -36,8 +36,14 @@ class InMemoryTestCatalog:
     def get_learning_path(self, slug: str) -> dict[str, Any] | None:
         return {"slug": slug, "title": "Zero to Production with Claude Code"} if slug == "claude-code-production-workflows" else None
 
+    def search_videos(self, query: str, difficulty: str = "", limit: int = 10) -> list[dict[str, Any]]:
+        return [{"slug": "mastering-claude-code-in-30-minutes", "youtube_video_id": "6eBSHbLKuN0", "title": "Mastering Claude Code in 30 minutes"}][:limit]
 
-def test_mcp_exposes_exact_six_readonly_tools():
+    def get_video_details(self, slug: str) -> dict[str, Any] | None:
+        return {"slug": slug, "youtube_video_id": "6eBSHbLKuN0", "channel_name": "Anthropic"} if slug == "mastering-claude-code-in-30-minutes" else None
+
+
+def test_mcp_exposes_readonly_catalog_and_video_tools():
     server = create_mcp_server(InMemoryTestCatalog())
 
     async def _run():
@@ -50,6 +56,8 @@ def test_mcp_exposes_exact_six_readonly_tools():
             "get_tutorial",
             "search_workflows",
             "get_learning_path",
+            "search_videos",
+            "get_video_details",
         }
 
         res_tools = await server.call_tool("search_tools", {"query": "postgres"})
@@ -66,5 +74,11 @@ def test_mcp_exposes_exact_six_readonly_tools():
 
         res_lp = await server.call_tool("get_learning_path", {"slug": "claude-code-production-workflows"})
         assert "Zero to Production" in str(res_lp)
+
+        res_vids = await server.call_tool("search_videos", {"query": "claude code"})
+        assert "6eBSHbLKuN0" in str(res_vids)
+
+        res_vdet = await server.call_tool("get_video_details", {"slug": "mastering-claude-code-in-30-minutes"})
+        assert "Anthropic" in str(res_vdet)
 
     asyncio.run(_run())

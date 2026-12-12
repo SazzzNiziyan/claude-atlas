@@ -39,8 +39,16 @@ class Settings(BaseSettings):
     max_context_tokens: int = Field(default=12000)
     max_output_tokens: int = Field(default=2048)
     allowed_discovery_domains: str = Field(
-        default="github.com,modelcontextprotocol.io,docs.anthropic.com,www.npmjs.com,pypi.org"
+        default="github.com,modelcontextprotocol.io,docs.anthropic.com,www.npmjs.com,pypi.org,www.youtube.com,youtube.com,youtu.be"
     )
+
+    # YouTube Research & Video Learning Hub
+    youtube_api_key: str = Field(default="")
+    youtube_cache_ttl_seconds: int = Field(default=3600)
+
+    @property
+    def has_youtube_api(self) -> bool:
+        return bool(self.youtube_api_key.strip())
 
     @property
     def allowed_domains_list(self) -> list[str]:

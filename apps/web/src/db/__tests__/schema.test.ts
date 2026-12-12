@@ -38,6 +38,22 @@ describe("Database Schema & Migrations", () => {
       "guardrailEvents",
       "auditLogs",
       "systemSettings",
+      "videoChannels",
+      "videoCategories",
+      "videoTopics",
+      "videos",
+      "videoTopicLinks",
+      "videoPlaylists",
+      "videoPlaylistItems",
+      "videoLearningPaths",
+      "videoLearningPathSteps",
+      "videoTutorialLinks",
+      "videoToolLinks",
+      "videoVerificationHistory",
+      "videoDiscoveryRuns",
+      "userVideoBookmarks",
+      "userVideoProgress",
+      "userLearningPathProgress",
     ];
 
     for (const table of requiredTables) {
@@ -52,7 +68,7 @@ describe("Database Schema & Migrations", () => {
     expect(cols).not.toContain("markdownBody");
   });
 
-  it("includes pgvector extension, HNSW index, and GIN FTS index in SQL migration", () => {
+  it("includes pgvector extension, HNSW index, and GIN FTS index in SQL migrations", () => {
     const sqlPath = path.join(process.cwd(), "src", "db", "migrations", "0001_initial.sql");
     const sqlText = fs.readFileSync(sqlPath, "utf-8");
     expect(sqlText).toContain("CREATE EXTENSION IF NOT EXISTS vector");
@@ -60,6 +76,12 @@ describe("Database Schema & Migrations", () => {
     expect(sqlText).toContain("USING GIN (search_vector)");
     expect(sqlText).toContain("bookmarks_target_check");
     expect(sqlText).toContain("ratings_score_check");
+
+    const ytSqlPath = path.join(process.cwd(), "src", "db", "migrations", "0002_youtube_learning_hub.sql");
+    const ytSql = fs.readFileSync(ytSqlPath, "utf-8");
+    expect(ytSql).toContain("CREATE TABLE IF NOT EXISTS videos");
+    expect(ytSql).toContain("videos_fts_idx ON videos USING GIN (search_vector)");
+    expect(ytSql).toContain("user_video_progress_pct_check");
   });
 
   it("hashes and verifies passwords with timing-safe scrypt", () => {

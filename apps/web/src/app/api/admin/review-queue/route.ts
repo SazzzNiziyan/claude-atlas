@@ -11,6 +11,7 @@ import {
   reviewQueues,
   submissions,
   tools,
+  videos,
 } from "@/db/schema";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
 
@@ -139,6 +140,18 @@ export async function POST(request: Request) {
             })
             .where(eq(submissions.id, sub.id));
         }
+      }
+    } else if (queueItem.queueType === "video_candidate") {
+      const videoId = (queueItem.candidatePayload as Record<string, string>).videoId;
+      if (videoId) {
+        await db
+          .update(videos)
+          .set({
+            reviewStatus: parsed.data.decision,
+            publicationStatus: parsed.data.decision === "approved" ? "published" : "archived",
+            updatedAt: new Date(),
+          })
+          .where(eq(videos.id, videoId));
       }
     } else if (queueItem.queueType === "reported_content") {
       const commentId = (queueItem.candidatePayload as Record<string, string>).commentId;

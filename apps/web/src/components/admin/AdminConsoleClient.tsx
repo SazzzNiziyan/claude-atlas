@@ -22,16 +22,30 @@ interface UserRow {
   roleSlug: string;
 }
 
+interface AdminVideoRow {
+  id: string;
+  youtubeVideoId: string;
+  title: string;
+  difficulty: string;
+  availabilityStatus: string;
+  reviewStatus: string;
+  publicationStatus: string;
+}
+
 export function AdminConsoleClient({
   queueItems,
   usersList,
+  videosList = [],
 }: {
   queueItems: QueueItem[];
   usersList: UserRow[];
+  videosList?: AdminVideoRow[];
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("Model Context Protocol servers");
   const [candidateUrl, setCandidateUrl] = useState("https://github.com/modelcontextprotocol/servers");
+  const [videoQuery, setVideoQuery] = useState("Claude Code MCP");
+  const [videoUrl, setVideoUrl] = useState("");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -91,6 +105,41 @@ export function AdminConsoleClient({
       body: JSON.stringify({ userId, roleSlug }),
     });
     setStatusMsg(res.ok ? "Updated user role." : "Role update failed.");
+    router.refresh();
+  }
+
+  async function discoverVideos(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const res = await fetch("/api/admin/videos/discover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: videoQuery, youtubeUrl: videoUrl }),
+    });
+    const data = await res.json();
+    setBusy(false);
+    setStatusMsg(
+      res.ok
+        ? `YouTube discovery (${data.provider}): ${data.discovered_count} new pending review, ${data.duplicate_count} duplicates skipped.`
+        : `Video discovery error: ${data.error ?? "failed"}`,
+    );
+    router.refresh();
+  }
+
+  async function manageVideo(payload: Record<string, unknown>) {
+    setBusy(true);
+    const res = await fetch("/api/admin/videos/manage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    setBusy(false);
+    setStatusMsg(
+      res.ok
+        ? `Video action '${String(payload.action)}' completed.`
+        : `Video action error: ${data.error ?? "failed"}`,
+    );
     router.refresh();
   }
 
@@ -230,6 +279,114 @@ export function AdminConsoleClient({
                       <option value="moderator">moderator</option>
                       <option value="admin">admin</option>
                     </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* YouTube Discovery & Video Catalog Management */}
+      <Card className="p-6">
+        <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+          YouTube Video Discovery &amp; Catalog Governance
+        </h2>
+        <p className="mt-1 text-xs text-[#5E5A54]">
+          Discover via official YouTube Data API or permitted public oEmbed/Atom feeds, or submit a canonical YouTube URL. All discoveries require human approval before publication.
+        </p>
+
+        <form onSubmit={discoverVideos} className="mt-4 grid gap-3 md:grid-cols-5">
+          <Input
+            value={videoQuery}
+            onChange={(e) => setVideoQuery(e.target.value)}
+            placeholder="Keyword search (e.g. Claude Code MCP)"
+            className="md:col-span-2"
+          />
+          <Input
+            type="url"
+            value={videoUrl}
+            onChange={(e) => setVideoUrl(e.target.value)}
+            placeholder="Or direct https://www.youtube.com/watch?v=..."
+            className="md:col-span-2"
+          />
+          <Button type="submit" disabled={busy}>
+            Discover Videos
+          </Button>
+        </form>
+
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#E5DEC9] text-[#767067]">
+              <tr>
+                <th className="py-2">Video</th>
+                <th className="py-2">Availability</th>
+                <th className="py-2">Review / Status</th>
+                <th className="py-2">Difficulty</th>
+                <th className="py-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#EDE7D9]">
+              {videosList.map((v) => (
+                <tr key={v.id}>
+                  <td className="py-2.5 font-medium text-[#1A1918]">
+                    {v.title}
+                    <span className="font-mono-code ml-2 text-[11px] text-[#767067]">
+                      ({v.youtubeVideoId})
+                    </span>
+                  </td>
+                  <td className="py-2.5">
+                    <Badge tone={v.availabilityStatus === "available" ? "verified" : "warning"}>
+                      {v.availabilityStatus}
+                    </Badge>
+                  </td>
+                  <td className="py-2.5">
+                    {v.reviewStatus} / {v.publicationStatus}
+                  </td>
+                  <td className="py-2.5">
+                    <select
+                      defaultValue={v.difficulty}
+                      onChange={(e) =>
+                        void manageVideo({ action: "update", videoId: v.id, difficulty: e.target.value })
+                      }
+                      className="rounded border border-[#D8D0BE] bg-[#FFFDF9] px-2 py-1"
+                    >
+                      <option value="beginner">beginner</option>
+                      <option value="intermediate">intermediate</option>
+                      <option value="advanced">advanced</option>
+                    </select>
+                  </td>
+                  <td className="flex flex-wrap gap-1.5 py-2.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void manageVideo({ action: "recheck", youtubeVideoId: v.youtubeVideoId })
+                      }
+                      disabled={busy}
+                    >
+                      Recheck
+                    </Button>
+                    {v.publicationStatus !== "published" && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void manageVideo({ action: "approve", videoId: v.id })}
+                        disabled={busy}
+                      >
+                        Approve
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="danger"
+                      onClick={() => void manageVideo({ action: "archive", videoId: v.id })}
+                      disabled={busy}
+                    >
+                      Archive
+                    </Button>
                   </td>
                 </tr>
               ))}

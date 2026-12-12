@@ -2,20 +2,20 @@
 
 Curated system-design and implementation interview questions grounded in **Claude Atlas**.
 
-## Stage 1–2 Questions
+## Core Architecture & GenAI
 1. **Q: Why separate the Next.js web tier from the Python FastAPI GenAI tier?**
-   **A:** Serverless/Node route handlers are poorly suited for stateful LangGraph checkpoints, long-running multi-agent discovery pipelines, and Python-native ML/MCP/A2A SDKs. Separating them lets each tier scale independently and centralizes AI budgets/guardrails in FastAPI.
-2. **Q: Why avoid duplicating Sanity editorial bodies in PostgreSQL?**
-   **A:** Dual sources of truth drift. Sanity owns rich editorial bodies; PostgreSQL stores relational `tutorials_metadata` (`sanity_document_id`) and derived `document_chunks` for hybrid RAG.
-3. **Q: How does `document_chunks` support hybrid search inside a single PostgreSQL table?**
-   **A:** Each row stores `embedding vector(1536)` (HNSW cosine index) and a generated `tsvector` `search_vector` (GIN index), enabling Reciprocal Rank Fusion (RRF) across semantic and lexical hits.
+   **A:** Next.js excels at editorial SSR and Auth.js session handling, while FastAPI hosts stateful LangGraph checkpoints, `pgvector` hybrid retrieval, Python `mcp`/`a2a-sdk` integrations, and centralized AI budget/guardrail enforcement.
+2. **Q: How do you guarantee an AI discovery pipeline cannot auto-publish unverified tools or videos?**
+   **A:** LangGraph `ReviewCoordinator` persists a `pending` `review_queues` record and pauses via `interrupt()`, and YouTube discovery inserts `videos` with `review_status='pending'` and `publication_status='draft'`. Publication occurs only upon explicit `moderator`/`admin` approval.
 
-## Stage 3–4 Questions
-4. **Q: How do you guarantee an AI discovery pipeline cannot auto-publish unverified tools?**
-   **A:** The LangGraph `ReviewCoordinator` node persists a `pending` row to `review_queues` and calls `interrupt(...)` *before* `KnowledgeIndexingAgent`. Publication only runs when an authorized `moderator`/`admin` resumes the checkpointed `thread_id` with `Command(resume={"decision": "approved"})`.
-5. **Q: What is the difference between internal LangGraph agent edges, MCP, and A2A?**
-   **A:** LangGraph orchestrates internal stateful workflows (`DiscoveryState` transitions). MCP standardizes read-only model-to-tool/resource access (`search_tools`, `get_tutorial`). A2A (`/.well-known/agent-card.json` + JSON-RPC `SendMessage`) enables independent autonomous agents across separate services/organizations to discover skills and exchange tasks.
-
-## Stage 5–7 Questions
-6. **Q: How do you combine SSR editorial performance with strict RBAC and honest offline/error handling?**
-   **A:** Public routes render SSR catalog views (falling back to the verified reference catalog if PostgreSQL is offline during build/preview) while every mutation (`/api/bookmarks`, `/api/reviews`, `/api/submissions`, `/api/admin/*`) strictly validates Auth.js JWT sessions, RBAC permissions (`hasPermission`), and Zod schemas, and `/api/assistant` surfaces explicit HTTP 503 `SERVICE_NOT_CONFIGURED` errors when live LLM credentials are missing instead of fabricating AI replies.
+## YouTube Integration, Search, Caching & Reliability
+3. **Q: How do you design YouTube discovery so the platform works both with and without `YOUTUBE_API_KEY`?**
+   **A:** Behind a `YouTubeProvider` protocol: `YouTubeDataAPIProvider` queries YouTube Data API v3 (`search` + `videos` endpoints) when `YOUTUBE_API_KEY` is set; `PublicYouTubeProvider` falls back to official public YouTube oEmbed (`https://www.youtube.com/oembed`) and official channel Atom RSS feeds (`feeds/videos.xml`), plus manual HTTPS URL intake.
+4. **Q: How do you handle YouTube Data API quota limits and duplicate video ingestion?**
+   **A:** First, normalize all URL forms (`watch?v=`, `youtu.be/`, `/embed/`, `/shorts/`) to the canonical 11-character `youtube_video_id` (`UNIQUE` index in PostgreSQL) and short-circuit duplicates before insertion. Second, cache search responses in Redis (`YouTubeSearchCache`) with configurable TTL so repeated queries reuse cached candidates at zero quota cost.
+5. **Q: How do you prevent broken embeds when a creator deletes, privatizes, or disables embedding on a video?**
+   **A:** Store `availability_status` (`available`, `unavailable`, `private`, `deleted`, `age_restricted`, `embed_disabled`) and `embedding_allowed` in `videos`, audit every check in `video_verification_history`, and render a graceful fallback card linking to the canonical YouTube URL whenever `availability_status !== 'available' || !embedding_allowed`.
+6. **Q: How does RAG avoid hallucinating video contents or timestamps when transcripts are missing?**
+   **A:** `ingest_video_to_rag` sets `metadata.grounding_type` to `"transcript"` only when verified captions are ingested, and `"metadata_only"` otherwise. The RAG system prompt and UI badges strictly surface that basis and forbid fabricating timestamps or claiming to have watched metadata-only videos.
+7. **Q: How do you prevent a YouTube outage from breaking Claude Atlas?**
+   **A:** Videos are rendered from locally persisted PostgreSQL metadata (never hot-looping external YouTube APIs on page view), search/discovery calls have bounded HTTP timeouts and Redis caching, and SSR catalog queries degrade cleanly without taking down Discovery, Education, or Assistant routes.

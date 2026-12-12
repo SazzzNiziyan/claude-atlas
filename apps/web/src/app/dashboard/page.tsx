@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
-import { Bell, Bookmark, CheckCircle2, FileText } from "lucide-react";
+import { Bell, Bookmark, CheckCircle2, FileText, PlayCircle } from "lucide-react";
 import { auth } from "@/auth";
 import { Badge, Card } from "@/components/ui/primitives";
 import { db } from "@/db";
@@ -12,6 +12,9 @@ import {
   submissions,
   tools,
   tutorialsMetadata,
+  userVideoBookmarks,
+  userVideoProgress,
+  videos,
 } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +34,8 @@ export default async function DashboardPage() {
   }> = [];
   let mySubmissions: Array<{ id: string; title: string; status: string }> = [];
   let myNotifications: Array<{ id: string; title: string; body: string; linkUrl: string | null }> = [];
+  let savedVideos: Array<{ slug: string; title: string }> = [];
+  let watchedVideos: Array<{ slug: string; title: string; status: string }> = [];
 
   try {
     savedTools = await db
@@ -70,6 +75,18 @@ export default async function DashboardPage() {
       .where(eq(notifications.userId, session.user.id))
       .orderBy(desc(notifications.createdAt))
       .limit(6);
+
+    savedVideos = await db
+      .select({ slug: videos.slug, title: videos.title })
+      .from(userVideoBookmarks)
+      .innerJoin(videos, eq(userVideoBookmarks.videoId, videos.id))
+      .where(eq(userVideoBookmarks.userId, session.user.id));
+
+    watchedVideos = await db
+      .select({ slug: videos.slug, title: videos.title, status: userVideoProgress.status })
+      .from(userVideoProgress)
+      .innerJoin(videos, eq(userVideoProgress.videoId, videos.id))
+      .where(eq(userVideoProgress.userId, session.user.id));
   } catch {
     // DB offline handled cleanly with empty collections
   }
@@ -194,6 +211,44 @@ export default async function DashboardPage() {
                 </li>
               ))}
             </ul>
+          )}
+        </Card>
+
+        <Card className="p-6 md:col-span-2">
+          <h2 className="font-editorial flex items-center gap-2 text-xl font-semibold text-[#1A1918]">
+            <PlayCircle className="h-5 w-5 text-[#C2593F]" />
+            Video Learning Bookmarks ({savedVideos.length}) &amp; Watched ({watchedVideos.length})
+          </h2>
+          {savedVideos.length === 0 && watchedVideos.length === 0 ? (
+            <p className="mt-3 text-sm text-[#5E5A54]">
+              Explore curated masterclasses in{" "}
+              <Link href="/videos" className="text-[#C2593F] underline">
+                Video Learning
+              </Link>
+              .
+            </p>
+          ) : (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <ul className="space-y-2 text-sm">
+                {savedVideos.map((v) => (
+                  <li key={v.slug}>
+                    <Link href={`/videos/${v.slug}`} className="font-medium text-[#C2593F] hover:underline">
+                      ★ {v.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <ul className="space-y-2 text-sm">
+                {watchedVideos.map((v) => (
+                  <li key={v.slug} className="flex items-center justify-between">
+                    <Link href={`/videos/${v.slug}`} className="hover:text-[#C2593F]">
+                      {v.title}
+                    </Link>
+                    <Badge tone="verified">{v.status}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </Card>
       </div>

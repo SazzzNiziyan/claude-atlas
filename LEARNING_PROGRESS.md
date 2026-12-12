@@ -3,13 +3,12 @@
 Tracks the project owner's technical progression through building **Claude Atlas**.
 
 ## Current Status
-All 7 implementation stages are built and locally verified (TypeScript, ESLint, Vitest, Next.js production build, FastAPI GenAI/Guardrails/RAG/LangGraph/Eval pytest, MCP server pytest, A2A server pytest, and Ruff lint). Live external service verification against running PostgreSQL/Redis/Anthropic/OpenAI/LangSmith/Sanity is explicitly tracked in `KNOWN_LIMITATIONS.md`.
+All original 7 stages AND the **YouTube Research & Video Learning Hub Extension** (5 phases) are implemented and verified locally. Live external PostgreSQL/Redis/Anthropic/OpenAI/LangSmith/Sanity/YouTube Data API runtime verification is tracked honestly in `KNOWN_LIMITATIONS.md`.
 
 ## Completed Modules
-- [x] **Stage 1**: Monorepo structure, Docker Compose topology, environment contract (`.env.example`), CI blueprint, and teaching baseline.
-- [x] **Stage 2**: Normalized 32-table PostgreSQL + `pgvector` schema (`drizzle-orm`), SQL migration with HNSW + GIN indexes, idempotent seed script, Sanity CMS editorial studio & GROQ client (`4/4` schema tests passing).
-- [x] **Stage 3**: Python FastAPI GenAI service — hard/soft guardrails, cost optimization, hybrid pgvector+FTS RRF RAG, LangGraph multi-agent discovery with mandatory `interrupt()` human approval, reproducible evals, Redis worker (`14/14` pytest passing, `ruff` 0 errors).
-- [x] **Stage 4**: Read-only Claude Atlas MCP server (`mcp` v2 `MCPServer` with 6 read-only tools) and standalone A2A interoperable agent (`a2a-sdk` v1.4 `AgentCard` + JSON-RPC `SendMessage` + REST dispatcher).
-- [x] **Stage 5**: Next.js App Router editorial UI (light warm ivory/terracotta/charcoal design, Motion animations, Discovery, Side-by-side Compare, Education + Sanity integration, Creative Studio, Development, Automation, Mastery + Token/Cache Simulator, RAG Assistant).
-- [x] **Stage 6**: Auth.js v5 + RBAC, Marketplace submissions & moderation queue, Community profiles/discussions/reporting, User Dashboard, and Admin Governance/Observability Console.
-- [x] **Stage 7**: Automated verification suites (`tsc`, `eslint`, `vitest`, `next build`, `pytest`, `ruff`), Playwright E2E spec, `docs/ARCHITECTURE.md`, and `docs/DEPLOYMENT.md`.
+- [x] **Stages 1–7 (Core Claude Atlas)**: Monorepo, 32-table PostgreSQL + `pgvector` schema, Sanity CMS, FastAPI GenAI/RAG/Guardrails/Cost/LangGraph HITL/Evals, Read-Only MCP server, Standalone A2A Agent, Editorial Next.js App Router UI, Auth.js v5 + RBAC, Marketplace, Community, Dashboard, Admin Console, and E2E tests.
+- [x] **YouTube Extension Phase 1**: 16 normalized PostgreSQL tables (`0002_youtube_learning_hub.sql`), Drizzle schema, and verified seed dataset (4 channels, 5 categories, 12 topics, 12 verified YouTube videos, 3 playlists, 2 multi-format learning paths).
+- [x] **YouTube Extension Phase 2**: `YouTubeProvider` abstraction (`YouTubeDataAPIProvider` + `PublicYouTubeProvider`), Redis search caching, duplicate detection, availability rechecks, RAG video indexing (`metadata_only` vs `transcript` provenance), and grounded assistant video recommendations.
+- [x] **YouTube Extension Phase 3**: **Video Learning** navigation hub (`/videos`, `/videos/[slug]`, `/videos/topics`, `/videos/topics/[slug]`, `/videos/learning-paths`, `/videos/creators`, `/videos/playlists`, `/videos/search`) + unified `/api/search` + official privacy-enhanced YouTube embed player with graceful unavailable/embed-disabled fallbacks.
+- [x] **YouTube Extension Phase 4**: User video bookmarks & watch progress APIs, Admin video discovery/approval/recheck/archive governance, and read-only MCP `search_videos` & `get_video_details` tools.
+- [x] **YouTube Extension Phase 5**: Full verification suite (`tsc`, `eslint`, `vitest`, `next build`, `playwright`, `ruff`, `pytest`) and mentor documentation.

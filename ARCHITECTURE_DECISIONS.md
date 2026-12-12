@@ -5,20 +5,19 @@ Architectural Decision Records (ADRs) for **Claude Atlas**.
 ---
 
 ## ADR-001: Polyglot Monorepo (Next.js App Router + Python FastAPI)
-- **Context**: Claude Atlas needs an editorial SSR web platform with Auth.js + Drizzle ORM, alongside deep GenAI workflows (LangChain, LangGraph, LangSmith, MCP, A2A, pgvector RAG).
-- **Decision**: Keep Next.js App Router (`apps/web`) for UI, SSR, Auth.js, and relational BFF routes; isolate all LLM orchestration, embeddings, RAG, and LangGraph state machines inside a dedicated Python FastAPI service (`services/genai`), plus standalone `services/mcp` and `services/a2a`.
-- **Alternatives Considered**:
-  1. Pure TypeScript (`langchainjs` inside Next.js API routes) — rejected because Python has first-class LangGraph checkpointing, `a2a-sdk`, `mcp` server ergonomics, and cleaner long-running worker separation.
-  2. Pure Python (FastAPI + Jinja/HTMX) — rejected because rich interactive editorial UI, React Motion, shadcn/ui, and Auth.js SSR ergonomics are substantially stronger in Next.js App Router.
-- **Trade-offs**: Adds cross-service HTTP boundaries and internal service token verification, mitigated by typed Pydantic/Zod contracts and Docker Compose orchestration.
+- Keep Next.js App Router (`apps/web`) for UI, SSR, Auth.js, and relational BFF routes; isolate LLM orchestration, embeddings, RAG, and LangGraph state machines inside `services/genai`, plus standalone `services/mcp` and `services/a2a`.
 
 ## ADR-002: Split Source of Truth (PostgreSQL vs. Sanity CMS)
-- **Context**: The platform hosts both operational relational data (users, RBAC, tools, reviews, progress, audit logs, vector chunks) and long-form editorial content (tutorials, courses, creative studio guides).
-- **Decision**: Sanity CMS owns editorial document bodies and media. PostgreSQL stores only normalized `tutorials_metadata` (referencing Sanity `sanity_document_id` and `slug`) alongside operational tables and `document_chunks` for RAG.
-- **Alternatives Considered**: Storing markdown blobs in PostgreSQL — rejected because non-developer editors lose structured CMS workflows, versioning, and media pipelines, and duplicating full editorial bodies in Postgres violates single-source-of-truth rules.
-- **Trade-offs**: Requires webhook/sync job to refresh `tutorials_metadata` and RAG `document_chunks` when Sanity documents publish.
+- Sanity CMS owns rich editorial articles/tutorials; PostgreSQL stores relational `tutorials_metadata` (`sanity_document_id`) and derived `document_chunks` for RAG.
 
 ## ADR-003: Distinct Internal LangGraph Orchestration vs. External A2A Protocol
-- **Context**: Multi-agent discovery pipelines need tight state persistence and human-in-the-loop interrupts, whereas external agents need standardized discovery and task exchange.
-- **Decision**: Use LangGraph with PostgreSQL checkpointing for internal multi-agent workflows (`services/genai`), and expose an independent A2A server (`services/a2a`) implementing the official A2A specification (`AgentCard` + JSON-RPC/HTTP tasks).
-- **Trade-offs**: Clear protocol boundary prevents tight coupling of internal graph state to external callers.
+- LangGraph handles internal stateful workflows (`DiscoveryState`); `services/a2a` exposes `AgentCard` and JSON-RPC `SendMessage` via official `a2a-sdk`.
+
+## ADR-004: Provider Abstraction & Legal Embedding for YouTube Learning Hub
+- **Context**: Development environments may have research/browsing tools or optional `YOUTUBE_API_KEY`, whereas deployed production servers must never rely on developer-session browsing or prohibited HTML scraping.
+- **Decision**: Implement `YouTubeProvider` with `YouTubeDataAPIProvider` (official Data API v3 when `YOUTUBE_API_KEY` is present) and `PublicYouTubeProvider` (official YouTube oEmbed + official channel Atom RSS feeds + manual HTTPS URL intake when `YOUTUBE_API_KEY` is absent). Render videos strictly via the official `youtube-nocookie.com/embed/<id>` iframe with graceful fallbacks for `unavailable`, `private`, `deleted`, `age_restricted`, and `embed_disabled` states. Never download or rehost video binaries.
+- **Trade-offs**: Without `YOUTUBE_API_KEY`, keyword search spans curated official Atom feeds rather than global YouTube search; however, manual HTTPS URL intake + oEmbed verification still works reliably with zero API key dependency.
+
+## ADR-005: Metadata vs. Transcript Provenance in Video RAG
+- **Context**: Many YouTube videos do not provide accessible, permitted transcripts.
+- **Decision**: `ingest_video_to_rag` explicitly stamps `metadata.grounding_type` as `"transcript"` or `"metadata_only"`, and the RAG system prompt + UI badges strictly distinguish metadata-based recommendations from transcript-backed summaries so the assistant never pretends to have watched a video or fabricates timestamps.

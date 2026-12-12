@@ -23,11 +23,26 @@ test.describe("Claude Atlas Public & Auth Routes", () => {
       "/marketplace",
       "/community",
       "/assistant",
+      "/videos",
+      "/videos/mastering-claude-code-in-30-minutes",
+      "/videos/topics",
+      "/videos/topics/claude-code",
+      "/videos/learning-paths",
+      "/videos/creators",
+      "/videos/playlists",
+      "/videos/search",
     ];
     for (const route of routes) {
       const resp = await page.goto(route);
       expect(resp?.status()).toBeLessThan(400);
     }
+  });
+
+  test("video detail renders YouTube embed player and open-on-YouTube link", async ({ page }) => {
+    await page.goto("/videos/mastering-claude-code-in-30-minutes");
+    await expect(page.getByRole("heading", { name: /Mastering Claude Code in 30 minutes/i })).toBeVisible();
+    await expect(page.locator('iframe[src*="youtube-nocookie.com/embed/6eBSHbLKuN0"]')).toBeVisible();
+    await expect(page.getByRole("link", { name: /Open on YouTube/i })).toBeVisible();
   });
 
   test("protected dashboard and admin routes redirect unauthenticated users", async ({ page }) => {

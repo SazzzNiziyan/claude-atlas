@@ -39,6 +39,8 @@ export function SiteFooter() {
             </h4>
             <ul className="mt-3 space-y-2 text-sm text-[#4B4742]">
               <li><Link href="/learn" className="hover:text-[#C2593F]">Learning Paths &amp; Courses</Link></li>
+              <li><Link href="/videos" className="hover:text-[#C2593F]">Video Learning Hub</Link></li>
+              <li><Link href="/videos/learning-paths" className="hover:text-[#C2593F]">Video Learning Paths</Link></li>
               <li><Link href="/creative-studio" className="hover:text-[#C2593F]">Creative Studio</Link></li>
               <li><Link href="/development" className="hover:text-[#C2593F]">GenAI &amp; Code Development</Link></li>
               <li><Link href="/automation" className="hover:text-[#C2593F]">n8n &amp; Browser Automation</Link></li>

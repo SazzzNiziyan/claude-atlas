@@ -30,6 +30,7 @@ from app.security.guardrails import (
     validate_citations,
     validate_input_payload,
 )
+from app.youtube.discovery import recommend_indexed_videos
 
 
 class MissingLLMConfigError(RuntimeError):
@@ -59,6 +60,7 @@ class RagAnswerResponse:
     latency_ms: int
     citations_valid: bool
     guardrail_flags: list[str] = field(default_factory=list)
+    video_recommendations: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _format_context_block(chunks: list[dict[str, Any]]) -> str:
@@ -123,6 +125,7 @@ def answer_with_rag(
     cache: SemanticCache | None = None,
     retriever_fn: Callable[[str], list[RetrievedChunk]] | None = None,
     llm_fn: Callable[[str, str, str], tuple[str, int, int, int]] | None = None,
+    video_recommender_fn: Callable[[str], list[dict[str, Any]]] | None = None,
     redis_client: Any = None,
 ) -> RagAnswerResponse:
     """
@@ -166,6 +169,7 @@ def answer_with_rag(
             latency_ms=latency_ms,
             citations_valid=cached.get("citations_valid", True),
             guardrail_flags=["semantic_cache_hit"],
+            video_recommendations=cached.get("video_recommendations", []),
         )
 
     # Retrieve approved chunks
@@ -215,7 +219,9 @@ def answer_with_rag(
         "You are the Claude Atlas Knowledge Assistant (an independent educational platform, "
         "not an official Anthropic product). Answer accurately using ONLY the approved context "
         "chunks provided. Every factual claim MUST include an inline citation formatted exactly as "
-        "[chunk:<chunk_id>]. If the context is insufficient, explicitly state what is missing."
+        "[chunk:<chunk_id>]. For YouTube resources, clearly distinguish metadata-based recommendations "
+        "from transcript-backed summaries, never pretend to have watched a video without transcript text, "
+        "and never invent timestamps or video URLs. If context is insufficient, state what is missing."
     )
 
     if llm_fn is not None:
@@ -297,6 +303,12 @@ def answer_with_rag(
         False,
     )
 
+    video_recs = (
+        video_recommender_fn(clean_query)
+        if video_recommender_fn is not None
+        else recommend_indexed_videos(clean_query, limit=3)
+    )
+
     if citations_ok and not quality.flagged:
         cache_store.set(
             clean_query,
@@ -305,6 +317,7 @@ def answer_with_rag(
                 "citations": [c.__dict__ for c in citations],
                 "model": model_name,
                 "citations_valid": citations_ok,
+                "video_recommendations": video_recs,
             },
             source_type_filter or "",
         )
@@ -321,4 +334,5 @@ def answer_with_rag(
         latency_ms=latency_ms,
         citations_valid=citations_ok,
         guardrail_flags=flags,
+        video_recommendations=video_recs,
     )

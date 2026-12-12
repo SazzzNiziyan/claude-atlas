@@ -6,6 +6,7 @@ import { hasAnyRole } from "@/lib/rbac";
 const PRIMARY_NAV = [
   { href: "/discover", label: "Discover" },
   { href: "/learn", label: "Learn" },
+  { href: "/videos", label: "Video Learning" },
   { href: "/creative-studio", label: "Creative Studio" },
   { href: "/development", label: "Development" },
   { href: "/automation", label: "Automation" },

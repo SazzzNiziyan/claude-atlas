@@ -61,6 +61,18 @@ def create_mcp_server(repo: ReadOnlyCatalogRepository | None = None) -> MCPServe
             return {"found": False, "slug": slug}
         return {"found": True, "learning_path": path_item}
 
+    @mcp.tool(description="Search published, human-approved YouTube learning videos.")
+    def search_videos(query: str = "", difficulty: str = "", limit: int = 10) -> dict[str, Any]:
+        items = catalog.search_videos(query=query, difficulty=difficulty, limit=limit)
+        return {"count": len(items), "videos": items}
+
+    @mcp.tool(description="Get curated video details, channel metadata, and availability by slug.")
+    def get_video_details(slug: str) -> dict[str, Any]:
+        video = catalog.get_video_details(slug=slug)
+        if not video:
+            return {"found": False, "slug": slug}
+        return {"found": True, "video": video}
+
     return mcp
 
 

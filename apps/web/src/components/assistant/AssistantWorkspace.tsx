@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, BookOpen, CheckCircle2, Cpu, Send, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, BookOpen, CheckCircle2, Cpu, PlayCircle, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Input } from "@/components/ui/primitives";
 
@@ -12,6 +13,16 @@ interface Citation {
   source_type: string;
   source_url: string;
   snippet: string;
+}
+
+interface VideoRecommendation {
+  slug: string;
+  youtube_video_id: string;
+  title: string;
+  canonical_url: string;
+  channel_name?: string;
+  why_useful?: string;
+  grounding_basis?: string;
 }
 
 interface AssistantReply {
@@ -27,13 +38,14 @@ interface AssistantReply {
   latency_ms: number;
   citations_valid: boolean;
   guardrail_flags: string[];
+  video_recommendations?: VideoRecommendation[];
 }
 
 const SUGGESTED_PROMPTS = [
+  "I want to learn MCP from beginner to advanced.",
+  "Find videos explaining LangGraph state management and subagents.",
   "Which MCP server lets Claude Desktop inspect PostgreSQL schemas safely?",
   "How does Anthropic ephemeral prompt caching reduce token spend?",
-  "How should I verify webhooks between n8n and Claude?",
-  "What is the recommended learning path for Claude Code?",
 ];
 
 export function AssistantWorkspace() {
@@ -104,6 +116,7 @@ export function AssistantWorkspace() {
               <option value="">All Approved Sources</option>
               <option value="tool_entry">Tools &amp; MCP Directory</option>
               <option value="sanity_tutorial">Tutorials &amp; Guides</option>
+              <option value="youtube_video">Video Learning Hub</option>
               <option value="workflow">Automation Workflows</option>
             </select>
             <Button type="submit" disabled={loading || query.trim().length < 2}>
@@ -215,6 +228,47 @@ export function AssistantWorkspace() {
                   </li>
                 ))}
               </ul>
+            )}
+
+            {reply.video_recommendations && reply.video_recommendations.length > 0 && (
+              <div className="mt-6 border-t border-[#EDE7D9] pt-5">
+                <h4 className="font-editorial flex items-center gap-2 text-base font-semibold text-[#1A1918]">
+                  <PlayCircle className="h-4 w-4 text-[#C2593F]" />
+                  Grounded Video Recommendations
+                </h4>
+                <ul className="mt-3 space-y-2.5">
+                  {reply.video_recommendations.map((v) => (
+                    <li
+                      key={v.youtube_video_id}
+                      className="rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] p-3 text-xs"
+                    >
+                      <Link
+                        href={`/videos/${v.slug}`}
+                        className="font-semibold text-[#1A1918] hover:text-[#C2593F]"
+                      >
+                        {v.title}
+                      </Link>
+                      {v.channel_name && (
+                        <p className="mt-0.5 text-[#767067]">{v.channel_name}</p>
+                      )}
+                      {v.why_useful && <p className="mt-1 text-[#5E5A54]">{v.why_useful}</p>}
+                      <div className="mt-2 flex items-center justify-between">
+                        <Badge tone="neutral">
+                          {v.grounding_basis === "transcript" ? "Transcript-backed" : "Metadata-based"}
+                        </Badge>
+                        <a
+                          href={v.canonical_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-medium text-[#C2593F] hover:underline"
+                        >
+                          YouTube &rarr;
+                        </a>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </Card>
         </div>
