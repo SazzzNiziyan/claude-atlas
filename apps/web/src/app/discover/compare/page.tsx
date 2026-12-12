@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CheckCircle2, Minus } from "lucide-react";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { listPublishedTools } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -33,23 +33,28 @@ export default async function CompareToolsPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5DEC9] pb-6">
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Discover", href: "/discover" },
+          { label: "Compare Tools" },
+        ]}
+      />
+
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-edge pb-6">
         <div>
           <Badge tone="terracotta">Side-by-Side Comparison</Badge>
-          <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+          <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
             Compare Capabilities &amp; Surface Support
           </h1>
         </div>
-        <Link href="/discover" className="text-sm font-medium text-[#C2593F] hover:underline">
+        <Link href="/discover" className="text-sm font-medium text-accent-text hover:underline">
           &larr; Back to Discovery
         </Link>
       </div>
 
-      {/* Quick selector */}
       <Card className="mt-6 p-4">
-        <p className="text-xs font-medium text-[#5E5A54]">
-          Quick presets:
-        </p>
+        <p className="text-xs font-medium text-ink-muted">Quick presets:</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {allTools.slice(0, 12).map((t) => {
             const isSelected = selected.some((s) => s.slug === t.slug);
@@ -60,10 +65,10 @@ export default async function CompareToolsPage({
               <Link
                 key={t.slug}
                 href={`/discover/compare?tools=${nextSlugs.join(",")}`}
-                className={`rounded-full border px-3 py-1 text-xs ${
+                className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                   isSelected
-                    ? "border-[#C2593F] bg-[#F7EAE6] font-medium text-[#9E3D26]"
-                    : "border-[#E5DEC9] bg-[#FAF8F4] text-[#5E5A54]"
+                    ? "border-accent-border bg-accent-soft font-medium text-accent-text"
+                    : "border-edge bg-elevated text-ink-muted hover:text-ink"
                 }`}
               >
                 {isSelected ? "✓ " : "+ "}
@@ -75,20 +80,20 @@ export default async function CompareToolsPage({
       </Card>
 
       {selected.length === 0 ? (
-        <Card className="mt-6 p-8 text-sm text-[#5E5A54]">
+        <Card className="mt-6 p-8 text-sm text-ink-muted">
           Select up to 3 tools above to compare them side by side.
         </Card>
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-xl border border-[#E5DEC9] bg-[#FFFDF9]">
+        <div className="mt-6 overflow-x-auto rounded-xl border border-edge bg-surface shadow-[var(--shadow-card)]">
           <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="border-b border-[#E5DEC9] bg-[#F3EFE6]">
+            <thead className="border-b border-edge bg-elevated">
               <tr>
-                <th className="p-4 font-semibold text-[#5E5A54]">Attribute</th>
+                <th className="p-4 font-semibold text-ink-muted">Attribute</th>
                 {selected.map((t) => (
                   <th key={t.slug} className="p-4">
                     <Link
                       href={`/discover/${t.slug}`}
-                      className="font-editorial text-lg font-semibold text-[#1A1918] hover:text-[#C2593F]"
+                      className="font-editorial text-lg font-semibold text-ink hover:text-accent-text"
                     >
                       {t.name}
                     </Link>
@@ -96,51 +101,51 @@ export default async function CompareToolsPage({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EDE7D9]">
+            <tbody className="divide-y divide-edge">
               <tr>
-                <td className="p-4 font-medium text-[#5E5A54]">Source Origin</td>
+                <td className="p-4 font-medium text-ink-muted">Source Origin</td>
                 {selected.map((t) => (
-                  <td key={t.slug} className="p-4 text-xs">
+                  <td key={t.slug} className="p-4 text-xs text-ink">
                     {t.isOfficial ? "Official" : "Community"}
                     {t.sourceName ? ` · ${t.sourceName}` : ""}
                   </td>
                 ))}
               </tr>
               <tr>
-                <td className="p-4 font-medium text-[#5E5A54]">Type</td>
+                <td className="p-4 font-medium text-ink-muted">Type</td>
                 {selected.map((t) => (
-                  <td key={t.slug} className="p-4 uppercase text-xs font-semibold text-[#C2593F]">
+                  <td key={t.slug} className="p-4 text-xs font-semibold uppercase text-accent-text">
                     {t.toolType}
                   </td>
                 ))}
               </tr>
               <tr>
-                <td className="p-4 font-medium text-[#5E5A54]">Latest Version</td>
+                <td className="p-4 font-medium text-ink-muted">Latest Version</td>
                 {selected.map((t) => (
-                  <td key={t.slug} className="font-mono-code p-4 text-xs">
+                  <td key={t.slug} className="font-mono-code p-4 text-xs text-ink">
                     {t.latestVersion ?? "—"}
                   </td>
                 ))}
               </tr>
               <tr>
-                <td className="p-4 font-medium text-[#5E5A54]">Pricing</td>
+                <td className="p-4 font-medium text-ink-muted">Pricing</td>
                 {selected.map((t) => (
-                  <td key={t.slug} className="p-4 capitalize">
+                  <td key={t.slug} className="p-4 capitalize text-ink">
                     {t.pricingModel.replace("_", " ")}
                   </td>
                 ))}
               </tr>
               <tr>
-                <td className="p-4 font-medium text-[#5E5A54]">Average Rating</td>
+                <td className="p-4 font-medium text-ink-muted">Average Rating</td>
                 {selected.map((t) => (
-                  <td key={t.slug} className="p-4 font-medium">
+                  <td key={t.slug} className="p-4 font-medium text-ink">
                     {Number(t.averageRating).toFixed(2)} ({t.ratingCount})
                   </td>
                 ))}
               </tr>
               {SURFACES.map((surface) => (
                 <tr key={surface}>
-                  <td className="p-4 font-medium text-[#5E5A54] capitalize">
+                  <td className="p-4 font-medium capitalize text-ink-muted">
                     {surface.replace("_", " ")}
                   </td>
                   {selected.map((t) => {
@@ -148,12 +153,12 @@ export default async function CompareToolsPage({
                     return (
                       <td key={t.slug} className="p-4">
                         {match ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#265B3F]">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-verified">
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                             {match.status}
                           </span>
                         ) : (
-                          <Minus className="h-4 w-4 text-[#B5AEA2]" />
+                          <Minus className="h-4 w-4 text-ink-subtle" aria-hidden="true" />
                         )}
                       </td>
                     );

@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { LearningPathChecklist } from "@/components/videos/LearningPathChecklist";
-import { Badge } from "@/components/ui/primitives";
+import { Badge, Breadcrumbs } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { userLearningPathProgress } from "@/db/schema";
 import { listVideoLearningPaths } from "@/lib/videos";
@@ -33,15 +32,20 @@ export default async function VideoLearningPathsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-      <Link href="/videos" className="text-xs font-medium text-[#C2593F] hover:underline">
-        &larr; Back to Video Learning Hub
-      </Link>
-      <div className="mt-4 border-b border-[#E5DEC9] pb-6">
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Video Learning Hub", href: "/videos" },
+          { label: "Learning Paths" },
+        ]}
+      />
+
+      <div className="border-b border-edge pb-6">
         <Badge tone="terracotta">Structured Multi-Format Curriculum</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
           Video-Based Learning Paths
         </h1>
-        <p className="mt-2 text-sm text-[#5E5A54]">
+        <p className="mt-2 text-sm text-ink-muted">
           Combine official masterclasses, documentation, tool setup, written guides, and hands-on projects.
         </p>
       </div>

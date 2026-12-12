@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { MessageSquare, Users } from "lucide-react";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { comments, users } from "@/db/schema";
 
@@ -73,33 +73,35 @@ export default async function CommunityPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="border-b border-[#E5DEC9] pb-8">
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Community" }]} />
+
+      <div className="border-b border-edge pb-8">
         <Badge tone="terracotta">Community &amp; Contributors</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
           Builders, Editors &amp; Discussions
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[#5E5A54]">
+        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Explore contributor profiles, recent technical discussions, and verified community feedback.
         </p>
       </div>
 
       <section className="mt-8">
-        <h2 className="font-editorial flex items-center gap-2 text-2xl font-semibold text-[#1A1918]">
-          <Users className="h-5 w-5 text-[#C2593F]" />
+        <h2 className="font-editorial flex items-center gap-2 text-2xl font-semibold text-ink">
+          <Users className="h-5 w-5 text-accent-text" aria-hidden="true" />
           Contributors
         </h2>
         <div className="mt-4 grid gap-5 md:grid-cols-3">
           {contributors.map((c) => (
             <Link key={c.username} href={`/community/${c.username}`}>
-              <Card className="h-full p-6 hover:border-[#C2593F]/60">
-                <h3 className="font-editorial text-xl font-semibold text-[#1A1918]">
+              <Card variant="interactive" className="h-full p-6">
+                <h3 className="font-editorial text-xl font-semibold text-ink">
                   {c.name}
                 </h3>
-                <p className="text-xs font-medium text-[#C2593F]">@{c.username}</p>
+                <p className="text-xs font-medium text-accent-text">@{c.username}</p>
                 {c.headline && (
-                  <p className="mt-2 text-xs font-medium text-[#4B4742]">{c.headline}</p>
+                  <p className="mt-2 text-xs font-medium text-ink">{c.headline}</p>
                 )}
-                {c.bio && <p className="mt-2 text-sm text-[#5E5A54]">{c.bio}</p>}
+                {c.bio && <p className="mt-2 text-sm text-ink-muted">{c.bio}</p>}
               </Card>
             </Link>
           ))}
@@ -107,25 +109,25 @@ export default async function CommunityPage() {
       </section>
 
       <section className="mt-12">
-        <h2 className="font-editorial flex items-center gap-2 text-2xl font-semibold text-[#1A1918]">
-          <MessageSquare className="h-5 w-5 text-[#C2593F]" />
+        <h2 className="font-editorial flex items-center gap-2 text-2xl font-semibold text-ink">
+          <MessageSquare className="h-5 w-5 text-accent-text" aria-hidden="true" />
           Recent Discussions
         </h2>
         {discussions.length === 0 ? (
-          <Card className="mt-4 p-6 text-sm text-[#5E5A54]">
+          <Card className="mt-4 p-6 text-sm text-ink-muted">
             No discussions posted yet. Visit any tool or tutorial page to start a technical conversation.
           </Card>
         ) : (
           <div className="mt-4 space-y-3">
             {discussions.map((d) => (
               <Card key={d.id} className="p-5">
-                <div className="flex items-center justify-between text-xs text-[#767067]">
-                  <Link href={`/community/${d.authorUsername}`} className="font-medium text-[#1A1918] hover:text-[#C2593F]">
+                <div className="flex items-center justify-between text-xs text-ink-subtle">
+                  <Link href={`/community/${d.authorUsername}`} className="font-medium text-ink hover:text-accent-text">
                     {d.authorName} (@{d.authorUsername})
                   </Link>
                   <span>{d.createdAt.toLocaleDateString()}</span>
                 </div>
-                <p className="mt-2 text-sm text-[#4B4742]">{d.body}</p>
+                <p className="mt-2 text-sm text-ink-muted">{d.body}</p>
               </Card>
             ))}
           </div>

@@ -61,3 +61,19 @@ Chronological engineering log of all stages built in **Claude Atlas**.
   - `apps/web/src/app/api/search/route.ts`, `apps/web/src/app/videos/search/page.tsx`
   - `apps/web/src/app/api/admin/sources/route.ts`, `apps/web/src/app/admin/page.tsx`, `apps/web/src/components/admin/AdminConsoleClient.tsx`
 - **Tests & Docs**: `apps/web/src/app/api/__tests__/security-and-api.test.ts`, `apps/web/e2e/smoke.spec.ts`, `docs/DATABASE.md`, and all mentor documentation.
+
+---
+
+## Complete UI/UX Improvement & Dark Mode Redesign
+**Date**: 2026-12-12
+
+### Files Added / Modified
+- **Design Tokens & Theme System**:
+  - `apps/web/src/app/globals.css` — WCAG 2.2 AA Light (`#F5F1E8` canvas, `#FFFFFF` surface, `#242321` ink, `#635F59` secondary ink, `#B95032` solid accent) & Dark (`#171717` canvas, `#232323` surface, `#2B2B2B` elevated, `#F5F3EF` ink, `#AAA49C` secondary, `#E58B6B` accent) tokens + `@custom-variant dark` + `@theme inline` + reduced-motion CSS.
+  - `apps/web/src/components/theme/ThemeProvider.tsx`, `apps/web/src/app/api/preferences/route.ts`, `apps/web/src/app/layout.tsx` (zero-FOUC `<head>` blocking initializer + `#main-content` skip link).
+- **Navigation & Footer**:
+  - `apps/web/src/components/layout/{SiteHeaderClient,SiteHeader,SiteFooter}.tsx` — 6-group mega-dropdown navbar, single-line desktop triggers (`whitespace-nowrap`), accessible expandable mobile drawer, search & theme switcher.
+- **Standardized Primitives & Pages**:
+  - `apps/web/src/components/ui/{button,primitives,code-block,motion-reveal}.tsx` — Standardized `Select`, `Breadcrumbs`, `AlertBanner`, `ProgressBar`, `EmptyState`, `Skeleton`, `CodeBlock`, reduced-motion support.
+  - Migrated all pages & interactive components (`/`, `/discover*`, `/learn*` w/ `65ch` reading width + sticky TOC sidebar, `/videos*`, `/creative-studio`, `/development`, `/automation`, `/mastery`, `/marketplace*`, `/community*`, `/assistant`, `/dashboard` w/ theme selector, `/admin` w/ source & queue table filtering).
+- **Verification**: Updated `security-and-api.test.ts` and `apps/web/e2e/smoke.spec.ts` (navbar height check, Light/Dark/System reload FOUC test, 7-viewport overflow check across 320px–1920px).

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { TokenCostCalculator } from "@/components/mastery/TokenCostCalculator";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { listTutorialsMetadata } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -29,12 +29,14 @@ export default async function MasteryPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="border-b border-[#E5DEC9] pb-8">
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Mastery" }]} />
+
+      <div className="border-b border-edge pb-8">
         <Badge tone="terracotta">Mastery &amp; Cost Engineering</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
           Prompt Engineering, Context Hygiene, Caching &amp; Security
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[#5E5A54]">
+        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Optimize latency, token budgets, model routing, and deterministic safety boundaries.
         </p>
       </div>
@@ -42,10 +44,10 @@ export default async function MasteryPage() {
       <div className="mt-8 grid gap-5 md:grid-cols-2">
         {MASTERY_TOPICS.map((item) => (
           <Card key={item.title} className="p-6">
-            <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+            <h2 className="font-editorial text-xl font-semibold text-ink">
               {item.title}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#5E5A54]">{item.body}</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">{item.body}</p>
           </Card>
         ))}
       </div>
@@ -55,17 +57,17 @@ export default async function MasteryPage() {
       </section>
 
       <section className="mt-10">
-        <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+        <h2 className="font-editorial text-2xl font-semibold text-ink">
           Deep-Dive Mastery Guides
         </h2>
         <div className="mt-4 grid gap-5 md:grid-cols-2">
           {tutorials.map((tut) => (
             <Link key={tut.slug} href={`/learn/${tut.slug}`}>
-              <Card className="p-6 hover:border-[#C2593F]/60">
-                <h3 className="font-editorial text-xl font-semibold text-[#1A1918]">
+              <Card variant="interactive" className="p-6">
+                <h3 className="font-editorial text-xl font-semibold text-ink">
                   {tut.title}
                 </h3>
-                <p className="mt-2 text-sm text-[#5E5A54]">{tut.summary}</p>
+                <p className="mt-2 text-sm text-ink-muted">{tut.summary}</p>
               </Card>
             </Link>
           ))}

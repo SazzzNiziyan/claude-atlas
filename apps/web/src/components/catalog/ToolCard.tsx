@@ -26,7 +26,7 @@ export function ToolCard({
   compareHref?: string;
 }) {
   return (
-    <Card className="flex h-full flex-col justify-between p-6 transition-colors hover:border-[#C2593F]/50">
+    <Card variant="interactive" className="flex h-full flex-col justify-between p-6">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -37,22 +37,22 @@ export function ToolCard({
           </div>
           {tool.verificationStatus === "verified" && (
             <Badge tone="verified">
-              <CheckCircle2 className="h-3 w-3" />
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
               Verified
             </Badge>
           )}
         </div>
 
         <Link href={`/discover/${tool.slug}`} className="group mt-4 block">
-          <h3 className="font-editorial text-xl font-semibold text-[#1A1918] group-hover:text-[#C2593F]">
+          <h3 className="font-editorial text-xl font-semibold text-ink transition-colors group-hover:text-accent-text">
             {tool.name}
           </h3>
         </Link>
-        <p className="mt-2 text-sm leading-relaxed text-[#5E5A54]">
+        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-muted">
           {tool.tagline}
         </p>
         {tool.sourceName && (
-          <p className="mt-2 text-[11px] font-medium text-[#767067]">
+          <p className="mt-2 text-xs font-medium text-ink-subtle">
             Source: {tool.sourceName}
           </p>
         )}
@@ -61,7 +61,7 @@ export function ToolCard({
           {tool.compatibility.slice(0, 3).map((c) => (
             <span
               key={c.surface}
-              className="rounded border border-[#E5DEC9] bg-[#FAF8F4] px-2 py-0.5 text-[11px] font-medium text-[#5E5A54]"
+              className="rounded-md border border-edge bg-elevated px-2 py-0.5 text-[11px] font-medium text-ink-muted"
             >
               {c.surface.replace("_", " ")}
             </span>
@@ -69,10 +69,13 @@ export function ToolCard({
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-between border-t border-[#EDE7D9] pt-4 text-xs text-[#5E5A54]">
+      <div className="mt-6 flex items-center justify-between border-t border-edge pt-4 text-xs text-ink-muted">
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1 font-medium text-[#1A1918]">
-            <Star className="h-3.5 w-3.5 fill-[#C2593F] text-[#C2593F]" />
+          <span className="inline-flex items-center gap-1 font-medium text-ink">
+            <Star
+              className="h-3.5 w-3.5 fill-accent text-accent-text"
+              aria-hidden="true"
+            />
             {Number(tool.averageRating).toFixed(1)}
           </span>
           <span className="capitalize">{tool.pricingModel.replace("_", " ")}</span>
@@ -82,17 +85,17 @@ export function ToolCard({
           {compareHref && (
             <Link
               href={compareHref}
-              className="font-medium text-[#5E5A54] hover:text-[#1A1918]"
+              className="font-medium text-ink-muted hover:text-ink"
             >
               Compare
             </Link>
           )}
           <Link
             href={`/discover/${tool.slug}`}
-            className="inline-flex items-center gap-1 font-medium text-[#C2593F] hover:text-[#A74730]"
+            className="inline-flex items-center gap-1 font-medium text-accent-text hover:underline"
           >
             Inspect
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>

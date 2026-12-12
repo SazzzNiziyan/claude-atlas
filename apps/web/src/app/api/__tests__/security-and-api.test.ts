@@ -27,6 +27,10 @@ import {
   GET as adminSourcesGet,
   POST as adminSourcesPost,
 } from "@/app/api/admin/sources/route";
+import {
+  GET as preferencesGet,
+  PUT as preferencesPut,
+} from "@/app/api/preferences/route";
 import { POST as sanityWebhookPost } from "@/app/api/webhooks/sanity/route";
 import { GET as searchGet } from "@/app/api/search/route";
 
@@ -65,6 +69,15 @@ describe("API Authentication, RBAC & Security Boundaries", () => {
       () => adminVideoManagePost(makeJsonReq("http://localhost/api/admin/videos/manage")),
       () => adminSourcesGet(),
       () => adminSourcesPost(makeJsonReq("http://localhost/api/admin/sources")),
+      () => preferencesGet(),
+      () =>
+        preferencesPut(
+          new Request("http://localhost/api/preferences", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ theme: "dark" }),
+          }),
+        ),
     ];
 
     for (const call of protectedHandlers) {
@@ -99,6 +112,15 @@ describe("API Authentication, RBAC & Security Boundaries", () => {
       const res = await call();
       expect(res.status).toBe(403);
     }
+
+    const badThemeRes = await preferencesPut(
+      new Request("http://localhost/api/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme: "neon_invalid" }),
+      }),
+    );
+    expect(badThemeRes.status).toBe(400);
   });
 
   it("rejects non-HTTPS source URLs on community submissions", async () => {

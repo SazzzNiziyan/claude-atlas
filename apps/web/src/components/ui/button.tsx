@@ -3,22 +3,24 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2593F] disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
   {
     variants: {
       variant: {
-        primary: "bg-[#C2593F] text-white hover:bg-[#A74730]",
+        primary: "bg-accent text-on-accent hover:bg-accent-hover shadow-xs",
         secondary:
-          "bg-[#F3EFE6] text-[#1A1918] border border-[#E5DEC9] hover:bg-[#EAE3D3]",
+          "bg-muted text-ink border border-edge hover:border-edge-strong hover:bg-elevated",
         outline:
-          "border border-[#D8D0BE] bg-[#FFFDF9] text-[#1A1918] hover:bg-[#F3EFE6]",
-        ghost: "text-[#5E5A54] hover:text-[#1A1918] hover:bg-[#F3EFE6]",
-        danger: "bg-[#9E2A2B] text-white hover:bg-[#7F2021]",
+          "border border-edge-strong bg-surface text-ink hover:bg-elevated",
+        ghost: "text-ink-muted hover:text-ink hover:bg-muted",
+        danger:
+          "bg-danger-soft text-danger border border-danger-border hover:opacity-90",
       },
       size: {
-        sm: "h-8 px-3 text-xs",
+        sm: "h-9 px-3 text-xs",
         md: "h-10 px-4",
         lg: "h-11 px-6 text-base",
+        icon: "h-10 w-10",
       },
     },
     defaultVariants: {
@@ -42,3 +44,4 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ),
 );
 Button.displayName = "Button";
+export { buttonVariants };

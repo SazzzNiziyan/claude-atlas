@@ -27,3 +27,9 @@ Curated system-design and implementation interview questions grounded in **Claud
    **A:** `deduplicate_candidates` normalizes canonical URLs and `(tool_type, name)` keys, always selecting `is_official=True` as the primary canonical `tools` row while linking secondary appearances through `tool_source_provenance`. Administrators can also merge any remaining duplicate manually via `/api/admin/sources` (`merge_duplicate`).
 10. **Q: Why must AI-discovered or external-source updates queue for human approval instead of going live immediately?**
     **A:** Upstream community feeds can contain prompt injections, broken or malicious URLs, or misclassified security permissions. Routing synced candidates to `review_queues` (`status='pending'`) preserves a mandatory human gate enforced at the API/DB boundary.
+
+## UI/UX Architecture, Dark Mode & Accessibility
+11. **Q: How did you eliminate dark-mode flashing (FOUC) in Next.js App Router SSR?**
+    **A:** Since the server does not know a guest visitor's `localStorage` choice or OS color scheme, we inject a small inline `<script>` in `<head>` in `layout.tsx` before paint (`suppressHydrationWarning` on `<html>`) that resolves `"light" | "dark" | "system"` immediately and toggles `.dark` + `documentElement.style.colorScheme`, then `ThemeProvider` attaches a `matchMedia` listener for `"system"` live updates.
+12. **Q: How did you ensure the desktop navbar never wraps multi-word labels while remaining accessible on mobile and keyboard-only workflows?**
+    **A:** Reduced the horizontal bar from 10 flat items to 6 single-word top-level groups (`Explore`, `Learn`, `Discover`, `Build`, `Videos`, `Community`) with `whitespace-nowrap`, `aria-expanded`, `aria-haspopup="menu"`, `ArrowDown`/`Escape`/outside-pointer close, plus a mobile drawer (`<lg`) containing expandable accordion sections and `>= 44px` (`min-h-11`) targets.

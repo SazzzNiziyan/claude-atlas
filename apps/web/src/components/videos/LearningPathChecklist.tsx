@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { BookOpen, CheckCircle2, Circle, Code2, ExternalLink, PlayCircle, Wrench } from "lucide-react";
-import { Badge, Card } from "@/components/ui/primitives";
+import { AlertBanner, Badge, Card, ProgressBar } from "@/components/ui/primitives";
 import type { CatalogVideoLearningPath } from "@/lib/videos";
 
 const FORMAT_ICON = {
@@ -56,7 +56,7 @@ export function LearningPathChecklist({
 
   return (
     <Card className="p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EDE7D9] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-edge pb-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="terracotta" className="capitalize">
@@ -64,29 +64,29 @@ export function LearningPathChecklist({
             </Badge>
             <Badge tone="neutral">{path.estimatedMinutes} min</Badge>
           </div>
-          <h2 className="font-editorial mt-3 text-2xl font-semibold text-[#1A1918]">
+          <h2 className="font-editorial mt-3 text-2xl font-semibold text-ink">
             {path.title}
           </h2>
-          <p className="mt-2 text-sm text-[#5E5A54]">{path.summary}</p>
+          <p className="mt-2 text-sm text-ink-muted">{path.summary}</p>
         </div>
         <div className="text-right">
-          <span className="font-mono-code text-2xl font-semibold text-[#C2593F]">
+          <span className="font-mono-code text-2xl font-semibold text-accent-text">
             {percent}%
           </span>
-          <p className="text-xs text-[#767067]">
+          <p className="text-xs text-ink-subtle">
             {completed.length}/{path.steps.length} steps
           </p>
         </div>
       </div>
 
       {path.prerequisites.length > 0 && (
-        <p className="mt-3 text-xs text-[#5E5A54]">
+        <p className="mt-3 text-xs text-ink-muted">
           <strong>Prerequisites:</strong> {path.prerequisites.join(" · ")}
         </p>
       )}
 
-      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#EDE7D9]">
-        <div className="h-full bg-[#C2593F] transition-all" style={{ width: `${percent}%` }} />
+      <div className="mt-3">
+        <ProgressBar value={percent} />
       </div>
 
       <ol className="mt-5 space-y-3">
@@ -96,40 +96,41 @@ export function LearningPathChecklist({
           return (
             <li
               key={step.stepKey}
-              className="flex items-start justify-between gap-3 rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] p-3.5"
+              className="flex items-start justify-between gap-3 rounded-lg border border-edge bg-elevated p-3.5"
             >
               <button
                 type="button"
                 onClick={() => toggleStep(step.stepKey)}
+                aria-pressed={done}
                 className="flex flex-1 items-start gap-3 text-left cursor-pointer"
               >
                 {done ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2F6F4E]" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-verified" aria-hidden="true" />
                 ) : (
-                  <Circle className="mt-0.5 h-4 w-4 shrink-0 text-[#8A8378]" />
+                  <Circle className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
                 )}
                 <div>
                   <div className="flex items-center gap-2">
-                    <Icon className="h-3.5 w-3.5 text-[#C2593F]" />
-                    <span className="text-sm font-medium text-[#1A1918]">{step.title}</span>
+                    <Icon className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+                    <span className="text-sm font-medium text-ink">{step.title}</span>
                   </div>
-                  <p className="mt-1 text-xs text-[#5E5A54]">{step.instructions}</p>
+                  <p className="mt-1 text-xs text-ink-muted">{step.instructions}</p>
                 </div>
               </button>
 
               <div className="shrink-0 text-xs">
                 {step.videoSlug && (
-                  <Link href={`/videos/${step.videoSlug}`} className="font-medium text-[#C2593F] hover:underline">
+                  <Link href={`/videos/${step.videoSlug}`} className="font-medium text-accent-text hover:underline">
                     Watch &rarr;
                   </Link>
                 )}
                 {step.tutorialSlug && (
-                  <Link href={`/learn/${step.tutorialSlug}`} className="font-medium text-[#C2593F] hover:underline">
+                  <Link href={`/learn/${step.tutorialSlug}`} className="font-medium text-accent-text hover:underline">
                     Tutorial &rarr;
                   </Link>
                 )}
                 {step.toolSlug && (
-                  <Link href={`/discover/${step.toolSlug}`} className="font-medium text-[#C2593F] hover:underline">
+                  <Link href={`/discover/${step.toolSlug}`} className="font-medium text-accent-text hover:underline">
                     Configure &rarr;
                   </Link>
                 )}
@@ -138,9 +139,9 @@ export function LearningPathChecklist({
                     href={step.externalDocUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-[#C2593F] hover:underline"
+                    className="inline-flex items-center gap-1 font-medium text-accent-text hover:underline"
                   >
-                    Docs <ExternalLink className="h-3 w-3" />
+                    Docs <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 )}
               </div>
@@ -150,16 +151,16 @@ export function LearningPathChecklist({
       </ol>
 
       {path.projectRecommendation && (
-        <div className="mt-5 rounded-lg border border-[#C5E0CF] bg-[#EAF4EE] p-3.5 text-xs text-[#265B3F]">
+        <AlertBanner tone="verified" className="mt-5">
           <strong>Capstone Project:</strong> {path.projectRecommendation}
-        </div>
+        </AlertBanner>
       )}
 
       {statusMsg && (
-        <p className="mt-3 text-xs text-[#5E5A54]">
+        <p className="mt-3 text-xs text-ink-muted">
           {statusMsg}{" "}
           {!isAuthenticated && (
-            <Link href="/auth/signin" className="text-[#C2593F] underline">
+            <Link href="/auth/signin" className="text-accent-text underline">
               Sign in
             </Link>
           )}

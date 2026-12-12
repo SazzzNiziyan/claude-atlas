@@ -6,7 +6,7 @@ import { auth } from "@/auth";
 import { VideoCard } from "@/components/videos/VideoCard";
 import { VideoDetailInteractions } from "@/components/videos/VideoDetailInteractions";
 import { YouTubePlayer } from "@/components/videos/YouTubePlayer";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { userVideoBookmarks, userVideoProgress } from "@/db/schema";
 import { getVideoDetailBySlug } from "@/lib/videos";
@@ -61,14 +61,18 @@ export default async function VideoDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <Link href="/videos" className="text-xs font-medium text-[#C2593F] hover:underline">
-        &larr; Back to Video Learning Hub
-      </Link>
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Video Learning Hub", href: "/videos" },
+          { label: video.title },
+        ]}
+      />
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {video.isOfficial && (
           <Badge tone="verified">
-            <ShieldCheck className="h-3 w-3" />
+            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
             Official Channel
           </Badge>
         )}
@@ -81,28 +85,28 @@ export default async function VideoDetailPage({
         </Badge>
       </div>
 
-      <h1 className="font-editorial mt-3 text-3xl font-semibold text-[#1A1918] sm:text-4xl">
+      <h1 className="font-editorial mt-3 text-3xl font-semibold text-ink sm:text-4xl">
         {video.title}
       </h1>
 
-      <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-[#5E5A54]">
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-ink-muted">
         <a
           href={video.channelUrl}
           target="_blank"
           rel="noreferrer"
-          className="font-semibold text-[#1A1918] hover:text-[#C2593F]"
+          className="font-semibold text-ink hover:text-accent-text"
         >
           Channel: {video.channelName}
         </a>
         {video.durationLabel && (
           <span className="inline-flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5" />
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             {video.durationLabel}
           </span>
         )}
         {video.publishedAt && (
           <span className="inline-flex items-center gap-1">
-            <Calendar className="h-3.5 w-3.5" />
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
             Published {video.publishedAt.slice(0, 10)}
           </span>
         )}
@@ -110,9 +114,9 @@ export default async function VideoDetailPage({
           href={video.canonicalUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 font-medium text-[#C2593F] hover:underline"
+          className="inline-flex items-center gap-1 font-medium text-accent-text hover:underline"
         >
-          YouTube Source <ExternalLink className="h-3.5 w-3.5" />
+          YouTube Source <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </div>
 
@@ -138,22 +142,22 @@ export default async function VideoDetailPage({
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card className="p-6">
-            <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+            <h2 className="font-editorial text-2xl font-semibold text-ink">
               Why This Video Is Useful
             </h2>
-            <p className="mt-2 text-sm leading-7 text-[#1A1918]">{video.whyUseful}</p>
+            <p className="mt-2 text-sm leading-7 text-ink">{video.whyUseful}</p>
 
-            <h3 className="font-editorial mt-6 text-xl font-semibold text-[#1A1918]">
+            <h3 className="font-editorial mt-6 text-xl font-semibold text-ink">
               Overview
             </h3>
-            <p className="mt-2 text-sm leading-7 text-[#4B4742]">{video.description}</p>
+            <p className="mt-2 text-sm leading-7 text-ink-muted">{video.description}</p>
           </Card>
 
           <Card className="p-6">
-            <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+            <h2 className="font-editorial text-xl font-semibold text-ink">
               Prerequisites &amp; Topics
             </h2>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#5E5A54]">
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-muted">
               {video.prerequisites.map((p) => (
                 <li key={p}>{p}</li>
               ))}
@@ -163,7 +167,7 @@ export default async function VideoDetailPage({
                 <Link
                   key={t.slug}
                   href={`/videos/topics/${t.slug}`}
-                  className="rounded-full border border-[#E5DEC9] bg-[#FAF8F4] px-3 py-1 text-xs font-medium text-[#1A1918] hover:border-[#C2593F]"
+                  className="rounded-full border border-edge bg-elevated px-3 py-1 text-xs font-medium text-ink hover:border-accent-brand"
                 >
                   {t.name}
                 </Link>
@@ -174,16 +178,16 @@ export default async function VideoDetailPage({
 
         <div className="space-y-6">
           <Card className="p-5">
-            <h3 className="font-editorial text-lg font-semibold text-[#1A1918]">
+            <h3 className="font-editorial text-lg font-semibold text-ink">
               Related Written Tutorials
             </h3>
             {relatedTutorials.length === 0 ? (
-              <p className="mt-2 text-xs text-[#5E5A54]">Explore guides in /learn.</p>
+              <p className="mt-2 text-xs text-ink-muted">Explore guides in /learn.</p>
             ) : (
               <ul className="mt-3 space-y-2 text-sm">
                 {relatedTutorials.map((t) => (
                   <li key={t.slug}>
-                    <Link href={`/learn/${t.slug}`} className="font-medium text-[#C2593F] hover:underline">
+                    <Link href={`/learn/${t.slug}`} className="font-medium text-accent-text hover:underline">
                       {t.title}
                     </Link>
                   </li>
@@ -193,19 +197,19 @@ export default async function VideoDetailPage({
           </Card>
 
           <Card className="p-5">
-            <h3 className="font-editorial text-lg font-semibold text-[#1A1918]">
+            <h3 className="font-editorial text-lg font-semibold text-ink">
               Related Tools &amp; Projects
             </h3>
             {relatedTools.length === 0 ? (
-              <p className="mt-2 text-xs text-[#5E5A54]">Browse directory in /discover.</p>
+              <p className="mt-2 text-xs text-ink-muted">Browse directory in /discover.</p>
             ) : (
               <ul className="mt-3 space-y-2 text-sm">
                 {relatedTools.map((tl) => (
                   <li key={tl.slug}>
-                    <Link href={`/discover/${tl.slug}`} className="font-medium text-[#C2593F] hover:underline">
+                    <Link href={`/discover/${tl.slug}`} className="font-medium text-accent-text hover:underline">
                       {tl.name}
                     </Link>{" "}
-                    <span className="text-xs uppercase text-[#767067]">({tl.toolType})</span>
+                    <span className="text-xs uppercase text-ink-subtle">({tl.toolType})</span>
                   </li>
                 ))}
               </ul>
@@ -216,7 +220,7 @@ export default async function VideoDetailPage({
 
       {relatedVideos.length > 0 && (
         <section className="mt-12">
-          <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+          <h2 className="font-editorial text-2xl font-semibold text-ink">
             Related Videos
           </h2>
           <div className="mt-4 grid gap-6 md:grid-cols-3">

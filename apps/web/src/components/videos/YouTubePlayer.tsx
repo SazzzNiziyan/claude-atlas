@@ -31,22 +31,22 @@ export function YouTubePlayer({
       embed_disabled: "Embedding is disabled by the creator; watch directly on YouTube.",
     };
     return (
-      <Card className="flex aspect-video w-full flex-col items-center justify-center border-[#E8C5BB] bg-[#F7EAE6] p-8 text-center">
-        <AlertTriangle className="h-8 w-8 text-[#9E3D26]" />
-        <h2 className="font-editorial mt-3 text-xl font-semibold text-[#1A1918]">
+      <Card className="flex aspect-video w-full flex-col items-center justify-center border-accent-border bg-accent-soft p-8 text-center">
+        <AlertTriangle className="h-8 w-8 text-accent-text" aria-hidden="true" />
+        <h2 className="font-editorial mt-3 text-xl font-semibold text-ink">
           Embedded Player Unavailable ({availabilityStatus.replace("_", " ")})
         </h2>
-        <p className="mt-2 max-w-md text-sm text-[#5E5A54]">
+        <p className="mt-2 max-w-md text-sm text-ink-muted">
           {reasonLabels[availabilityStatus] ?? "Embedded playback is currently restricted."}
         </p>
         <a
           href={canonicalUrl}
           target="_blank"
           rel="noreferrer"
-          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#C2593F] px-4 py-2 text-sm font-medium text-white hover:bg-[#A74730]"
+          className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover"
         >
           Open Original Video on YouTube
-          <ExternalLink className="h-4 w-4" />
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />
         </a>
       </Card>
     );
@@ -54,7 +54,7 @@ export function YouTubePlayer({
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#E5DEC9] bg-[#1A1918]">
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-edge bg-code shadow-[var(--shadow-card)]">
         <iframe
           className="h-full w-full"
           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeVideoId)}?rel=0`}
@@ -64,16 +64,16 @@ export function YouTubePlayer({
           allowFullScreen
         />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5E5A54]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
         <span>Official YouTube Embedded Player (privacy-enhanced mode)</span>
         <a
           href={canonicalUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 font-medium text-[#C2593F] hover:underline"
+          className="inline-flex items-center gap-1 font-medium text-accent-text hover:underline"
         >
           Open on YouTube
-          <ExternalLink className="h-3.5 w-3.5" />
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </div>
     </div>

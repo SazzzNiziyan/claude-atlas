@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Input } from "@/components/ui/primitives";
+import { AlertBanner, Badge, Card, Input } from "@/components/ui/primitives";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -38,16 +38,16 @@ export default function RegisterPage() {
     <div className="mx-auto max-w-md px-4 py-16">
       <Card className="p-8">
         <Badge tone="terracotta">Join Community</Badge>
-        <h1 className="font-editorial mt-3 text-3xl font-semibold text-[#1A1918]">
+        <h1 className="font-editorial mt-3 text-3xl font-semibold text-ink">
           Create your Claude Atlas account
         </h1>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Full Name
             <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1" required />
           </label>
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Username
             <Input
               value={username}
@@ -57,11 +57,11 @@ export default function RegisterPage() {
               required
             />
           </label>
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Email
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1" required />
           </label>
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Password (min 8 chars)
             <Input
               type="password"
@@ -73,20 +73,16 @@ export default function RegisterPage() {
             />
           </label>
 
-          {error && (
-            <p className="rounded-lg border border-[#E8C5BB] bg-[#F7EAE6] p-3 text-xs text-[#9E3D26]">
-              {error}
-            </p>
-          )}
+          {error && <AlertBanner tone="danger">{error}</AlertBanner>}
 
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "Creating account..." : "Create Account"}
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-[#5E5A54]">
+        <p className="mt-6 text-center text-xs text-ink-muted">
           Already registered?{" "}
-          <Link href="/auth/signin" className="font-medium text-[#C2593F] underline">
+          <Link href="/auth/signin" className="font-medium text-accent-text underline">
             Sign in
           </Link>
         </p>

@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { AdminConsoleClient } from "@/components/admin/AdminConsoleClient";
-import { Badge, Card } from "@/components/ui/primitives";
 import { db } from "@/db";
 import {
   aiUsage,
@@ -23,6 +22,7 @@ import {
 import { listEcosystemSources, type CatalogSource } from "@/lib/catalog";
 import { hasAnyRole } from "@/lib/rbac";
 import { isSanityConfigured } from "@/lib/sanity";
+import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +36,10 @@ export default async function AdminPage() {
       <div className="mx-auto max-w-2xl px-4 py-16">
         <Card className="p-8 text-center">
           <Badge tone="warning">403 Forbidden</Badge>
-          <h1 className="font-editorial mt-3 text-3xl font-semibold text-[#1A1918]">
+          <h1 className="font-editorial mt-3 text-3xl font-semibold text-ink">
             Administrator or Moderator Role Required
           </h1>
-          <p className="mt-2 text-sm text-[#5E5A54]">
+          <p className="mt-2 text-sm text-ink-muted">
             Your current role ({session.user.roles.join(", ")}) cannot access governance queues or AI observability.
           </p>
         </Card>
@@ -266,39 +266,41 @@ export default async function AdminPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="border-b border-[#E5DEC9] pb-8">
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Admin Console" }]} />
+
+      <div className="border-b border-edge pb-8">
         <Badge tone="terracotta">Governance &amp; Observability</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
           Claude Atlas Administration Console
         </h1>
-        <p className="mt-2 text-sm text-[#5E5A54]">
-          Human-in-the-loop discovery approvals, community moderation, AI cost tracking, evaluations, and RBAC.
+        <p className="mt-2 text-sm text-ink-muted">
+          Human-in-the-loop discovery approvals, external source coverage, community moderation, AI cost tracking, evaluations, and RBAC.
         </p>
       </div>
 
       {/* AI Cost & Observability Summary */}
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-5">
-          <span className="text-xs uppercase tracking-wider text-[#767067]">Total AI Calls</span>
-          <p className="font-mono-code mt-2 text-3xl font-semibold text-[#1A1918]">
+          <span className="text-xs uppercase tracking-wider text-ink-subtle">Total AI Calls</span>
+          <p className="font-mono-code mt-2 text-3xl font-semibold text-ink">
             {usageStats.totalRequests}
           </p>
         </Card>
         <Card className="p-5">
-          <span className="text-xs uppercase tracking-wider text-[#767067]">Tracked AI Spend</span>
-          <p className="font-mono-code mt-2 text-3xl font-semibold text-[#C2593F]">
+          <span className="text-xs uppercase tracking-wider text-ink-subtle">Tracked AI Spend</span>
+          <p className="font-mono-code mt-2 text-3xl font-semibold text-accent-text">
             ${usageStats.totalCostUsd}
           </p>
         </Card>
         <Card className="p-5">
-          <span className="text-xs uppercase tracking-wider text-[#767067]">Prompt Cached Tokens</span>
-          <p className="font-mono-code mt-2 text-3xl font-semibold text-[#2F6F4E]">
+          <span className="text-xs uppercase tracking-wider text-ink-subtle">Prompt Cached Tokens</span>
+          <p className="font-mono-code mt-2 text-3xl font-semibold text-verified">
             {usageStats.cachedTokens}
           </p>
         </Card>
         <Card className="p-5">
-          <span className="text-xs uppercase tracking-wider text-[#767067]">Semantic Cache Hits</span>
-          <p className="font-mono-code mt-2 text-3xl font-semibold text-[#1A1918]">
+          <span className="text-xs uppercase tracking-wider text-ink-subtle">Semantic Cache Hits</span>
+          <p className="font-mono-code mt-2 text-3xl font-semibold text-ink">
             {usageStats.cacheHits}
           </p>
         </Card>
@@ -307,26 +309,26 @@ export default async function AdminPage() {
       {/* Platform Analytics & Sanity CMS Status */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card className="p-4">
-          <span className="text-xs text-[#767067]">Directory Tools</span>
-          <p className="font-mono-code mt-1 text-2xl font-semibold">{analytics.toolsCount}</p>
+          <span className="text-xs text-ink-subtle">Directory Tools</span>
+          <p className="font-mono-code mt-1 text-2xl font-semibold text-ink">{analytics.toolsCount}</p>
         </Card>
         <Card className="p-4">
-          <span className="text-xs text-[#767067]">Editorial Guides</span>
-          <p className="font-mono-code mt-1 text-2xl font-semibold">{analytics.tutorialsCount}</p>
+          <span className="text-xs text-ink-subtle">Editorial Guides</span>
+          <p className="font-mono-code mt-1 text-2xl font-semibold text-ink">{analytics.tutorialsCount}</p>
         </Card>
         <Card className="p-4">
-          <span className="text-xs text-[#767067]">Curated Videos</span>
-          <p className="font-mono-code mt-1 text-2xl font-semibold">{analytics.videosCount}</p>
+          <span className="text-xs text-ink-subtle">Curated Videos</span>
+          <p className="font-mono-code mt-1 text-2xl font-semibold text-ink">{analytics.videosCount}</p>
         </Card>
         <Card className="p-4">
-          <span className="text-xs text-[#767067]">Registered Users</span>
-          <p className="font-mono-code mt-1 text-2xl font-semibold">{analytics.usersCount}</p>
+          <span className="text-xs text-ink-subtle">Registered Users</span>
+          <p className="font-mono-code mt-1 text-2xl font-semibold text-ink">{analytics.usersCount}</p>
         </Card>
         <Card className="p-4">
-          <span className="text-xs text-[#767067]">Sanity Editorial CMS</span>
-          <p className="mt-1 text-xs font-medium text-[#1A1918]">
+          <span className="text-xs text-ink-subtle">Sanity Editorial CMS</span>
+          <p className="mt-1 text-xs font-medium text-ink">
             {isSanityConfigured() ? "Connected" : "Awaiting Project ID"} ·{" "}
-            <span className="font-mono-code text-[#C2593F]">/api/webhooks/sanity</span>
+            <span className="font-mono-code text-accent-text">/api/webhooks/sanity</span>
           </p>
         </Card>
       </div>
@@ -344,14 +346,14 @@ export default async function AdminPage() {
 
       {recentAudits.length > 0 && (
         <Card className="mt-8 p-6">
-          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+          <h2 className="font-editorial text-xl font-semibold text-ink">
             Security &amp; Governance Audit Log
           </h2>
           <ul className="mt-3 space-y-2 text-xs">
             {recentAudits.map((a) => (
-              <li key={a.id} className="flex items-center justify-between border-b border-[#EDE7D9] pb-2">
-                <span className="font-mono-code font-medium text-[#1A1918]">{a.action}</span>
-                <span className="text-[#5E5A54]">
+              <li key={a.id} className="flex items-center justify-between border-b border-edge pb-2">
+                <span className="font-mono-code font-medium text-ink">{a.action}</span>
+                <span className="text-ink-muted">
                   {a.resourceType}: {a.resourceId}
                 </span>
               </li>
@@ -362,16 +364,16 @@ export default async function AdminPage() {
 
       {sourceLogs.length > 0 && (
         <Card className="mt-8 p-6">
-          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+          <h2 className="font-editorial text-xl font-semibold text-ink">
             External Source Synchronization History
           </h2>
           <ul className="mt-3 space-y-2 text-xs">
             {sourceLogs.map((l) => (
-              <li key={l.id} className="flex items-center justify-between border-b border-[#EDE7D9] pb-2">
-                <span>
+              <li key={l.id} className="flex items-center justify-between border-b border-edge pb-2">
+                <span className="text-ink">
                   <strong>{l.sourceName}</strong>
                 </span>
-                <span>
+                <span className="text-ink-muted">
                   discovered={l.discoveredCount} · imported={l.importedCount} · dup={l.duplicateCount} ·{" "}
                   <Badge tone={l.status === "complete" ? "verified" : "warning"}>{l.status}</Badge>
                 </span>
@@ -383,14 +385,14 @@ export default async function AdminPage() {
 
       {videoRuns.length > 0 && (
         <Card className="mt-8 p-6">
-          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+          <h2 className="font-editorial text-xl font-semibold text-ink">
             YouTube Discovery Run History
           </h2>
           <ul className="mt-3 space-y-2 text-xs">
             {videoRuns.map((r) => (
-              <li key={r.id} className="flex items-center justify-between border-b border-[#EDE7D9] pb-2">
+              <li key={r.id} className="flex items-center justify-between border-b border-edge pb-2 text-ink-muted">
                 <span>
-                  <strong>{r.query}</strong> via {r.provider}
+                  <strong className="text-ink">{r.query}</strong> via {r.provider}
                 </span>
                 <span>
                   +{r.discoveredCount} new · {r.duplicateCount} dup · {r.status}
@@ -403,19 +405,19 @@ export default async function AdminPage() {
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         <Card className="p-6">
-          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+          <h2 className="font-editorial text-xl font-semibold text-ink">
             Recent Evaluation Metrics ({recentEvals.length})
           </h2>
           {recentEvals.length === 0 ? (
-            <p className="mt-3 text-sm text-[#5E5A54]">
+            <p className="mt-3 text-sm text-ink-muted">
               Run the reproducible eval baseline above to record metric snapshots.
             </p>
           ) : (
             <ul className="mt-4 space-y-2 text-xs">
               {recentEvals.map((ev) => (
-                <li key={ev.id} className="flex items-center justify-between border-b border-[#EDE7D9] pb-2">
-                  <span>
-                    <strong>{ev.metricName}</strong> ({ev.datasetName})
+                <li key={ev.id} className="flex items-center justify-between border-b border-edge pb-2">
+                  <span className="text-ink-muted">
+                    <strong className="text-ink">{ev.metricName}</strong> ({ev.datasetName})
                   </span>
                   <Badge tone={ev.passed ? "verified" : "warning"}>
                     {ev.score} {ev.passed ? "PASS" : "FAIL"}
@@ -427,17 +429,17 @@ export default async function AdminPage() {
         </Card>
 
         <Card className="p-6">
-          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+          <h2 className="font-editorial text-xl font-semibold text-ink">
             Guardrail Events ({recentGuardrails.length})
           </h2>
           {recentGuardrails.length === 0 ? (
-            <p className="mt-3 text-sm text-[#5E5A54]">No guardrail violations recorded.</p>
+            <p className="mt-3 text-sm text-ink-muted">No guardrail violations recorded.</p>
           ) : (
             <ul className="mt-4 space-y-2 text-xs">
               {recentGuardrails.map((g) => (
-                <li key={g.id} className="flex items-center justify-between border-b border-[#EDE7D9] pb-2">
-                  <span>
-                    <strong>{g.ruleName}</strong> ({g.eventType})
+                <li key={g.id} className="flex items-center justify-between border-b border-edge pb-2">
+                  <span className="text-ink-muted">
+                    <strong className="text-ink">{g.ruleName}</strong> ({g.eventType})
                   </span>
                   <Badge tone="warning">{g.severity}</Badge>
                 </li>

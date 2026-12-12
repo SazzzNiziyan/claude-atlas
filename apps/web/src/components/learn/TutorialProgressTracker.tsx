@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Bookmark, CheckCircle2, Circle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/primitives";
+import { Card, ProgressBar } from "@/components/ui/primitives";
 
 export function TutorialProgressTracker({
   tutorialMetadataId,
@@ -72,13 +72,13 @@ export function TutorialProgressTracker({
 
   return (
     <Card className="p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-editorial text-lg font-semibold text-[#1A1918]">
+          <h3 className="font-editorial text-lg font-semibold text-ink">
             Project Checklist &amp; Progress
           </h3>
-          <p className="text-xs text-[#5E5A54]">
-            {completed.length} of {steps.length} steps completed ({percent}%)
+          <p className="text-xs text-ink-muted">
+            {completed.length} of {steps.length} steps completed
           </p>
         </div>
         <Button
@@ -87,39 +87,35 @@ export function TutorialProgressTracker({
           variant={bookmarked ? "primary" : "outline"}
           onClick={toggleBookmark}
         >
-          <Bookmark className="h-3.5 w-3.5" />
+          <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
           {bookmarked ? "Saved" : "Save"}
         </Button>
       </div>
 
-      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#EDE7D9]">
-        <div
-          className="h-full bg-[#C2593F] transition-all"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
+      <ProgressBar value={percent} label="Completion progress" />
 
       <ul className="mt-5 space-y-3">
         {steps.map((step) => {
           const done = completed.includes(step.stepKey);
           return (
-            <li key={step.stepKey}>
+            <li key={step.stepKey} id={`milestone-${step.stepKey}`}>
               <button
                 type="button"
                 onClick={() => toggleStep(step.stepKey)}
-                className="flex w-full items-start gap-3 rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] p-3 text-left hover:border-[#C2593F]/60 cursor-pointer"
+                aria-pressed={done}
+                className="flex w-full items-start gap-3 rounded-lg border border-edge bg-elevated p-3.5 text-left transition-colors hover:border-accent-brand/60 cursor-pointer"
               >
                 {done ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2F6F4E]" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-verified" aria-hidden="true" />
                 ) : (
-                  <Circle className="mt-0.5 h-4 w-4 shrink-0 text-[#8A8378]" />
+                  <Circle className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
                 )}
                 <div>
-                  <span className="block text-sm font-medium text-[#1A1918]">
+                  <span className="block text-sm font-medium text-ink">
                     {step.heading}
                   </span>
                   {step.instructions && (
-                    <span className="mt-1 block text-xs text-[#5E5A54]">
+                    <span className="mt-1 block text-xs leading-relaxed text-ink-muted">
                       {step.instructions}
                     </span>
                   )}
@@ -131,10 +127,10 @@ export function TutorialProgressTracker({
       </ul>
 
       {feedback && (
-        <p className="mt-3 text-xs text-[#5E5A54]">
+        <p className="mt-3 text-xs text-ink-muted">
           {feedback}{" "}
           {!isAuthenticated && (
-            <Link href="/auth/signin" className="text-[#C2593F] underline">
+            <Link href="/auth/signin" className="text-accent-text underline">
               Sign in
             </Link>
           )}

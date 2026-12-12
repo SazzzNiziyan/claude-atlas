@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Film, Image, Layers, Mic, Scissors, Sparkles, Video } from "lucide-react";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { listTutorialsMetadata } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -21,12 +21,14 @@ export default async function CreativeStudioPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="border-b border-[#E5DEC9] pb-8">
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Creative Studio" }]} />
+
+      <div className="border-b border-edge pb-8">
         <Badge tone="terracotta">Creative Studio</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
           Motion Graphics, Film, 3D, Audio &amp; Visual Design Workflows
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[#5E5A54]">
+        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Practical production playbooks pairing Claude&apos;s structured reasoning
           with Remotion, Blender, FFmpeg, and nonlinear video editors.
         </p>
@@ -37,31 +39,31 @@ export default async function CreativeStudioPage() {
           const Icon = d.icon;
           return (
             <Card key={d.name} className="p-5">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#F7EAE6] text-[#C2593F]">
-                <Icon className="h-4 w-4" />
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
+                <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h2 className="font-editorial mt-3 text-lg font-semibold text-[#1A1918]">
+              <h2 className="font-editorial mt-3 text-lg font-semibold text-ink">
                 {d.name}
               </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#5E5A54]">{d.desc}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{d.desc}</p>
             </Card>
           );
         })}
       </div>
 
       <section className="mt-12">
-        <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+        <h2 className="font-editorial text-2xl font-semibold text-ink">
           Creative Studio Guides &amp; Workflows
         </h2>
         <div className="mt-4 grid gap-5 md:grid-cols-2">
           {tutorials.map((tut) => (
             <Link key={tut.slug} href={`/learn/${tut.slug}`}>
-              <Card className="p-6 hover:border-[#C2593F]/60">
+              <Card variant="interactive" className="p-6">
                 <Badge tone="terracotta">{tut.estimatedMinutes} min</Badge>
-                <h3 className="font-editorial mt-3 text-xl font-semibold text-[#1A1918]">
+                <h3 className="font-editorial mt-3 text-xl font-semibold text-ink">
                   {tut.title}
                 </h3>
-                <p className="mt-2 text-sm text-[#5E5A54]">{tut.summary}</p>
+                <p className="mt-2 text-sm text-ink-muted">{tut.summary}</p>
               </Card>
             </Link>
           ))}

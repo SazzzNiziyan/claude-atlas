@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Play, RefreshCw, ShieldAlert, X } from "lucide-react";
+import { Check, Play, RefreshCw, Search, ShieldAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Input } from "@/components/ui/primitives";
+import { AlertBanner, Badge, Card, Input, Select } from "@/components/ui/primitives";
 import type { CatalogSource } from "@/lib/catalog";
 
 interface QueueItem {
@@ -74,10 +74,25 @@ export function AdminConsoleClient({
   const [newSourceFreq, setNewSourceFreq] = useState("weekly");
   const [dupToolId, setDupToolId] = useState("");
   const [primaryToolId, setPrimaryToolId] = useState("");
+  const [sourceSearch, setSourceSearch] = useState("");
+  const [queueFilter, setQueueFilter] = useState("all");
   const [dailyBudget, setDailyBudget] = useState(initialDailyBudget);
   const [maxOutputTokens, setMaxOutputTokens] = useState(initialMaxOutputTokens);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const filteredSources = sourceSearch.trim()
+    ? sourcesList.filter(
+        (s) =>
+          s.name.toLowerCase().includes(sourceSearch.toLowerCase()) ||
+          s.baseUrl.toLowerCase().includes(sourceSearch.toLowerCase()),
+      )
+    : sourcesList;
+
+  const filteredQueue =
+    queueFilter === "all"
+      ? queueItems
+      : queueItems.filter((item) => item.status === queueFilter);
 
   async function triggerDiscovery(e: React.FormEvent) {
     e.preventDefault();
@@ -227,25 +242,21 @@ export function AdminConsoleClient({
 
   return (
     <div className="space-y-8">
-      {statusMsg && (
-        <Card className="border-[#E8C5BB] bg-[#F7EAE6] p-4 text-sm text-[#7D2B17]">
-          {statusMsg}
-        </Card>
-      )}
+      {statusMsg && <AlertBanner tone="info">{statusMsg}</AlertBanner>}
 
       {/* Automated Discovery Trigger */}
       <Card className="p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+            <h2 className="font-editorial text-2xl font-semibold text-ink">
               LangGraph Discovery &amp; Evaluation Controls
             </h2>
-            <p className="mt-1 text-xs text-[#5E5A54]">
+            <p className="mt-1 text-xs text-ink-muted">
               Discoveries enforce SSRF allowlists and always pause at the Human Approval queue.
             </p>
           </div>
           <Button type="button" variant="secondary" onClick={runEvals} disabled={busy}>
-            <Play className="h-4 w-4" />
+            <Play className="h-4 w-4" aria-hidden="true" />
             Run Reproducible Evals
           </Button>
         </div>
@@ -276,23 +287,36 @@ export function AdminConsoleClient({
       <Card className="p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
-              External Ecosystem Sources &amp; Coverage ({sourcesList.length})
+            <h2 className="font-editorial text-2xl font-semibold text-ink">
+              External Ecosystem Sources &amp; Coverage ({filteredSources.length}/{sourcesList.length})
             </h2>
-            <p className="mt-1 text-xs text-[#5E5A54]">
+            <p className="mt-1 text-xs text-ink-muted">
               Robots.txt-compliant discovery coverage across official Anthropic sources and community registries.
               AI-discovered items queue for human approval and never auto-publish.
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void manageSource({ action: "verify_links", limit: 25 })}
-            disabled={busy}
-          >
-            <RefreshCw className="h-4 w-4" />
-            Verify Published Links
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-ink-subtle" aria-hidden="true" />
+              <Input
+                value={sourceSearch}
+                onChange={(e) => setSourceSearch(e.target.value)}
+                placeholder="Filter sources..."
+                aria-label="Filter external sources"
+                className="h-9 w-48 pl-8 text-xs"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void manageSource({ action: "verify_links", limit: 25 })}
+              disabled={busy}
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Verify Published Links
+            </Button>
+          </div>
         </div>
 
         <form onSubmit={addExternalSource} className="mt-4 grid gap-3 md:grid-cols-6">
@@ -310,29 +334,27 @@ export function AdminConsoleClient({
             className="md:col-span-2"
             required
           />
-          <select
+          <Select
             value={newSourceType}
             onChange={(e) => setNewSourceType(e.target.value)}
             aria-label="Source type"
-            className="h-10 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm"
           >
             <option value="registry">Registry</option>
             <option value="github">GitHub</option>
             <option value="docs">Documentation</option>
             <option value="npm">npm</option>
             <option value="pypi">PyPI</option>
-          </select>
-          <select
+          </Select>
+          <Select
             value={newSourceFreq}
             onChange={(e) => setNewSourceFreq(e.target.value)}
             aria-label="Discovery frequency"
-            className="h-10 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm"
           >
             <option value="daily">Daily</option>
             <option value="weekly">Weekly</option>
             <option value="monthly">Monthly</option>
             <option value="manual">Manual</option>
-          </select>
+          </Select>
           <Button type="submit" disabled={busy}>
             Add Source
           </Button>
@@ -340,7 +362,7 @@ export function AdminConsoleClient({
 
         <div className="mt-6 overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5DEC9] text-[#767067]">
+            <thead className="border-b border-edge text-ink-subtle">
               <tr>
                 <th className="py-2 pr-3">Source</th>
                 <th className="py-2 pr-3">Coverage</th>
@@ -349,16 +371,16 @@ export function AdminConsoleClient({
                 <th className="py-2">Controls</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EDE7D9]">
-              {sourcesList.map((src) => {
+            <tbody className="divide-y divide-edge">
+              {filteredSources.map((src) => {
                 const isUuid = /^[0-9a-f-]{36}$/i.test(src.id);
                 return (
                   <tr key={src.id}>
                     <td className="py-2.5 pr-3">
-                      <p className="font-medium text-[#1A1918]">{src.name}</p>
-                      <p className="font-mono-code text-[11px] text-[#767067]">{src.baseUrl}</p>
+                      <p className="font-medium text-ink">{src.name}</p>
+                      <p className="font-mono-code text-[11px] text-ink-subtle">{src.baseUrl}</p>
                     </td>
-                    <td className="py-2.5 pr-3 font-mono-code">
+                    <td className="py-2.5 pr-3 font-mono-code text-ink">
                       {src.importedCount} imported
                       {src.totalAvailableEstimate ? ` / ~${src.totalAvailableEstimate}` : ""}
                     </td>
@@ -375,7 +397,7 @@ export function AdminConsoleClient({
                         {src.accessStatus}
                       </Badge>
                       {src.inaccessibleSections.length > 0 && (
-                        <p className="mt-1 text-[11px] text-[#767067]">
+                        <p className="mt-1 text-[11px] text-ink-subtle">
                           Restricted: {src.inaccessibleSections.slice(0, 3).join(", ")}
                           {src.inaccessibleSections.length > 3
                             ? ` (+${src.inaccessibleSections.length - 3})`
@@ -383,13 +405,13 @@ export function AdminConsoleClient({
                         </p>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 text-[#5E5A54]">
+                    <td className="py-2.5 pr-3 text-ink-muted">
                       {src.lastSuccessfulSyncAt ? src.lastSuccessfulSyncAt.slice(0, 10) : "Never"}
                     </td>
                     <td className="flex flex-wrap items-center gap-1.5 py-2.5">
                       {isUuid && (
                         <>
-                          <select
+                          <Select
                             defaultValue={src.discoveryFrequency}
                             aria-label={`Frequency for ${src.name}`}
                             onChange={(e) =>
@@ -399,13 +421,13 @@ export function AdminConsoleClient({
                                 discoveryFrequency: e.target.value,
                               })
                             }
-                            className="rounded border border-[#D8D0BE] bg-[#FFFDF9] px-1.5 py-1 text-[11px]"
+                            className="h-8 px-1.5 py-1 text-[11px]"
                           >
                             <option value="daily">daily</option>
                             <option value="weekly">weekly</option>
                             <option value="monthly">monthly</option>
                             <option value="manual">manual</option>
-                          </select>
+                          </Select>
                           <Button
                             type="button"
                             size="sm"
@@ -446,16 +468,16 @@ export function AdminConsoleClient({
         </div>
 
         {toolMergeOptions.length > 1 && (
-          <div className="mt-6 border-t border-[#EDE7D9] pt-5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#767067]">
+          <div className="mt-6 border-t border-edge pt-5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
               Merge Duplicate Resource Listing
             </h3>
             <div className="mt-2 grid gap-3 sm:grid-cols-3">
-              <select
+              <Select
                 value={dupToolId}
                 onChange={(e) => setDupToolId(e.target.value)}
                 aria-label="Duplicate listing"
-                className="h-9 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-2 text-xs"
+                className="h-9 text-xs"
               >
                 <option value="">Select duplicate resource...</option>
                 {toolMergeOptions.map((t) => (
@@ -463,12 +485,12 @@ export function AdminConsoleClient({
                     {t.name} ({t.slug})
                   </option>
                 ))}
-              </select>
-              <select
+              </Select>
+              <Select
                 value={primaryToolId}
                 onChange={(e) => setPrimaryToolId(e.target.value)}
                 aria-label="Canonical target listing"
-                className="h-9 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-2 text-xs"
+                className="h-9 text-xs"
               >
                 <option value="">Select canonical target...</option>
                 {toolMergeOptions.map((t) => (
@@ -476,7 +498,7 @@ export function AdminConsoleClient({
                     {t.name} ({t.slug})
                   </option>
                 ))}
-              </select>
+              </Select>
               <Button
                 type="button"
                 size="sm"
@@ -499,25 +521,38 @@ export function AdminConsoleClient({
 
       {/* Human Approval Review Queue */}
       <Card className="p-6">
-        <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
-          Human-in-the-Loop Review Queue ({queueItems.length})
-        </h2>
-        {queueItems.length === 0 ? (
-          <p className="mt-3 text-sm text-[#5E5A54]">No items awaiting review.</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-editorial text-2xl font-semibold text-ink">
+            Human-in-the-Loop Review Queue ({filteredQueue.length})
+          </h2>
+          <Select
+            value={queueFilter}
+            onChange={(e) => setQueueFilter(e.target.value)}
+            aria-label="Filter review queue by status"
+            className="h-9 text-xs"
+          >
+            <option value="all">All Statuses</option>
+            <option value="pending">Pending Only</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </Select>
+        </div>
+        {filteredQueue.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-muted">No items matching filter.</p>
         ) : (
           <div className="mt-4 space-y-3">
-            {queueItems.map((item) => (
+            {filteredQueue.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-col justify-between gap-4 rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] p-4 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-4 rounded-lg border border-edge bg-elevated p-4 sm:flex-row sm:items-center"
               >
                 <div>
                   <div className="flex items-center gap-2">
                     <Badge tone="warning">{item.queueType}</Badge>
                     <Badge tone="neutral">{item.status}</Badge>
                   </div>
-                  <p className="mt-2 font-medium text-[#1A1918]">{item.candidateTitle}</p>
-                  <p className="font-mono-code mt-1 text-xs text-[#5E5A54]">
+                  <p className="mt-2 font-medium text-ink">{item.candidateTitle}</p>
+                  <p className="font-mono-code mt-1 text-xs text-ink-muted">
                     {JSON.stringify(item.evidence).slice(0, 140)}
                   </p>
                 </div>
@@ -530,7 +565,7 @@ export function AdminConsoleClient({
                       onClick={() => decideQueue(item.id, "approved")}
                       disabled={busy}
                     >
-                      <Check className="h-3.5 w-3.5" />
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       Approve
                     </Button>
                     <Button
@@ -540,7 +575,7 @@ export function AdminConsoleClient({
                       onClick={() => decideQueue(item.id, "rejected")}
                       disabled={busy}
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
                       Reject
                     </Button>
                   </div>
@@ -553,13 +588,13 @@ export function AdminConsoleClient({
 
       {/* RBAC User Management */}
       <Card className="p-6">
-        <h2 className="font-editorial flex items-center gap-2 text-2xl font-semibold text-[#1A1918]">
-          <ShieldAlert className="h-5 w-5 text-[#C2593F]" />
+        <h2 className="font-editorial flex items-center gap-2 text-2xl font-semibold text-ink">
+          <ShieldAlert className="h-5 w-5 text-accent-text" aria-hidden="true" />
           User &amp; Role Management
         </h2>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#E5DEC9] text-xs text-[#767067]">
+            <thead className="border-b border-edge text-xs text-ink-subtle">
               <tr>
                 <th className="py-2">User</th>
                 <th className="py-2">Email</th>
@@ -567,25 +602,26 @@ export function AdminConsoleClient({
                 <th className="py-2">Assign Role</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EDE7D9]">
+            <tbody className="divide-y divide-edge">
               {usersList.map((u) => (
                 <tr key={u.id}>
-                  <td className="py-2.5 font-medium">{u.name} (@{u.username})</td>
-                  <td className="py-2.5 text-[#5E5A54]">{u.email}</td>
+                  <td className="py-2.5 font-medium text-ink">{u.name} (@{u.username})</td>
+                  <td className="py-2.5 text-ink-muted">{u.email}</td>
                   <td className="py-2.5">
                     <Badge tone="neutral">{u.roleSlug}</Badge>
                   </td>
                   <td className="py-2.5">
-                    <select
+                    <Select
                       defaultValue={u.roleSlug}
+                      aria-label={`Role for ${u.username}`}
                       onChange={(e) => void updateUserRole(u.id, e.target.value)}
-                      className="rounded border border-[#D8D0BE] bg-[#FFFDF9] px-2 py-1 text-xs"
+                      className="h-8 px-2 py-1 text-xs"
                     >
                       <option value="member">member</option>
                       <option value="contributor">contributor</option>
                       <option value="moderator">moderator</option>
                       <option value="admin">admin</option>
-                    </select>
+                    </Select>
                   </td>
                 </tr>
               ))}
@@ -596,10 +632,10 @@ export function AdminConsoleClient({
 
       {/* YouTube Discovery & Video Catalog Management */}
       <Card className="p-6">
-        <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+        <h2 className="font-editorial text-2xl font-semibold text-ink">
           YouTube Video Discovery &amp; Catalog Governance
         </h2>
-        <p className="mt-1 text-xs text-[#5E5A54]">
+        <p className="mt-1 text-xs text-ink-muted">
           Discover via official YouTube Data API or permitted public oEmbed/Atom feeds, or submit a canonical YouTube URL. All discoveries require human approval before publication.
         </p>
 
@@ -624,7 +660,7 @@ export function AdminConsoleClient({
 
         <div className="mt-6 overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5DEC9] text-[#767067]">
+            <thead className="border-b border-edge text-ink-subtle">
               <tr>
                 <th className="py-2">Video</th>
                 <th className="py-2">Availability</th>
@@ -633,12 +669,12 @@ export function AdminConsoleClient({
                 <th className="py-2">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EDE7D9]">
+            <tbody className="divide-y divide-edge">
               {videosList.map((v) => (
                 <tr key={v.id}>
-                  <td className="py-2.5 font-medium text-[#1A1918]">
+                  <td className="py-2.5 font-medium text-ink">
                     {v.title}
-                    <span className="font-mono-code ml-2 text-[11px] text-[#767067]">
+                    <span className="font-mono-code ml-2 text-[11px] text-ink-subtle">
                       ({v.youtubeVideoId})
                     </span>
                   </td>
@@ -647,25 +683,26 @@ export function AdminConsoleClient({
                       {v.availabilityStatus}
                     </Badge>
                   </td>
-                  <td className="py-2.5">
+                  <td className="py-2.5 text-ink-muted">
                     {v.reviewStatus} / {v.publicationStatus}
                   </td>
                   <td className="py-2.5">
-                    <select
+                    <Select
                       defaultValue={v.difficulty}
+                      aria-label={`Difficulty for ${v.title}`}
                       onChange={(e) =>
                         void manageVideo({ action: "update", videoId: v.id, difficulty: e.target.value })
                       }
-                      className="rounded border border-[#D8D0BE] bg-[#FFFDF9] px-2 py-1"
+                      className="h-8 px-2 py-1 text-xs"
                     >
                       <option value="beginner">beginner</option>
                       <option value="intermediate">intermediate</option>
                       <option value="advanced">advanced</option>
-                    </select>
+                    </Select>
                   </td>
                   <td className="flex flex-wrap gap-1.5 py-2.5">
                     {tutorialsOptions.length > 0 && (
-                      <select
+                      <Select
                         defaultValue=""
                         aria-label={`Link tutorial to ${v.title}`}
                         onChange={(e) => {
@@ -677,7 +714,7 @@ export function AdminConsoleClient({
                             });
                           }
                         }}
-                        className="rounded border border-[#D8D0BE] bg-[#FFFDF9] px-1.5 py-1 text-[11px]"
+                        className="h-8 px-1.5 py-1 text-[11px]"
                       >
                         <option value="">Link Tutorial...</option>
                         {tutorialsOptions.map((t) => (
@@ -685,7 +722,7 @@ export function AdminConsoleClient({
                             {t.title}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     )}
                     <Button
                       type="button"
@@ -727,11 +764,11 @@ export function AdminConsoleClient({
 
       {/* System Configuration */}
       <Card className="p-6">
-        <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+        <h2 className="font-editorial text-2xl font-semibold text-ink">
           System Configuration &amp; Cost Guardrails
         </h2>
         <form onSubmit={saveBudgetSettings} className="mt-4 grid gap-4 sm:grid-cols-3">
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Daily AI Budget (USD)
             <Input
               type="number"
@@ -743,7 +780,7 @@ export function AdminConsoleClient({
               className="mt-1"
             />
           </label>
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Max Output Tokens
             <Input
               type="number"

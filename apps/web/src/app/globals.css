@@ -1,24 +1,160 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+   Claude Atlas Design System Tokens (WCAG 2.2 AA Verified)
+   ============================================================================ */
+
 :root {
-  --bg-ivory: #faf8f4;
-  --bg-surface: #fffdf9;
-  --bg-muted: #f3efe6;
-  --border-sand: #e5dec9;
-  --ink-charcoal: #1a1918;
-  --ink-secondary: #5e5a54;
-  --accent-terracotta: #c2593f;
-  --accent-terracotta-hover: #a74730;
-  --accent-terracotta-soft: #f7eae6;
-  --status-verified: #2f6f4e;
-  --status-verified-soft: #eaf4ee;
+  color-scheme: light;
+
+  /* Core Surfaces (Warm Ivory & Paper Editorial) */
+  --bg-canvas: #f5f1e8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #faf7f1;
+  --bg-muted: #ebe4d6;
+  --bg-code: #1f1e1c;
+
+  /* Borders */
+  --border-subtle: #e6dfd5;
+  --border-strong: #cfc5b6;
+
+  /* Typography */
+  --text-primary: #242321;
+  --text-secondary: #635f59;
+  --text-tertiary: #736e67;
+  --text-code: #f5f3ef;
+
+  /* Brand Accents (Terracotta — solid button >= 4.9:1 white text AA) */
+  --accent-primary: #b95032;
+  --accent-hover: #9f4025;
+  --accent-brand: #d97757;
+  --accent-text: #a94428;
+  --accent-on-solid: #ffffff;
+  --accent-soft: #f9ebe5;
+  --accent-border: #eabeb0;
+
+  /* Semantic Status */
+  --status-verified-bg: #eaf4ee;
+  --status-verified-text: #1f5c3b;
+  --status-verified-border: #bddcc9;
+
+  --status-warning-bg: #fdf5e4;
+  --status-warning-text: #7d500d;
+  --status-warning-border: #ebd29d;
+
+  --status-danger-bg: #fbeaea;
+  --status-danger-text: #962627;
+  --status-danger-border: #eabcbc;
+
+  /* Elevation & Geometry Tokens */
+  --shadow-card: 0 1px 2px rgba(36, 35, 33, 0.05), 0 1px 1px rgba(36, 35, 33, 0.03);
+  --shadow-elevated: 0 10px 28px -6px rgba(36, 35, 33, 0.12), 0 4px 10px -4px rgba(36, 35, 33, 0.06);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --z-header: 40;
+  --z-dropdown: 50;
+  --z-drawer: 60;
+  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Core Surfaces (Comfortable Warm Charcoal, never pure black) */
+  --bg-canvas: #171717;
+  --bg-surface: #232323;
+  --bg-elevated: #2b2b2b;
+  --bg-muted: #32312f;
+  --bg-code: #141413;
+
+  /* Borders */
+  --border-subtle: #383838;
+  --border-strong: #4d4b48;
+
+  /* Typography */
+  --text-primary: #f5f3ef;
+  --text-secondary: #aaa49c;
+  --text-tertiary: #9a948c;
+  --text-code: #f5f3ef;
+
+  /* Brand Accents (Warm Coral Terracotta — >= 6.1:1 AA on #232323 & #171717) */
+  --accent-primary: #e58b6b;
+  --accent-hover: #ee9e81;
+  --accent-brand: #e58b6b;
+  --accent-text: #e58b6b;
+  --accent-on-solid: #171717;
+  --accent-soft: #382721;
+  --accent-border: #613d32;
+
+  /* Semantic Status */
+  --status-verified-bg: #1b3124;
+  --status-verified-text: #8cd4ab;
+  --status-verified-border: #2c523d;
+
+  --status-warning-bg: #352a16;
+  --status-warning-text: #f0c975;
+  --status-warning-border: #5c461e;
+
+  --status-danger-bg: #3a1d1d;
+  --status-danger-text: #f49b9c;
+  --status-danger-border: #693031;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.02);
+  --shadow-elevated: 0 16px 36px -8px rgba(0, 0, 0, 0.55), 0 4px 12px -4px rgba(0, 0, 0, 0.4);
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-muted: var(--bg-muted);
+  --color-code: var(--bg-code);
+
+  --color-edge: var(--border-subtle);
+  --color-edge-strong: var(--border-strong);
+
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-secondary);
+  --color-ink-subtle: var(--text-tertiary);
+  --color-code-ink: var(--text-code);
+
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-brand: var(--accent-brand);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--accent-on-solid);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-border: var(--accent-border);
+
+  --color-verified-soft: var(--status-verified-bg);
+  --color-verified: var(--status-verified-text);
+  --color-verified-border: var(--status-verified-border);
+
+  --color-warning-soft: var(--status-warning-bg);
+  --color-warning: var(--status-warning-text);
+  --color-warning-border: var(--status-warning-border);
+
+  --color-danger-soft: var(--status-danger-bg);
+  --color-danger: var(--status-danger-text);
+  --color-danger-border: var(--status-danger-border);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background-color: var(--bg-ivory);
-  color: var(--ink-charcoal);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .font-editorial {
@@ -27,4 +163,22 @@ body {
 
 .font-mono-code {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

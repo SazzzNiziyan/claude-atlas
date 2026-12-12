@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, Input, Textarea } from "@/components/ui/primitives";
+import { AlertBanner, Card, Input, Select, Textarea } from "@/components/ui/primitives";
 
 export function SubmissionForm() {
   const router = useRouter();
@@ -55,12 +55,12 @@ export function SubmissionForm() {
     <Card className="p-6 sm:p-8">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Listing Type
-            <select
+            <Select
               value={submissionType}
               onChange={(e) => setSubmissionType(e.target.value)}
-              className="mt-1 h-10 w-full rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm text-[#1A1918]"
+              className="mt-1 w-full"
             >
               <option value="mcp">MCP Server</option>
               <option value="skill">Skill</option>
@@ -68,35 +68,35 @@ export function SubmissionForm() {
               <option value="connector">Connector</option>
               <option value="agent">Agent</option>
               <option value="workflow">Workflow</option>
-            </select>
+            </Select>
           </label>
 
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Pricing Model
-            <select
+            <Select
               value={pricingModel}
               onChange={(e) => setPricingModel(e.target.value)}
-              className="mt-1 h-10 w-full rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm text-[#1A1918]"
+              className="mt-1 w-full"
             >
               <option value="open_source">Open Source</option>
               <option value="free">Free</option>
               <option value="freemium">Freemium</option>
               <option value="paid">Paid</option>
-            </select>
+            </Select>
           </label>
         </div>
 
-        <label className="block text-xs font-medium text-[#5E5A54]">
+        <label className="block text-xs font-medium text-ink-muted">
           Title
           <Input value={title} onChange={(e) => setTitle(e.target.value)} required className="mt-1" />
         </label>
 
-        <label className="block text-xs font-medium text-[#5E5A54]">
+        <label className="block text-xs font-medium text-ink-muted">
           One-line Tagline
           <Input value={tagline} onChange={(e) => setTagline(e.target.value)} required className="mt-1" />
         </label>
 
-        <label className="block text-xs font-medium text-[#5E5A54]">
+        <label className="block text-xs font-medium text-ink-muted">
           HTTPS Source / Repository URL
           <Input
             type="url"
@@ -109,12 +109,12 @@ export function SubmissionForm() {
         </label>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Category
-            <select
+            <Select
               value={categorySlug}
               onChange={(e) => setCategorySlug(e.target.value)}
-              className="mt-1 h-10 w-full rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm text-[#1A1918]"
+              className="mt-1 w-full"
             >
               <option value="mcp-servers">MCP Servers</option>
               <option value="claude-skills">Skills</option>
@@ -122,10 +122,10 @@ export function SubmissionForm() {
               <option value="autonomous-agents">Agents</option>
               <option value="business-automation">Business Automation</option>
               <option value="creative-production">Creative Production</option>
-            </select>
+            </Select>
           </label>
 
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Install Command (Optional)
             <Input
               value={installCommand}
@@ -136,7 +136,7 @@ export function SubmissionForm() {
           </label>
         </div>
 
-        <label className="block text-xs font-medium text-[#5E5A54]">
+        <label className="block text-xs font-medium text-ink-muted">
           Technical Description &amp; Evidence
           <Textarea
             value={description}
@@ -146,16 +146,8 @@ export function SubmissionForm() {
           />
         </label>
 
-        {error && (
-          <p className="rounded-lg border border-[#E8C5BB] bg-[#F7EAE6] p-3 text-xs text-[#9E3D26]">
-            {error}
-          </p>
-        )}
-        {success && (
-          <p className="rounded-lg border border-[#C5E0CF] bg-[#EAF4EE] p-3 text-xs text-[#265B3F]">
-            {success}
-          </p>
-        )}
+        {error && <AlertBanner tone="danger">{error}</AlertBanner>}
+        {success && <AlertBanner tone="verified">{success}</AlertBanner>}
 
         <Button type="submit" disabled={busy}>
           {busy ? "Submitting..." : "Submit for Moderation"}

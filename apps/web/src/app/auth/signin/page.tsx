@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Input } from "@/components/ui/primitives";
+import { AlertBanner, Badge, Card, Input } from "@/components/ui/primitives";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -37,15 +37,15 @@ export default function SignInPage() {
     <div className="mx-auto max-w-md px-4 py-16">
       <Card className="p-8">
         <Badge tone="terracotta">Account Access</Badge>
-        <h1 className="font-editorial mt-3 text-3xl font-semibold text-[#1A1918]">
+        <h1 className="font-editorial mt-3 text-3xl font-semibold text-ink">
           Sign in to Claude Atlas
         </h1>
-        <p className="mt-2 text-sm text-[#5E5A54]">
+        <p className="mt-2 text-sm text-ink-muted">
           Access bookmarks, learning progress, marketplace submissions, and moderation queues.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Email
             <Input
               type="email"
@@ -56,7 +56,7 @@ export default function SignInPage() {
               required
             />
           </label>
-          <label className="block text-xs font-medium text-[#5E5A54]">
+          <label className="block text-xs font-medium text-ink-muted">
             Password
             <Input
               type="password"
@@ -68,20 +68,16 @@ export default function SignInPage() {
             />
           </label>
 
-          {error && (
-            <p className="rounded-lg border border-[#E8C5BB] bg-[#F7EAE6] p-3 text-xs text-[#9E3D26]">
-              {error}
-            </p>
-          )}
+          {error && <AlertBanner tone="danger">{error}</AlertBanner>}
 
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "Signing in..." : "Sign in"}
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-[#5E5A54]">
+        <p className="mt-6 text-center text-xs text-ink-muted">
           New to Claude Atlas?{" "}
-          <Link href="/auth/register" className="font-medium text-[#C2593F] underline">
+          <Link href="/auth/register" className="font-medium text-accent-text underline">
             Create an account
           </Link>
         </p>

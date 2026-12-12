@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { PortableText } from "@portabletext/react";
 import { auth } from "@/auth";
 import { TutorialProgressTracker } from "@/components/learn/TutorialProgressTracker";
-import { Badge, Card } from "@/components/ui/primitives";
+import { CodeBlock } from "@/components/ui/code-block";
+import { AlertBanner, Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { bookmarks, learningProgress } from "@/db/schema";
 import { getTutorialMetadataBySlug } from "@/lib/catalog";
@@ -82,10 +82,14 @@ export default async function TutorialDetailPage({
   const steps = sanityDoc?.steps?.length ? sanityDoc.steps : DEFAULT_STEPS;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-      <Link href="/learn" className="text-xs font-medium text-[#C2593F] hover:underline">
-        &larr; Back to Education Hub
-      </Link>
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Education Hub", href: "/learn" },
+          { label: sanityDoc?.title ?? tutorial.title },
+        ]}
+      />
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Badge tone="terracotta">{tutorial.contentType.replace("_", " ")}</Badge>
@@ -98,42 +102,88 @@ export default async function TutorialDetailPage({
         </Badge>
       </div>
 
-      <h1 className="font-editorial mt-4 text-4xl font-semibold text-[#1A1918]">
+      <h1 className="font-editorial mt-4 max-w-3xl text-4xl font-semibold text-ink">
         {sanityDoc?.title ?? tutorial.title}
       </h1>
-      <p className="mt-3 text-lg text-[#5E5A54]">
+      <p className="mt-3 max-w-3xl text-lg text-ink-muted">
         {sanityDoc?.summary ?? tutorial.summary}
       </p>
 
-      <div className="mt-8 space-y-6">
-        <Card className="p-6 sm:p-8">
-          {sanityDoc?.body && Array.isArray(sanityDoc.body) ? (
-            <div className="prose max-w-none text-sm leading-7 text-[#2E2C29]">
-              <PortableText value={sanityDoc.body as never} />
-            </div>
-          ) : (
-            <div className="space-y-4 text-sm leading-7 text-[#4B4742]">
-              <p>
-                <strong>Editorial Source of Truth (Sanity CMS):</strong>{" "}
-                {isSanityConfigured()
-                  ? `No published Sanity document matched slug "${slug}" yet; create document ID "${tutorial.sanityDocumentId}" in Sanity Studio.`
-                  : "Sanity CMS is not configured in local environment variables (`NEXT_PUBLIC_SANITY_PROJECT_ID`). PostgreSQL stores only relational metadata (`tutorials_metadata`) without duplicating editorial body text."}
-              </p>
-              <p>
-                Follow the structured implementation milestones below and track your
-                completion inside your Claude Atlas learning dashboard.
-              </p>
-            </div>
-          )}
-        </Card>
+      <div className="mt-8 grid gap-8 lg:grid-cols-12">
+        {/* Comfortable 65ch Reading Column */}
+        <div className="space-y-6 lg:col-span-8">
+          <Card id="overview" className="p-6 sm:p-8">
+            <h2 className="font-editorial text-2xl font-semibold text-ink">
+              Editorial Brief &amp; Architecture Notes
+            </h2>
+            {sanityDoc?.body && Array.isArray(sanityDoc.body) ? (
+              <div className="prose dark:prose-invert mt-4 max-w-[65ch] text-sm leading-7 text-ink-muted">
+                <PortableText value={sanityDoc.body as never} />
+              </div>
+            ) : (
+              <div className="mt-4 max-w-[65ch] space-y-4 text-sm leading-7 text-ink-muted">
+                <AlertBanner tone="info">
+                  <strong>Editorial Source of Truth (Sanity CMS):</strong>{" "}
+                  {isSanityConfigured()
+                    ? `No published Sanity document matched slug "${slug}" yet; create document ID "${tutorial.sanityDocumentId}" in Sanity Studio.`
+                    : "Sanity CMS is not configured in local environment variables (NEXT_PUBLIC_SANITY_PROJECT_ID). PostgreSQL stores relational metadata (tutorials_metadata) without duplicating editorial body text."}
+                </AlertBanner>
+                <p>
+                  Follow the structured implementation milestones below and track your completion cleanly inside your Claude Atlas learning dashboard.
+                </p>
+                <CodeBlock
+                  code={`# Quick reference check for module "${tutorial.module}"\npnpm --filter @claude-atlas/web typecheck\npnpm --filter @claude-atlas/web test`}
+                  label="verification"
+                />
+              </div>
+            )}
+          </Card>
 
-        <TutorialProgressTracker
-          tutorialMetadataId={tutorial.id}
-          steps={steps}
-          initialCompletedSteps={initialCompletedSteps}
-          initialBookmarked={initialBookmarked}
-          isAuthenticated={Boolean(session?.user?.id)}
-        />
+          <div id="milestones">
+            <TutorialProgressTracker
+              tutorialMetadataId={tutorial.id}
+              steps={steps}
+              initialCompletedSteps={initialCompletedSteps}
+              initialBookmarked={initialBookmarked}
+              isAuthenticated={Boolean(session?.user?.id)}
+            />
+          </div>
+        </div>
+
+        {/* Sticky Table of Contents Sidebar */}
+        <aside aria-label="Table of contents" className="lg:col-span-4">
+          <Card className="sticky top-24 p-5">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+              On This Page
+            </h2>
+            <nav className="mt-3 space-y-1.5 text-sm">
+              <a
+                href="#overview"
+                className="block rounded-md px-2.5 py-1.5 text-ink-muted hover:bg-elevated hover:text-ink"
+              >
+                Overview &amp; Editorial Notes
+              </a>
+              <a
+                href="#milestones"
+                className="block rounded-md px-2.5 py-1.5 font-medium text-ink-muted hover:bg-elevated hover:text-ink"
+              >
+                Implementation Milestones ({steps.length})
+              </a>
+              <ul className="space-y-1 border-l border-edge pl-3">
+                {steps.map((s) => (
+                  <li key={s.stepKey}>
+                    <a
+                      href={`#milestone-${s.stepKey}`}
+                      className="block py-1 text-xs text-ink-subtle hover:text-accent-text"
+                    >
+                      {s.heading}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </Card>
+        </aside>
       </div>
     </div>
   );

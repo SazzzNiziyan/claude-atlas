@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { listVideoTopics } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +17,17 @@ export default async function VideoTopicsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Link href="/videos" className="text-xs font-medium text-[#C2593F] hover:underline">
-        &larr; Back to Video Learning Hub
-      </Link>
-      <div className="mt-4 border-b border-[#E5DEC9] pb-6">
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Video Learning Hub", href: "/videos" },
+          { label: "Topics" },
+        ]}
+      />
+
+      <div className="border-b border-edge pb-6">
         <Badge tone="terracotta">Topic Taxonomy</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
           Topic-Based Video Collections
         </h1>
       </div>
@@ -32,11 +37,11 @@ export default async function VideoTopicsPage() {
           const domTopics = topics.filter((t) => t.domain === dom.key);
           return (
             <Card key={dom.key} className="p-6">
-              <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+              <h2 className="font-editorial text-2xl font-semibold text-ink">
                 {dom.label}
               </h2>
               {domTopics.length === 0 ? (
-                <p className="mt-3 text-xs text-[#5E5A54]">
+                <p className="mt-3 text-xs text-ink-muted">
                   Topics ready for curated video ingestion.
                 </p>
               ) : (
@@ -45,7 +50,7 @@ export default async function VideoTopicsPage() {
                     <Link
                       key={t.slug}
                       href={`/videos/topics/${t.slug}`}
-                      className="rounded-full border border-[#E5DEC9] bg-[#FAF8F4] px-3.5 py-1.5 text-xs font-medium text-[#1A1918] hover:border-[#C2593F] hover:text-[#C2593F]"
+                      className="rounded-full border border-edge bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink hover:border-accent-brand hover:text-accent-text"
                     >
                       {t.name}
                     </Link>

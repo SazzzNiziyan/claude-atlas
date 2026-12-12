@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AlertCircle, BookOpen, CheckCircle2, Cpu, PlayCircle, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Input } from "@/components/ui/primitives";
+import { AlertBanner, Badge, Card, Input, Select } from "@/components/ui/primitives";
 
 interface Citation {
   chunk_id: string;
@@ -107,20 +107,19 @@ export function AssistantWorkspace() {
               placeholder="Ask about MCP servers, Claude Code workflows, RAG, prompt caching, or troubleshooting..."
               aria-label="Ask the Claude Atlas Knowledge Assistant"
             />
-            <select
+            <Select
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value)}
               aria-label="Filter knowledge source"
-              className="h-10 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm text-[#1A1918]"
             >
               <option value="">All Approved Sources</option>
               <option value="tool_entry">Tools &amp; MCP Directory</option>
               <option value="sanity_tutorial">Tutorials &amp; Guides</option>
               <option value="youtube_video">Video Learning Hub</option>
               <option value="workflow">Automation Workflows</option>
-            </select>
+            </Select>
             <Button type="submit" disabled={loading || query.trim().length < 2}>
-              <Send className="h-4 w-4" />
+              <Send className="h-4 w-4" aria-hidden="true" />
               {loading ? "Retrieving..." : "Ask Atlas"}
             </Button>
           </div>
@@ -134,7 +133,7 @@ export function AssistantWorkspace() {
                   setQuery(sample);
                   void askAssistant(sample);
                 }}
-                className="rounded-full border border-[#E5DEC9] bg-[#FAF8F4] px-3 py-1 text-xs text-[#5E5A54] hover:border-[#C2593F] hover:text-[#1A1918] cursor-pointer"
+                className="rounded-full border border-edge bg-elevated px-3 py-1.5 text-xs text-ink-muted transition-colors hover:border-accent-brand hover:text-ink cursor-pointer"
               >
                 {sample}
               </button>
@@ -144,9 +143,9 @@ export function AssistantWorkspace() {
       </Card>
 
       {errorMsg && (
-        <Card className="border-[#E8C5BB] bg-[#F7EAE6] p-5 text-sm text-[#7D2B17]">
+        <AlertBanner tone="danger" className="p-5 text-sm">
           <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-semibold">GenAI Service Configuration / Guardrail Notice</p>
               <p className="mt-1 leading-relaxed">{errorMsg}</p>
@@ -155,20 +154,20 @@ export function AssistantWorkspace() {
               </p>
             </div>
           </div>
-        </Card>
+        </AlertBanner>
       )}
 
       {reply && (
         <div className="grid gap-6 lg:grid-cols-3">
           <Card className="p-6 lg:col-span-2">
-            <div className="flex flex-wrap items-center gap-2 border-b border-[#EDE7D9] pb-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-edge pb-3">
               <Badge tone="terracotta">
-                <Sparkles className="h-3 w-3" />
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
                 {reply.intent ?? "rag_answer"}
               </Badge>
               {reply.citations_valid ? (
                 <Badge tone="verified">
-                  <CheckCircle2 className="h-3 w-3" />
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                   Citations Verified
                 </Badge>
               ) : (
@@ -177,13 +176,13 @@ export function AssistantWorkspace() {
               {reply.cache_hit && <Badge tone="verified">Semantic Cache Hit ($0.00)</Badge>}
             </div>
 
-            <div className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#1A1918]">
+            <div className="mt-4 whitespace-pre-wrap text-sm leading-7 text-ink">
               {reply.answer}
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-4 border-t border-[#EDE7D9] pt-4 text-xs text-[#767067]">
+            <div className="mt-6 flex flex-wrap gap-4 border-t border-edge pt-4 text-xs text-ink-subtle">
               <span className="inline-flex items-center gap-1">
-                <Cpu className="h-3.5 w-3.5" />
+                <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
                 Model: {reply.model}
               </span>
               <span>In: {reply.input_tokens} tok</span>
@@ -195,12 +194,12 @@ export function AssistantWorkspace() {
           </Card>
 
           <Card className="p-5">
-            <h3 className="font-editorial flex items-center gap-2 text-lg font-semibold text-[#1A1918]">
-              <BookOpen className="h-4 w-4 text-[#C2593F]" />
+            <h3 className="font-editorial flex items-center gap-2 text-lg font-semibold text-ink">
+              <BookOpen className="h-4 w-4 text-accent-text" aria-hidden="true" />
               Grounded Sources ({reply.citations.length})
             </h3>
             {reply.citations.length === 0 ? (
-              <p className="mt-3 text-xs text-[#5E5A54]">
+              <p className="mt-3 text-xs text-ink-muted">
                 No retrieved chunks cited for this answer.
               </p>
             ) : (
@@ -208,20 +207,20 @@ export function AssistantWorkspace() {
                 {reply.citations.map((c) => (
                   <li
                     key={c.chunk_id}
-                    className="rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] p-3 text-xs"
+                    className="rounded-lg border border-edge bg-elevated p-3 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#1A1918]">{c.title}</span>
-                      <span className="font-mono-code text-[10px] text-[#C2593F]">
+                      <span className="font-semibold text-ink">{c.title}</span>
+                      <span className="font-mono-code text-[10px] text-accent-text">
                         [{c.chunk_id}]
                       </span>
                     </div>
-                    <p className="mt-1.5 text-[#5E5A54]">{c.snippet}...</p>
+                    <p className="mt-1.5 text-ink-muted">{c.snippet}...</p>
                     <a
                       href={c.source_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 inline-block font-medium text-[#C2593F] hover:underline"
+                      className="mt-2 inline-block font-medium text-accent-text hover:underline"
                     >
                       View Source &rarr;
                     </a>
@@ -231,27 +230,27 @@ export function AssistantWorkspace() {
             )}
 
             {reply.video_recommendations && reply.video_recommendations.length > 0 && (
-              <div className="mt-6 border-t border-[#EDE7D9] pt-5">
-                <h4 className="font-editorial flex items-center gap-2 text-base font-semibold text-[#1A1918]">
-                  <PlayCircle className="h-4 w-4 text-[#C2593F]" />
+              <div className="mt-6 border-t border-edge pt-5">
+                <h4 className="font-editorial flex items-center gap-2 text-base font-semibold text-ink">
+                  <PlayCircle className="h-4 w-4 text-accent-text" aria-hidden="true" />
                   Grounded Video Recommendations
                 </h4>
                 <ul className="mt-3 space-y-2.5">
                   {reply.video_recommendations.map((v) => (
                     <li
                       key={v.youtube_video_id}
-                      className="rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] p-3 text-xs"
+                      className="rounded-lg border border-edge bg-elevated p-3 text-xs"
                     >
                       <Link
                         href={`/videos/${v.slug}`}
-                        className="font-semibold text-[#1A1918] hover:text-[#C2593F]"
+                        className="font-semibold text-ink hover:text-accent-text"
                       >
                         {v.title}
                       </Link>
                       {v.channel_name && (
-                        <p className="mt-0.5 text-[#767067]">{v.channel_name}</p>
+                        <p className="mt-0.5 text-ink-subtle">{v.channel_name}</p>
                       )}
-                      {v.why_useful && <p className="mt-1 text-[#5E5A54]">{v.why_useful}</p>}
+                      {v.why_useful && <p className="mt-1 text-ink-muted">{v.why_useful}</p>}
                       <div className="mt-2 flex items-center justify-between">
                         <Badge tone="neutral">
                           {v.grounding_basis === "transcript" ? "Transcript-backed" : "Metadata-based"}
@@ -260,7 +259,7 @@ export function AssistantWorkspace() {
                           href={v.canonical_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="font-medium text-[#C2593F] hover:underline"
+                          className="font-medium text-accent-text hover:underline"
                         >
                           YouTube &rarr;
                         </a>

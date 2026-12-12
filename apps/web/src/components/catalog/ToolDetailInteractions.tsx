@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Bookmark, Flag, MessageSquare, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, Input, Textarea } from "@/components/ui/primitives";
+import { AlertBanner, Card, Input, Select, Textarea } from "@/components/ui/primitives";
 
 export function ToolDetailInteractions({
   toolId,
@@ -138,8 +138,8 @@ export function ToolDetailInteractions({
           {bookmarked ? "Bookmarked" : "Bookmark Tool"}
         </Button>
         {!isAuthenticated && (
-          <span className="text-xs text-[#5E5A54]">
-            <Link href="/auth/signin" className="font-medium text-[#C2593F] underline">
+          <span className="text-xs text-ink-muted">
+            <Link href="/auth/signin" className="font-medium text-accent-text underline">
               Sign in
             </Link>{" "}
             to bookmark, rate, review, or comment.
@@ -147,15 +147,11 @@ export function ToolDetailInteractions({
         )}
       </div>
 
-      {statusMsg && (
-        <p className="rounded-lg border border-[#E5DEC9] bg-[#F3EFE6] px-4 py-2.5 text-sm text-[#1A1918]">
-          {statusMsg}
-        </p>
-      )}
+      {statusMsg && <AlertBanner tone="info">{statusMsg}</AlertBanner>}
 
       {/* Reviews */}
       <section className="space-y-4">
-        <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+        <h2 className="font-editorial text-2xl font-semibold text-ink">
           Community Reviews ({reviewsList.length})
         </h2>
 
@@ -163,20 +159,20 @@ export function ToolDetailInteractions({
           <Card className="p-5">
             <form onSubmit={submitReview} className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-[#1A1918]">Write a review</span>
-                <label className="flex items-center gap-2 text-xs text-[#5E5A54]">
+                <span className="text-sm font-medium text-ink">Write a review</span>
+                <label className="flex items-center gap-2 text-xs text-ink-muted">
                   Rating:
-                  <select
-                    value={score}
+                  <Select
+                    value={String(score)}
                     onChange={(e) => setScore(Number(e.target.value))}
-                    className="rounded border border-[#D8D0BE] bg-[#FFFDF9] px-2 py-1 text-sm"
+                    className="h-9 px-2 py-1"
                   >
                     {[5, 4, 3, 2, 1].map((n) => (
                       <option key={n} value={n}>
                         {n} / 5
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               </div>
               <Input
@@ -192,7 +188,7 @@ export function ToolDetailInteractions({
                 required
               />
               <Button type="submit" disabled={busy}>
-                <Star className="h-4 w-4" />
+                <Star className="h-4 w-4" aria-hidden="true" />
                 Submit Rating &amp; Review
               </Button>
             </form>
@@ -200,7 +196,7 @@ export function ToolDetailInteractions({
         )}
 
         {reviewsList.length === 0 ? (
-          <Card className="p-6 text-sm text-[#5E5A54]">
+          <Card className="p-6 text-sm text-ink-muted">
             No published reviews yet. Be the first contributor to evaluate this tool.
           </Card>
         ) : (
@@ -208,15 +204,15 @@ export function ToolDetailInteractions({
             {reviewsList.map((rev) => (
               <Card key={rev.id} className="p-5">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-medium text-[#1A1918]">{rev.title}</h3>
+                  <h3 className="font-medium text-ink">{rev.title}</h3>
                   <Link
                     href={`/community/${rev.authorUsername}`}
-                    className="text-xs text-[#C2593F] hover:underline"
+                    className="text-xs text-accent-text hover:underline"
                   >
                     @{rev.authorUsername}
                   </Link>
                 </div>
-                <p className="mt-2 text-sm leading-relaxed text-[#4B4742]">{rev.body}</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">{rev.body}</p>
               </Card>
             ))}
           </div>
@@ -225,7 +221,7 @@ export function ToolDetailInteractions({
 
       {/* Discussions / Comments */}
       <section className="space-y-4">
-        <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+        <h2 className="font-editorial text-2xl font-semibold text-ink">
           Discussion ({commentsList.length})
         </h2>
 
@@ -238,34 +234,34 @@ export function ToolDetailInteractions({
               required
             />
             <Button type="submit" variant="secondary" disabled={busy}>
-              <MessageSquare className="h-4 w-4" />
+              <MessageSquare className="h-4 w-4" aria-hidden="true" />
               Post Comment
             </Button>
           </form>
         )}
 
         {commentsList.length === 0 ? (
-          <Card className="p-6 text-sm text-[#5E5A54]">
+          <Card className="p-6 text-sm text-ink-muted">
             No comments yet.
           </Card>
         ) : (
           <div className="space-y-3">
             {commentsList.map((c) => (
               <Card key={c.id} className="p-4">
-                <div className="flex items-center justify-between text-xs text-[#767067]">
-                  <Link href={`/community/${c.authorUsername}`} className="font-medium text-[#1A1918] hover:text-[#C2593F]">
+                <div className="flex items-center justify-between text-xs text-ink-subtle">
+                  <Link href={`/community/${c.authorUsername}`} className="font-medium text-ink hover:text-accent-text">
                     {c.authorName} (@{c.authorUsername})
                   </Link>
                   <button
                     type="button"
                     onClick={() => reportComment(c.id)}
-                    className="inline-flex items-center gap-1 hover:text-[#9E2A2B] cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-danger cursor-pointer"
                   >
-                    <Flag className="h-3 w-3" />
+                    <Flag className="h-3 w-3" aria-hidden="true" />
                     Report
                   </button>
                 </div>
-                <p className="mt-2 text-sm text-[#4B4742]">{c.body}</p>
+                <p className="mt-2 text-sm text-ink-muted">{c.body}</p>
               </Card>
             ))}
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Card } from "@/components/ui/primitives";
+import { AlertBanner, Card, Input } from "@/components/ui/primitives";
 
 const MODELS = {
   sonnet: { name: "Claude Sonnet 4.5", inputPer1M: 3.0, cachedPer1M: 0.3, outputPer1M: 15.0 },
@@ -47,12 +47,12 @@ export function TokenCostCalculator() {
 
   return (
     <Card className="p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EDE7D9] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-edge pb-4">
         <div>
-          <h3 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+          <h3 className="font-editorial text-2xl font-semibold text-ink">
             Token, Prompt-Cache &amp; Model Cost Simulator
           </h3>
-          <p className="mt-1 text-sm text-[#5E5A54]">
+          <p className="mt-1 text-sm text-ink-muted">
             Model how ephemeral prompt caching (&ge; 1,024 prefix tokens) and model tier routing affect daily spend.
           </p>
         </div>
@@ -61,11 +61,12 @@ export function TokenCostCalculator() {
             <button
               key={k}
               type="button"
+              aria-pressed={modelKey === k}
               onClick={() => setModelKey(k)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                 modelKey === k
-                  ? "bg-[#C2593F] text-white"
-                  : "border border-[#D8D0BE] bg-[#FAF8F4] text-[#4B4742]"
+                  ? "bg-accent text-on-accent"
+                  : "border border-edge-strong bg-elevated text-ink-muted hover:text-ink"
               }`}
             >
               {MODELS[k].name}
@@ -77,9 +78,9 @@ export function TokenCostCalculator() {
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <div className="space-y-4">
           <label className="block text-sm">
-            <span className="flex justify-between font-medium text-[#1A1918]">
+            <span className="flex justify-between font-medium text-ink">
               <span>Static Prefix Tokens (System + Tools + Docs)</span>
-              <span className="font-mono-code text-[#C2593F]">{staticPrefixTokens}</span>
+              <span className="font-mono-code text-accent-text">{staticPrefixTokens}</span>
             </span>
             <input
               type="range"
@@ -88,14 +89,14 @@ export function TokenCostCalculator() {
               step={256}
               value={staticPrefixTokens}
               onChange={(e) => setStaticPrefixTokens(Number(e.target.value))}
-              className="mt-2 w-full accent-[#C2593F]"
+              className="mt-2 w-full accent-[var(--accent-primary)]"
             />
           </label>
 
           <label className="block text-sm">
-            <span className="flex justify-between font-medium text-[#1A1918]">
+            <span className="flex justify-between font-medium text-ink">
               <span>Dynamic User Tokens</span>
-              <span className="font-mono-code">{dynamicTokens}</span>
+              <span className="font-mono-code text-ink">{dynamicTokens}</span>
             </span>
             <input
               type="range"
@@ -104,14 +105,14 @@ export function TokenCostCalculator() {
               step={100}
               value={dynamicTokens}
               onChange={(e) => setDynamicTokens(Number(e.target.value))}
-              className="mt-2 w-full accent-[#C2593F]"
+              className="mt-2 w-full accent-[var(--accent-primary)]"
             />
           </label>
 
           <label className="block text-sm">
-            <span className="flex justify-between font-medium text-[#1A1918]">
+            <span className="flex justify-between font-medium text-ink">
               <span>Max Output Tokens</span>
-              <span className="font-mono-code">{outputTokens}</span>
+              <span className="font-mono-code text-ink">{outputTokens}</span>
             </span>
             <input
               type="range"
@@ -120,14 +121,14 @@ export function TokenCostCalculator() {
               step={100}
               value={outputTokens}
               onChange={(e) => setOutputTokens(Number(e.target.value))}
-              className="mt-2 w-full accent-[#C2593F]"
+              className="mt-2 w-full accent-[var(--accent-primary)]"
             />
           </label>
 
           <label className="block text-sm">
-            <span className="flex justify-between font-medium text-[#1A1918]">
+            <span className="flex justify-between font-medium text-ink">
               <span>Cache Hit Rate (%)</span>
-              <span className="font-mono-code">{cacheHitRate}%</span>
+              <span className="font-mono-code text-ink">{cacheHitRate}%</span>
             </span>
             <input
               type="range"
@@ -136,23 +137,23 @@ export function TokenCostCalculator() {
               step={5}
               value={cacheHitRate}
               onChange={(e) => setCacheHitRate(Number(e.target.value))}
-              className="mt-2 w-full accent-[#C2593F]"
+              className="mt-2 w-full accent-[var(--accent-primary)]"
             />
           </label>
 
           <div className="grid grid-cols-2 gap-4">
-            <label className="block text-xs font-medium text-[#5E5A54]">
+            <label className="block text-xs font-medium text-ink-muted">
               Daily Requests
-              <input
+              <Input
                 type="number"
                 min={10}
                 max={100000}
                 value={requestsPerDay}
                 onChange={(e) => setRequestsPerDay(Math.max(1, Number(e.target.value)))}
-                className="mt-1 h-9 w-full rounded border border-[#D8D0BE] bg-[#FAF8F4] px-2 text-sm text-[#1A1918]"
+                className="mt-1 h-9"
               />
             </label>
-            <label className="block text-xs font-medium text-[#5E5A54]">
+            <label className="block text-xs font-medium text-ink-muted">
               Temperature ({temperature.toFixed(1)})
               <input
                 type="range"
@@ -161,31 +162,31 @@ export function TokenCostCalculator() {
                 step={0.1}
                 value={temperature}
                 onChange={(e) => setTemperature(Number(e.target.value))}
-                className="mt-3 w-full accent-[#C2593F]"
+                className="mt-3 w-full accent-[var(--accent-primary)]"
               />
             </label>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-[#E5DEC9] bg-[#FAF8F4] p-5">
+        <div className="flex flex-col justify-between rounded-xl border border-edge bg-elevated p-5">
           <div className="space-y-4">
             <div>
-              <span className="text-xs uppercase tracking-wider text-[#767067]">
+              <span className="text-xs uppercase tracking-wider text-ink-subtle">
                 Baseline Uncached Daily Spend
               </span>
-              <p className="font-mono-code text-2xl font-semibold text-[#5E5A54]">
+              <p className="font-mono-code text-2xl font-semibold text-ink-muted">
                 ${metrics.uncachedDaily.toFixed(2)} / day
               </p>
             </div>
             <div>
-              <span className="text-xs uppercase tracking-wider text-[#767067]">
+              <span className="text-xs uppercase tracking-wider text-ink-subtle">
                 Prompt-Cached Daily Spend
               </span>
-              <p className="font-mono-code text-3xl font-semibold text-[#C2593F]">
+              <p className="font-mono-code text-3xl font-semibold text-accent-text">
                 ${metrics.optimizedDaily.toFixed(2)} / day
               </p>
             </div>
-            <div className="rounded-lg border border-[#C5E0CF] bg-[#EAF4EE] p-3 text-xs text-[#265B3F]">
+            <AlertBanner tone={metrics.cacheEligible ? "verified" : "warning"}>
               {metrics.cacheEligible ? (
                 <>
                   <strong>{metrics.savingsPct.toFixed(1)}%</strong> daily cost reduction (~$
@@ -196,10 +197,10 @@ export function TokenCostCalculator() {
                   Prefix &lt; 1,024 tokens: prompt caching breakpoint inactive. Combine system rules and static schema docs to reach 1,024+ tokens.
                 </>
               )}
-            </div>
+            </AlertBanner>
           </div>
 
-          <p className="mt-4 text-xs text-[#767067]">
+          <p className="mt-4 text-xs text-ink-subtle">
             Temperature guidance:{" "}
             {temperature <= 0.2
               ? "Deterministic (recommended for RAG citations, JSON schemas, classification, and code edits)."

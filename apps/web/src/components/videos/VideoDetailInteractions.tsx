@@ -82,20 +82,20 @@ export function VideoDetailInteractions({
           onClick={toggleWatched}
           disabled={busy}
         >
-          <CheckCircle2 className="h-4 w-4 text-[#2F6F4E]" />
+          <CheckCircle2 className="h-4 w-4 text-verified" aria-hidden="true" />
           {completed ? "Completed" : "Mark Watched"}
         </Button>
 
         {!isAuthenticated && (
-          <span className="text-xs text-[#5E5A54]">
-            <Link href="/auth/signin" className="text-[#C2593F] underline">
+          <span className="text-xs text-ink-muted">
+            <Link href="/auth/signin" className="text-accent-text underline">
               Sign in
             </Link>{" "}
             to save bookmarks &amp; watch progress.
           </span>
         )}
       </div>
-      {message && <p className="text-xs text-[#5E5A54]">{message}</p>}
+      {message && <p className="text-xs text-ink-muted">{message}</p>}
     </div>
   );
 }

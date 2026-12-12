@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, Compass, Search, SlidersHorizontal } from "lucide-react";
 import { ToolCard } from "@/components/catalog/ToolCard";
-import { Badge, Card, Input } from "@/components/ui/primitives";
+import { Badge, Breadcrumbs, Card, EmptyState, Input, Select } from "@/components/ui/primitives";
 import { listPublishedTools } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -83,21 +83,22 @@ export default async function DiscoverPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5DEC9] pb-8">
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Discover Directory" }]} />
+
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-edge pb-8">
         <div>
           <Badge tone="terracotta">Discovery Directory</Badge>
-          <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+          <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
             Skills, Plugins, MCP Servers, Connectors &amp; Agents
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-[#5E5A54]">
-            Filter by artifact type, pricing model, or Claude surface compatibility,
-            or inspect capabilities side by side.
+          <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+            Filter verified Anthropic official releases and curated community resources by artifact type, difficulty, origin, or surface compatibility.
           </p>
         </div>
 
         <Link
           href={`/discover/compare${compareSlugs ? `?tools=${compareSlugs}` : ""}`}
-          className="rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-4 py-2 text-sm font-medium text-[#1A1918] hover:bg-[#F3EFE6]"
+          className="inline-flex h-10 items-center rounded-lg border border-edge-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-elevated"
         >
           Compare Side-by-Side
         </Link>
@@ -107,8 +108,12 @@ export default async function DiscoverPage({
       <Card className="mt-6 p-5">
         <form className="grid gap-3 md:grid-cols-6" method="GET">
           <div className="relative md:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#8A8378]" />
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-ink-subtle" aria-hidden="true" />
+            <label htmlFor="discover-search" className="sr-only">
+              Search directory
+            </label>
             <Input
+              id="discover-search"
               name="q"
               defaultValue={query}
               placeholder="Search plugins, MCP servers, skills, docs, Academy..."
@@ -116,58 +121,38 @@ export default async function DiscoverPage({
             />
           </div>
 
-          <select
-            name="type"
-            defaultValue={activeType}
-            aria-label="Filter by type"
-            className="h-10 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm"
-          >
+          <Select name="type" defaultValue={activeType} aria-label="Filter by type">
             {TOOL_TYPES.map((t) => (
               <option key={t.key} value={t.key}>
                 {t.label}
               </option>
             ))}
-          </select>
+          </Select>
 
-          <select
-            name="origin"
-            defaultValue={activeOrigin}
-            aria-label="Filter by source origin"
-            className="h-10 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm"
-          >
+          <Select name="origin" defaultValue={activeOrigin} aria-label="Filter by source origin">
             <option value="all">Official &amp; Community</option>
             <option value="official">Official Sources Only</option>
             <option value="community">Community Sources Only</option>
-          </select>
+          </Select>
 
-          <select
-            name="difficulty"
-            defaultValue={activeDifficulty}
-            aria-label="Filter by difficulty"
-            className="h-10 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm"
-          >
+          <Select name="difficulty" defaultValue={activeDifficulty} aria-label="Filter by difficulty">
             <option value="all">All Levels</option>
             <option value="beginner">Beginner</option>
             <option value="intermediate">Intermediate</option>
             <option value="advanced">Advanced</option>
-          </select>
+          </Select>
 
           <div className="flex gap-2">
-            <select
-              name="sort"
-              defaultValue={activeSort}
-              aria-label="Sort results"
-              className="h-10 flex-1 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-2 text-sm"
-            >
+            <Select name="sort" defaultValue={activeSort} aria-label="Sort results" className="min-w-0 flex-1 px-2">
               <option value="popular">Popular</option>
               <option value="rating">Top Rated</option>
               <option value="recent">Recently Verified</option>
-            </select>
+            </Select>
             <button
               type="submit"
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#C2593F] px-4 text-sm font-medium text-white hover:bg-[#A74730] cursor-pointer"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover cursor-pointer"
             >
-              <SlidersHorizontal className="h-4 w-4" />
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               Filter
             </button>
           </div>
@@ -186,10 +171,10 @@ export default async function DiscoverPage({
               <Link
                 key={t.key}
                 href={buildHref({ type: t.key, page: 1 })}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium ${
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                   active
-                    ? "border-[#C2593F] bg-[#C2593F] text-white"
-                    : "border-[#E5DEC9] bg-[#FFFDF9] text-[#5E5A54] hover:border-[#C2593F]/50"
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-edge bg-surface text-ink-muted hover:border-accent-brand/60 hover:text-ink"
                 }`}
               >
                 {t.label}
@@ -197,27 +182,25 @@ export default async function DiscoverPage({
             );
           })}
         </div>
-        <p className="text-xs font-medium text-[#767067]">
+        <p className="text-xs font-medium text-ink-subtle">
           {totalCount} verified resource{totalCount === 1 ? "" : "s"} · Page {page} of {totalPages}
         </p>
       </div>
 
       {/* Results */}
       {tools.length === 0 ? (
-        <Card className="mt-8 p-10 text-center">
-          <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
-            No matching resources found
-          </h2>
-          <p className="mt-2 text-sm text-[#5E5A54]">
-            Try clearing your search filter or submit a new entry to the community marketplace.
-          </p>
-          <Link
-            href="/discover"
-            className="mt-4 inline-block text-sm font-medium text-[#C2593F] underline"
-          >
-            Reset all filters
-          </Link>
-        </Card>
+        <div className="mt-8">
+          <EmptyState
+            icon={<Compass className="h-5 w-5" />}
+            title="No matching resources found"
+            description="Try clearing your search filters or submit a new entry to the community marketplace."
+            action={
+              <Link href="/discover" className="text-sm font-medium text-accent-text underline">
+                Reset all filters
+              </Link>
+            }
+          />
+        </div>
       ) : (
         <>
           <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -231,39 +214,42 @@ export default async function DiscoverPage({
           </div>
 
           {totalPages > 1 && (
-            <div className="mt-10 flex items-center justify-center gap-3">
+            <nav
+              aria-label="Directory pagination"
+              className="mt-10 flex items-center justify-center gap-3"
+            >
               {page > 1 ? (
                 <Link
                   href={buildHref({ page: page - 1 })}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-4 py-2 text-xs font-medium text-[#1A1918] hover:bg-[#F3EFE6]"
+                  className="inline-flex h-10 items-center gap-1 rounded-lg border border-edge-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-elevated"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Previous
                 </Link>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-lg border border-[#EDE7D9] bg-[#FAF8F4] px-4 py-2 text-xs text-[#9E9689]">
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                <span className="inline-flex h-10 items-center gap-1 rounded-lg border border-edge bg-elevated px-4 text-xs text-ink-subtle">
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Previous
                 </span>
               )}
-              <span className="font-mono-code text-xs text-[#5E5A54]">
+              <span className="font-mono-code text-xs text-ink-muted">
                 Page {page} / {totalPages}
               </span>
               {page < totalPages ? (
                 <Link
                   href={buildHref({ page: page + 1 })}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-4 py-2 text-xs font-medium text-[#1A1918] hover:bg-[#F3EFE6]"
+                  className="inline-flex h-10 items-center gap-1 rounded-lg border border-edge-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-elevated"
                 >
                   Next
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-lg border border-[#EDE7D9] bg-[#FAF8F4] px-4 py-2 text-xs text-[#9E9689]">
+                <span className="inline-flex h-10 items-center gap-1 rounded-lg border border-edge bg-elevated px-4 text-xs text-ink-subtle">
                   Next
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               )}
-            </div>
+            </nav>
           )}
         </>
       )}

@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { VideoCard } from "@/components/videos/VideoCard";
-import { Badge } from "@/components/ui/primitives";
+import { Badge, Breadcrumbs } from "@/components/ui/primitives";
 import { listVideoPlaylists } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
@@ -10,12 +9,17 @@ export default async function VideoPlaylistsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Link href="/videos" className="text-xs font-medium text-[#C2593F] hover:underline">
-        &larr; Back to Video Learning Hub
-      </Link>
-      <div className="mt-4 border-b border-[#E5DEC9] pb-6">
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Video Learning Hub", href: "/videos" },
+          { label: "Playlists" },
+        ]}
+      />
+
+      <div className="border-b border-edge pb-6">
         <Badge tone="terracotta">Curated Sequences</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#1A1918]">
+        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
           Editorial Video Playlists
         </h1>
       </div>
@@ -27,12 +31,12 @@ export default async function VideoPlaylistsPage() {
               <Badge tone="terracotta" className="capitalize">
                 {pl.difficulty}
               </Badge>
-              <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+              <h2 className="font-editorial text-2xl font-semibold text-ink">
                 {pl.title}
               </h2>
             </div>
-            <p className="mt-2 text-sm text-[#5E5A54]">{pl.description}</p>
-            <div className="mt-4 grid gap-6 md:grid-cols-3">
+            <p className="mt-2 text-sm text-ink-muted">{pl.description}</p>
+            <div className="mt-4 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {pl.videos.map((v) => (
                 <VideoCard key={v.youtubeVideoId} video={v} />
               ))}
