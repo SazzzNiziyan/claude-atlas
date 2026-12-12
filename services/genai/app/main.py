@@ -16,6 +16,7 @@ from app.rag.embeddings import MissingEmbeddingConfigError, get_live_embedder
 from app.rag.ingestion import ingest_approved_document
 from app.rag.pipeline import MissingLLMConfigError
 from app.security.guardrails import GuardrailViolation, verify_internal_service_token
+from app.sources.pipeline import sync_external_source, verify_published_tool_links
 from app.youtube.discovery import (
     discover_youtube_videos,
     ingest_video_to_rag,
@@ -98,6 +99,17 @@ class VideoRagIngestRequest(BaseModel):
     why_useful: str = Field(..., min_length=5, max_length=2000)
     channel_name: str = Field(..., min_length=1, max_length=120)
     transcript_text: str | None = None
+
+
+class SourceSyncRequest(BaseModel):
+    base_url: str = Field(..., min_length=10, max_length=400)
+    source_id: str | None = None
+    triggered_by_id: str | None = None
+    persist: bool = True
+
+
+class VerifyLinksRequest(BaseModel):
+    limit: int = Field(default=25, ge=1, le=100)
 
 
 # Shared in-process discovery graph instance (uses PostgresSaver in production when configured)
@@ -293,3 +305,22 @@ def ingest_video_rag_endpoint(req: VideoRagIngestRequest) -> dict[str, Any]:
             status_code=503,
             detail={"error": "SERVICE_NOT_CONFIGURED", "message": str(exc)},
         ) from exc
+
+
+@app.post("/v1/sources/sync", dependencies=[Depends(require_internal_auth)])
+def sync_source_endpoint(req: SourceSyncRequest) -> dict[str, Any]:
+    try:
+        summary = sync_external_source(
+            req.base_url,
+            source_id=req.source_id,
+            triggered_by_id=req.triggered_by_id,
+            persist_to_db=req.persist,
+        )
+        return summary.__dict__
+    except GuardrailViolation as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@app.post("/v1/sources/verify-links", dependencies=[Depends(require_internal_auth)])
+def verify_links_endpoint(req: VerifyLinksRequest) -> dict[str, Any]:
+    return verify_published_tool_links(limit=req.limit)

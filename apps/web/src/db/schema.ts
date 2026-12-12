@@ -69,6 +69,12 @@ export const toolTypeEnum = pgEnum("tool_type", [
   "connector",
   "agent",
   "workflow",
+  "framework",
+  "sdk",
+  "template",
+  "repository",
+  "documentation",
+  "course",
 ]);
 
 export const pricingModelEnum = pgEnum("pricing_model", [
@@ -321,6 +327,20 @@ export const sources = pgTable(
     baseUrl: text("base_url").notNull(),
     sourceType: sourceTypeEnum("source_type").notNull(),
     isApproved: boolean("is_approved").default(false).notNull(),
+    isEnabled: boolean("is_enabled").default(true).notNull(),
+    discoveryFrequency: text("discovery_frequency").default("weekly").notNull(),
+    providerKind: text("provider_kind").default("sitemap_xml").notNull(),
+    accessStatus: text("access_status").default("unverified").notNull(),
+    discoveredCount: integer("discovered_count").default(0).notNull(),
+    importedCount: integer("imported_count").default(0).notNull(),
+    totalAvailableEstimate: integer("total_available_estimate"),
+    inaccessibleSections: jsonb("inaccessible_sections")
+      .$type<string[]>()
+      .default([])
+      .notNull(),
+    lastDiscoveryStatus: text("last_discovery_status").default("never").notNull(),
+    lastError: text("last_error"),
+    lastSuccessfulSyncAt: timestamp("last_successful_sync_at", { withTimezone: true }),
     trustTier: integer("trust_tier").default(1).notNull(),
     lastFetchedAt: timestamp("last_fetched_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -336,6 +356,7 @@ export const tools = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     slug: text("slug").notNull(),
+    externalId: text("external_id"),
     name: text("name").notNull(),
     toolType: toolTypeEnum("tool_type").notNull(),
     tagline: text("tagline").notNull(),
@@ -360,6 +381,14 @@ export const tools = pgTable(
       .default("draft")
       .notNull(),
     isFeatured: boolean("is_featured").default(false).notNull(),
+    isOfficial: boolean("is_official").default(false).notNull(),
+    difficulty: difficultyEnum("difficulty").default("intermediate").notNull(),
+    prerequisites: jsonb("prerequisites").$type<string[]>().default([]).notNull(),
+    permissionsNotes: text("permissions_notes"),
+    examples: jsonb("examples").$type<string[]>().default([]).notNull(),
+    popularityScore: integer("popularity_score").default(0).notNull(),
+    availabilityStatus: text("availability_status").default("available").notNull(),
+    searchVector: tsvector("search_vector"),
     installCommand: text("install_command"),
     configSnippet: jsonb("config_snippet").$type<Record<string, unknown>>(),
     averageRating: numeric("average_rating", { precision: 3, scale: 2 })
@@ -377,7 +406,49 @@ export const tools = pgTable(
     index("tools_type_status_idx").on(t.toolType, t.publicationStatus),
     index("tools_category_idx").on(t.categoryId),
     index("tools_featured_idx").on(t.isFeatured),
+    index("tools_official_idx").on(t.isOfficial, t.publicationStatus),
   ],
+);
+
+export const toolSourceProvenance = pgTable(
+  "tool_source_provenance",
+  {
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => sources.id, { onDelete: "cascade" }),
+    externalUrl: text("external_url").notNull(),
+    externalId: text("external_id"),
+    lastVerifiedAt: timestamp("last_verified_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.toolId, t.sourceId] })],
+);
+
+export const sourceDiscoveryLogs = pgTable(
+  "source_discovery_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => sources.id, { onDelete: "cascade" }),
+    triggeredById: uuid("triggered_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    status: text("status").notNull(),
+    discoveredCount: integer("discovered_count").default(0).notNull(),
+    importedCount: integer("imported_count").default(0).notNull(),
+    duplicateCount: integer("duplicate_count").default(0).notNull(),
+    inaccessibleSections: jsonb("inaccessible_sections")
+      .$type<string[]>()
+      .default([])
+      .notNull(),
+    errorMessage: text("error_message"),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [index("source_discovery_logs_source_idx").on(t.sourceId, t.startedAt)],
 );
 
 export const toolVersions = pgTable(

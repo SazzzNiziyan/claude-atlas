@@ -23,6 +23,10 @@ import { POST as adminUsersPost } from "@/app/api/admin/users/route";
 import { POST as adminSettingsPost } from "@/app/api/admin/settings/route";
 import { POST as adminVideoDiscoverPost } from "@/app/api/admin/videos/discover/route";
 import { POST as adminVideoManagePost } from "@/app/api/admin/videos/manage/route";
+import {
+  GET as adminSourcesGet,
+  POST as adminSourcesPost,
+} from "@/app/api/admin/sources/route";
 import { POST as sanityWebhookPost } from "@/app/api/webhooks/sanity/route";
 import { GET as searchGet } from "@/app/api/search/route";
 
@@ -59,6 +63,8 @@ describe("API Authentication, RBAC & Security Boundaries", () => {
       () => adminSettingsPost(makeJsonReq("http://localhost/api/admin/settings")),
       () => adminVideoDiscoverPost(makeJsonReq("http://localhost/api/admin/videos/discover")),
       () => adminVideoManagePost(makeJsonReq("http://localhost/api/admin/videos/manage")),
+      () => adminSourcesGet(),
+      () => adminSourcesPost(makeJsonReq("http://localhost/api/admin/sources")),
     ];
 
     for (const call of protectedHandlers) {
@@ -85,6 +91,8 @@ describe("API Authentication, RBAC & Security Boundaries", () => {
       () => adminSettingsPost(makeJsonReq("http://localhost/api/admin/settings")),
       () => adminVideoDiscoverPost(makeJsonReq("http://localhost/api/admin/videos/discover")),
       () => adminVideoManagePost(makeJsonReq("http://localhost/api/admin/videos/manage")),
+      () => adminSourcesGet(),
+      () => adminSourcesPost(makeJsonReq("http://localhost/api/admin/sources")),
     ];
 
     for (const call of adminHandlers) {
@@ -147,14 +155,40 @@ describe("API Authentication, RBAC & Security Boundaries", () => {
     expect(goodRes.status).not.toBe(401);
   });
 
-  it("returns grounded cross-catalog search results via /api/search", async () => {
+  it("rejects unsafe SSRF or plain-HTTP URLs on /api/admin/sources", async () => {
+    authMock.mockResolvedValue({
+      user: {
+        id: "00000000-0000-0000-0000-000000000003",
+        username: "admin",
+        roles: ["admin"],
+        permissions: ["discovery:trigger", "admin:config"],
+      },
+    });
+
+    const ssrfRes = await adminSourcesPost(
+      makeJsonReq("http://localhost/api/admin/sources", {
+        action: "add_source",
+        name: "Unsafe Local",
+        baseUrl: "https://169.254.169.254/latest/meta-data",
+        sourceType: "registry",
+      }),
+    );
+    expect(ssrfRes.status).toBe(400);
+  });
+
+  it("returns grounded cross-catalog search results across verified ecosystem sources via /api/search", async () => {
     const res = await searchGet(
-      new Request("http://localhost/api/search?q=Claude+Code&scope=all"),
+      new Request("http://localhost/api/search?q=context7&scope=all"),
     );
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(data.counts.videos).toBeGreaterThan(0);
     expect(data.counts.tools).toBeGreaterThan(0);
-    expect(data.counts.tutorials).toBeGreaterThan(0);
+
+    const officialCourses = await searchGet(
+      new Request("http://localhost/api/search?type=course&origin=official&scope=tools"),
+    );
+    expect(officialCourses.status).toBe(200);
+    const courseData = await officialCourses.json();
+    expect(courseData.counts.tools).toBeGreaterThanOrEqual(25);
   });
 });

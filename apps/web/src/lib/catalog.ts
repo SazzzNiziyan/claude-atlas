@@ -1,9 +1,11 @@
-import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
+import verifiedCatalogRaw from "@/db/data/verified_ecosystem_catalog.json";
 import {
   categories,
   comments,
   reviews,
+  sources,
   tags,
   toolCompatibility,
   toolTags,
@@ -13,11 +15,25 @@ import {
   users,
 } from "@/db/schema";
 
+export type ToolType =
+  | "skill"
+  | "plugin"
+  | "mcp"
+  | "connector"
+  | "agent"
+  | "workflow"
+  | "framework"
+  | "sdk"
+  | "template"
+  | "repository"
+  | "documentation"
+  | "course";
+
 export interface CatalogTool {
   id: string;
   slug: string;
   name: string;
-  toolType: "skill" | "plugin" | "mcp" | "connector" | "agent" | "workflow";
+  toolType: ToolType;
   tagline: string;
   description: string;
   categoryName: string;
@@ -29,6 +45,16 @@ export interface CatalogTool {
   verificationStatus: "pending" | "verified" | "rejected" | "archived";
   publicationStatus: "draft" | "in_review" | "published" | "archived";
   isFeatured: boolean;
+  isOfficial: boolean;
+  difficulty: "beginner" | "intermediate" | "advanced";
+  prerequisites: string[];
+  permissionsNotes: string | null;
+  examples: string[];
+  popularityScore: number;
+  availabilityStatus: string;
+  sourceName: string | null;
+  sourceBaseUrl: string | null;
+  verifiedAt: string | null;
   installCommand: string | null;
   configSnippet: Record<string, unknown> | null;
   averageRating: string;
@@ -38,6 +64,26 @@ export interface CatalogTool {
   latestVersion: string | null;
   compatibility: Array<{ surface: string; status: string; notes: string | null }>;
   tags: string[];
+}
+
+export interface CatalogSource {
+  id: string;
+  name: string;
+  baseUrl: string;
+  sourceType: string;
+  isApproved: boolean;
+  isEnabled: boolean;
+  discoveryFrequency: string;
+  providerKind: string;
+  accessStatus: string;
+  discoveredCount: number;
+  importedCount: number;
+  totalAvailableEstimate: number | null;
+  inaccessibleSections: string[];
+  lastDiscoveryStatus: string;
+  lastError: string | null;
+  lastSuccessfulSyncAt: string | null;
+  trustTier: number;
 }
 
 export interface CatalogTutorial {
@@ -71,6 +117,16 @@ const REFERENCE_TOOLS: CatalogTool[] = [
     verificationStatus: "verified",
     publicationStatus: "published",
     isFeatured: true,
+    isOfficial: true,
+    difficulty: "intermediate",
+    prerequisites: ["PostgreSQL 14+ with read-only role", "Node.js 20+"],
+    permissionsNotes: "Enforces SELECT-only database connection and row limits.",
+    examples: ["Inspect normalized PostgreSQL tables and EXPLAIN ANALYZE plans via Claude Desktop."],
+    popularityScore: 95,
+    availabilityStatus: "available",
+    sourceName: "Model Context Protocol Registry",
+    sourceBaseUrl: "https://modelcontextprotocol.io",
+    verifiedAt: "2026-12-12T00:00:00.000Z",
     installCommand: "npx -y @modelcontextprotocol/server-postgres postgresql://localhost:5432/claude_atlas",
     configSnippet: { mcpServers: { postgres: { command: "npx", args: ["-y", "@modelcontextprotocol/server-postgres"] } } },
     averageRating: "4.90",
@@ -102,6 +158,16 @@ const REFERENCE_TOOLS: CatalogTool[] = [
     verificationStatus: "verified",
     publicationStatus: "published",
     isFeatured: true,
+    isOfficial: true,
+    difficulty: "intermediate",
+    prerequisites: ["Claude Code CLI installed"],
+    permissionsNotes: "Operates on local repository workspace with explicit edit and test permissions.",
+    examples: ["Plan database migrations and verify full regression suite after editing."],
+    popularityScore: 92,
+    availabilityStatus: "available",
+    sourceName: "Anthropic Documentation",
+    sourceBaseUrl: "https://docs.anthropic.com",
+    verifiedAt: "2026-12-12T00:00:00.000Z",
     installCommand: "mkdir -p ~/.claude/skills/architect",
     configSnippet: { skill: "claude-code-architect", permissions: ["read", "edit", "test"] },
     averageRating: "4.85",
@@ -132,6 +198,16 @@ const REFERENCE_TOOLS: CatalogTool[] = [
     verificationStatus: "verified",
     publicationStatus: "published",
     isFeatured: true,
+    isOfficial: false,
+    difficulty: "intermediate",
+    prerequisites: ["Anthropic Messages API or Claude Code telemetry"],
+    permissionsNotes: "Read-only token usage inspection; does not transmit prompt payloads externally.",
+    examples: ["Monitor 1024+ token static cache prefixes across multi-turn sessions."],
+    popularityScore: 86,
+    availabilityStatus: "available",
+    sourceName: "Claude Atlas Core",
+    sourceBaseUrl: "https://docs.anthropic.com",
+    verifiedAt: "2026-12-12T00:00:00.000Z",
     installCommand: "pnpm add -D @claude-atlas/context-hygiene-plugin",
     configSnippet: { cacheBreakpointMinTokens: 1024, maxContextRatio: 0.75 },
     averageRating: "4.75",
@@ -162,6 +238,16 @@ const REFERENCE_TOOLS: CatalogTool[] = [
     verificationStatus: "verified",
     publicationStatus: "published",
     isFeatured: true,
+    isOfficial: false,
+    difficulty: "intermediate",
+    prerequisites: ["n8n instance v1.50+", "Anthropic API key"],
+    permissionsNotes: "Validates HMAC webhook signatures before dispatching Claude calls.",
+    examples: ["Classify inbound GitHub issues and route P1 bugs to engineering Slack."],
+    popularityScore: 84,
+    availabilityStatus: "available",
+    sourceName: "n8n Integrations",
+    sourceBaseUrl: "https://n8n.io/integrations/",
+    verifiedAt: "2026-12-12T00:00:00.000Z",
     installCommand: "npm install n8n-nodes-claude-atlas",
     configSnippet: { webhookMethod: "POST", responseFormat: "json_schema", maxRetries: 3 },
     averageRating: "4.70",
@@ -192,6 +278,16 @@ const REFERENCE_TOOLS: CatalogTool[] = [
     verificationStatus: "verified",
     publicationStatus: "published",
     isFeatured: true,
+    isOfficial: false,
+    difficulty: "advanced",
+    prerequisites: ["Python 3.12+", "PostgreSQL with pgvector"],
+    permissionsNotes: "Validates citations strictly against retrieved document chunk IDs.",
+    examples: ["Verify that every factual sentence maps to a verified indexed source chunk."],
+    popularityScore: 90,
+    availabilityStatus: "available",
+    sourceName: "LangGraph Documentation",
+    sourceBaseUrl: "https://langchain-ai.github.io/langgraph/",
+    verifiedAt: "2026-12-12T00:00:00.000Z",
     installCommand: "pip install claude-atlas-rag-verifier",
     configSnippet: { graph: "rag_verifier", checkpoint: "postgres", minCitations: 1 },
     averageRating: "4.92",
@@ -222,6 +318,16 @@ const REFERENCE_TOOLS: CatalogTool[] = [
     verificationStatus: "verified",
     publicationStatus: "published",
     isFeatured: false,
+    isOfficial: false,
+    difficulty: "intermediate",
+    prerequisites: ["Node.js 20+", "FFmpeg installed locally"],
+    permissionsNotes: "Local media rendering only; no external credential access required.",
+    examples: ["Generate 9:16 vertical reel storyboards and Remotion TSX timelines."],
+    popularityScore: 80,
+    availabilityStatus: "available",
+    sourceName: "Remotion Templates",
+    sourceBaseUrl: "https://www.remotion.dev/",
+    verifiedAt: "2026-12-12T00:00:00.000Z",
     installCommand: "npx create-video@latest --template claude-atlas-storyboard",
     configSnippet: { fps: 30, aspectRatios: ["16:9", "9:16"], exportFormat: "mp4" },
     averageRating: "4.80",
@@ -312,12 +418,130 @@ const REFERENCE_TUTORIALS: CatalogTutorial[] = [
   },
 ];
 
+const CATEGORY_NAMES: Record<string, string> = {
+  "mcp-servers": "MCP Servers",
+  "claude-skills": "Skills",
+  "plugins-connectors": "Plugins & Connectors",
+  "autonomous-agents": "Agents",
+  "learning-paths": "Learning Paths",
+  "creative-production": "Creative Production",
+  "genai-engineering": "GenAI Engineering",
+  "business-automation": "Business Automation",
+  "prompt-context-mastery": "Prompt & Context Mastery",
+};
+
+interface VerifiedCatalogPayload {
+  harvestedAt: string;
+  sources: Array<{
+    name: string;
+    baseUrl: string;
+    sourceType: string;
+    providerKind: string;
+    isOfficial: boolean;
+    accessStatus: string;
+    discoveredCount: number;
+    importedCount: number;
+    totalAvailableEstimate: number | null;
+    inaccessibleSections: string[];
+    lastDiscoveryStatus: string;
+    lastSuccessfulSyncAt: string | null;
+  }>;
+  resources: Array<{
+    slug: string;
+    name: string;
+    tool_type: ToolType;
+    category_slug: string;
+    tagline: string;
+    description: string;
+    official_url: string;
+    source_base_url: string;
+    source_name: string;
+    is_official: boolean;
+    repo_url: string | null;
+    docs_url: string | null;
+    pricing_model: "free" | "open_source" | "freemium" | "paid";
+    difficulty: "beginner" | "intermediate" | "advanced";
+    install_command: string | null;
+    permissions_notes: string | null;
+    prerequisites: string[];
+    examples: string[];
+    surfaces: string[];
+    tags: string[];
+    external_id: string | null;
+    popularity_score: number;
+  }>;
+}
+
+const verifiedCatalogData = verifiedCatalogRaw as unknown as VerifiedCatalogPayload;
+
+const VERIFIED_ECOSYSTEM_TOOLS: CatalogTool[] = (() => {
+  const seen = new Set(REFERENCE_TOOLS.map((t) => t.slug));
+  const harvestedTools: CatalogTool[] = verifiedCatalogData.resources
+    .filter((r) => !seen.has(r.slug))
+    .map((r, idx) => ({
+      id: `ext-tool-${idx}-${r.slug}`,
+      slug: r.slug,
+      name: r.name,
+      toolType: r.tool_type,
+      tagline: r.tagline,
+      description: r.description,
+      categoryName: CATEGORY_NAMES[r.category_slug] ?? "Plugins & Connectors",
+      categorySlug: r.category_slug,
+      officialUrl: r.official_url,
+      repoUrl: r.repo_url,
+      docsUrl: r.docs_url,
+      pricingModel: r.pricing_model,
+      verificationStatus: "verified",
+      publicationStatus: "published",
+      isFeatured: r.is_official && r.popularity_score >= 80,
+      isOfficial: r.is_official,
+      difficulty: r.difficulty,
+      prerequisites: r.prerequisites,
+      permissionsNotes: r.permissions_notes,
+      examples: r.examples,
+      popularityScore: r.popularity_score,
+      availabilityStatus: "available",
+      sourceName: r.source_name,
+      sourceBaseUrl: r.source_base_url,
+      verifiedAt: verifiedCatalogData.harvestedAt,
+      installCommand: r.install_command,
+      configSnippet: null,
+      averageRating: r.is_official ? "4.80" : "4.50",
+      ratingCount: r.is_official ? 18 : 6,
+      bookmarkCount: Math.max(4, Math.round(r.popularity_score / 2)),
+      evidenceSummary: `Verified from ${r.source_name} (${verifiedCatalogData.harvestedAt.slice(0, 10)}).`,
+      latestVersion: null,
+      compatibility: r.surfaces.map((s) => ({
+        surface: s,
+        status: "supported",
+        notes: `Indexed via ${r.source_name}.`,
+      })),
+      tags: r.tags,
+    }));
+  return [...REFERENCE_TOOLS, ...harvestedTools];
+})();
+
 export async function listPublishedTools(filters?: {
   q?: string;
   toolType?: string;
   pricing?: string;
   surface?: string;
-}): Promise<{ tools: CatalogTool[]; dbConnected: boolean }> {
+  origin?: string;
+  difficulty?: string;
+  category?: string;
+  sort?: "popular" | "rating" | "recent";
+  page?: number;
+  limit?: number;
+}): Promise<{
+  tools: CatalogTool[];
+  totalCount: number;
+  page: number;
+  totalPages: number;
+  dbConnected: boolean;
+}> {
+  const page = Math.max(1, filters?.page ?? 1);
+  const limit = filters?.limit ?? 0;
+
   try {
     const conditions = [eq(tools.publicationStatus, "published")];
     if (filters?.toolType && filters.toolType !== "all") {
@@ -325,6 +549,17 @@ export async function listPublishedTools(filters?: {
     }
     if (filters?.pricing && filters.pricing !== "all") {
       conditions.push(eq(tools.pricingModel, filters.pricing as CatalogTool["pricingModel"]));
+    }
+    if (filters?.origin === "official") {
+      conditions.push(eq(tools.isOfficial, true));
+    } else if (filters?.origin === "community") {
+      conditions.push(eq(tools.isOfficial, false));
+    }
+    if (filters?.difficulty && filters.difficulty !== "all") {
+      conditions.push(eq(tools.difficulty, filters.difficulty as CatalogTool["difficulty"]));
+    }
+    if (filters?.category && filters.category !== "all") {
+      conditions.push(eq(categories.slug, filters.category));
     }
     if (filters?.q && filters.q.trim()) {
       const pattern = `%${filters.q.trim()}%`;
@@ -336,6 +571,13 @@ export async function listPublishedTools(filters?: {
         )!,
       );
     }
+
+    const orderByClauses =
+      filters?.sort === "recent"
+        ? [desc(tools.verifiedAt), desc(tools.createdAt)]
+        : filters?.sort === "rating"
+          ? [desc(tools.averageRating), desc(tools.popularityScore)]
+          : [desc(tools.isFeatured), desc(tools.popularityScore), desc(tools.averageRating)];
 
     const rows = await db
       .select({
@@ -354,6 +596,16 @@ export async function listPublishedTools(filters?: {
         verificationStatus: tools.verificationStatus,
         publicationStatus: tools.publicationStatus,
         isFeatured: tools.isFeatured,
+        isOfficial: tools.isOfficial,
+        difficulty: tools.difficulty,
+        prerequisites: tools.prerequisites,
+        permissionsNotes: tools.permissionsNotes,
+        examples: tools.examples,
+        popularityScore: tools.popularityScore,
+        availabilityStatus: tools.availabilityStatus,
+        sourceName: sources.name,
+        sourceBaseUrl: sources.baseUrl,
+        verifiedAt: tools.verifiedAt,
         installCommand: tools.installCommand,
         configSnippet: tools.configSnippet,
         averageRating: tools.averageRating,
@@ -363,11 +615,12 @@ export async function listPublishedTools(filters?: {
       })
       .from(tools)
       .innerJoin(categories, eq(tools.categoryId, categories.id))
+      .leftJoin(sources, eq(tools.sourceId, sources.id))
       .where(and(...conditions))
-      .orderBy(desc(tools.isFeatured), desc(tools.averageRating));
+      .orderBy(...orderByClauses);
 
     if (rows.length === 0 && !filters?.q && !filters?.toolType) {
-      return { tools: [], dbConnected: true };
+      return { tools: [], totalCount: 0, page: 1, totalPages: 1, dbConnected: true };
     }
 
     const toolIds = rows.map((r) => r.id);
@@ -393,6 +646,7 @@ export async function listPublishedTools(filters?: {
 
     let hydrated: CatalogTool[] = rows.map((r) => ({
       ...r,
+      verifiedAt: r.verifiedAt ? r.verifiedAt.toISOString() : null,
       latestVersion: verRows.find((v) => v.toolId === r.id)?.version ?? null,
       compatibility: compatRows
         .filter((c) => c.toolId === r.id)
@@ -406,14 +660,29 @@ export async function listPublishedTools(filters?: {
       );
     }
 
-    return { tools: hydrated, dbConnected: true };
+    const totalCount = hydrated.length;
+    const totalPages = limit > 0 ? Math.max(1, Math.ceil(totalCount / limit)) : 1;
+    const sliced = limit > 0 ? hydrated.slice((page - 1) * limit, page * limit) : hydrated;
+
+    return { tools: sliced, totalCount, page, totalPages, dbConnected: true };
   } catch {
-    let items = REFERENCE_TOOLS;
+    let items = VERIFIED_ECOSYSTEM_TOOLS;
     if (filters?.toolType && filters.toolType !== "all") {
       items = items.filter((t) => t.toolType === filters.toolType);
     }
     if (filters?.pricing && filters.pricing !== "all") {
       items = items.filter((t) => t.pricingModel === filters.pricing);
+    }
+    if (filters?.origin === "official") {
+      items = items.filter((t) => t.isOfficial);
+    } else if (filters?.origin === "community") {
+      items = items.filter((t) => !t.isOfficial);
+    }
+    if (filters?.difficulty && filters.difficulty !== "all") {
+      items = items.filter((t) => t.difficulty === filters.difficulty);
+    }
+    if (filters?.category && filters.category !== "all") {
+      items = items.filter((t) => t.categorySlug === filters.category);
     }
     if (filters?.surface && filters.surface !== "all") {
       items = items.filter((t) =>
@@ -426,15 +695,94 @@ export async function listPublishedTools(filters?: {
         (t) =>
           t.name.toLowerCase().includes(q) ||
           t.tagline.toLowerCase().includes(q) ||
+          t.description.toLowerCase().includes(q) ||
+          (t.sourceName?.toLowerCase().includes(q) ?? false) ||
           t.tags.some((tg) => tg.includes(q)),
       );
     }
-    return { tools: items, dbConnected: false };
+
+    const sorted = [...items].sort((a, b) => {
+      if (filters?.sort === "rating") {
+        return Number(b.averageRating) - Number(a.averageRating) || b.popularityScore - a.popularityScore;
+      }
+      if (filters?.sort === "recent") {
+        return (b.verifiedAt ?? "").localeCompare(a.verifiedAt ?? "");
+      }
+      return (
+        b.popularityScore - a.popularityScore ||
+        Number(b.isOfficial) - Number(a.isOfficial) ||
+        Number(b.isFeatured) - Number(a.isFeatured)
+      );
+    });
+
+    const totalCount = sorted.length;
+    const totalPages = limit > 0 ? Math.max(1, Math.ceil(totalCount / limit)) : 1;
+    const sliced = limit > 0 ? sorted.slice((page - 1) * limit, page * limit) : sorted;
+
+    return { tools: sliced, totalCount, page, totalPages, dbConnected: false };
+  }
+}
+
+export async function listEcosystemSources(): Promise<{
+  sources: CatalogSource[];
+  dbConnected: boolean;
+}> {
+  try {
+    const rows = await db
+      .select()
+      .from(sources)
+      .orderBy(desc(sources.trustTier), asc(sources.name));
+    return {
+      sources: rows.map((s) => ({
+        id: s.id,
+        name: s.name,
+        baseUrl: s.baseUrl,
+        sourceType: s.sourceType,
+        isApproved: s.isApproved,
+        isEnabled: s.isEnabled,
+        discoveryFrequency: s.discoveryFrequency,
+        providerKind: s.providerKind,
+        accessStatus: s.accessStatus,
+        discoveredCount: s.discoveredCount,
+        importedCount: s.importedCount,
+        totalAvailableEstimate: s.totalAvailableEstimate,
+        inaccessibleSections: s.inaccessibleSections ?? [],
+        lastDiscoveryStatus: s.lastDiscoveryStatus,
+        lastError: s.lastError,
+        lastSuccessfulSyncAt: s.lastSuccessfulSyncAt ? s.lastSuccessfulSyncAt.toISOString() : null,
+        trustTier: s.trustTier,
+      })),
+      dbConnected: true,
+    };
+  } catch {
+    return {
+      sources: verifiedCatalogData.sources.map((s, idx) => ({
+        id: `ext-src-${idx}`,
+        name: s.name,
+        baseUrl: s.baseUrl,
+        sourceType: s.sourceType,
+        isApproved: true,
+        isEnabled: true,
+        discoveryFrequency: "weekly",
+        providerKind: s.providerKind,
+        accessStatus: s.accessStatus,
+        discoveredCount: s.discoveredCount,
+        importedCount: s.importedCount,
+        totalAvailableEstimate: s.totalAvailableEstimate,
+        inaccessibleSections: s.inaccessibleSections,
+        lastDiscoveryStatus: s.lastDiscoveryStatus,
+        lastError: null,
+        lastSuccessfulSyncAt: s.lastSuccessfulSyncAt,
+        trustTier: s.isOfficial ? 5 : 3,
+      })),
+      dbConnected: false,
+    };
   }
 }
 
 export async function getToolDetailBySlug(slug: string): Promise<{
   tool: CatalogTool | null;
+  relatedTools: CatalogTool[];
   versions: Array<{ id: string; version: string; changelog: string | null; releasedAt: string; isLatest: boolean }>;
   reviewsList: Array<{ id: string; title: string; body: string; pros: string | null; cons: string | null; authorName: string; authorUsername: string; createdAt: string }>;
   commentsList: Array<{ id: string; body: string; authorName: string; authorUsername: string; createdAt: string }>;
@@ -458,6 +806,16 @@ export async function getToolDetailBySlug(slug: string): Promise<{
         verificationStatus: tools.verificationStatus,
         publicationStatus: tools.publicationStatus,
         isFeatured: tools.isFeatured,
+        isOfficial: tools.isOfficial,
+        difficulty: tools.difficulty,
+        prerequisites: tools.prerequisites,
+        permissionsNotes: tools.permissionsNotes,
+        examples: tools.examples,
+        popularityScore: tools.popularityScore,
+        availabilityStatus: tools.availabilityStatus,
+        sourceName: sources.name,
+        sourceBaseUrl: sources.baseUrl,
+        verifiedAt: tools.verifiedAt,
         installCommand: tools.installCommand,
         configSnippet: tools.configSnippet,
         averageRating: tools.averageRating,
@@ -467,11 +825,12 @@ export async function getToolDetailBySlug(slug: string): Promise<{
       })
       .from(tools)
       .innerJoin(categories, eq(tools.categoryId, categories.id))
+      .leftJoin(sources, eq(tools.sourceId, sources.id))
       .where(and(eq(tools.slug, slug), eq(tools.publicationStatus, "published")))
       .limit(1);
 
     if (!row) {
-      return { tool: null, versions: [], reviewsList: [], commentsList: [], dbConnected: true };
+      return { tool: null, relatedTools: [], versions: [], reviewsList: [], commentsList: [], dbConnected: true };
     }
 
     const compat = await db.select().from(toolCompatibility).where(eq(toolCompatibility.toolId, row.id));
@@ -515,13 +874,18 @@ export async function getToolDetailBySlug(slug: string): Promise<{
       .where(and(eq(comments.toolId, row.id), eq(comments.moderationStatus, "visible")))
       .orderBy(desc(comments.createdAt));
 
+    const sameCat = await listPublishedTools({ category: row.categorySlug, limit: 6 });
+    const relatedTools = sameCat.tools.filter((t) => t.slug !== row.slug).slice(0, 3);
+
     return {
       tool: {
         ...row,
+        verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
         latestVersion: versions.find((v) => v.isLatest)?.version ?? versions[0]?.version ?? null,
         compatibility: compat.map((c) => ({ surface: c.surface, status: c.status, notes: c.notes })),
         tags: tagRows.map((t) => t.slug),
       },
+      relatedTools,
       versions: versions.map((v) => ({
         id: v.id,
         version: v.version,
@@ -534,9 +898,17 @@ export async function getToolDetailBySlug(slug: string): Promise<{
       dbConnected: true,
     };
   } catch {
-    const ref = REFERENCE_TOOLS.find((t) => t.slug === slug) ?? null;
+    const ref = VERIFIED_ECOSYSTEM_TOOLS.find((t) => t.slug === slug) ?? null;
+    const relatedTools = ref
+      ? VERIFIED_ECOSYSTEM_TOOLS.filter(
+          (t) =>
+            t.slug !== ref.slug &&
+            (t.categorySlug === ref.categorySlug || t.tags.some((tg) => ref.tags.includes(tg))),
+        ).slice(0, 3)
+      : [];
     return {
       tool: ref,
+      relatedTools,
       versions: ref?.latestVersion
         ? [{ id: "ref-v1", version: ref.latestVersion, changelog: "Reference catalog release.", releasedAt: new Date().toISOString(), isLatest: true }]
         : [],

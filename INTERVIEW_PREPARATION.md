@@ -19,3 +19,11 @@ Curated system-design and implementation interview questions grounded in **Claud
    **A:** `ingest_video_to_rag` sets `metadata.grounding_type` to `"transcript"` only when verified captions are ingested, and `"metadata_only"` otherwise. The RAG system prompt and UI badges strictly surface that basis and forbid fabricating timestamps or claiming to have watched metadata-only videos.
 7. **Q: How do you prevent a YouTube outage from breaking Claude Atlas?**
    **A:** Videos are rendered from locally persisted PostgreSQL metadata (never hot-looping external YouTube APIs on page view), search/discovery calls have bounded HTTP timeouts and Redis caching, and SSR catalog queries degrade cleanly without taking down Discovery, Education, or Assistant routes.
+
+## External Ecosystem Discovery, Deduplication & Governance
+8. **Q: How does Claude Atlas legally and accurately aggregate 600+ ecosystem tools without scraping blocked routes or overclaiming completeness?**
+   **A:** Each connector fetches `robots.txt` first (`parse_robots_disallows`), uses permitted public registries/sitemaps/`llms.txt`/GitHub manifests (and documented APIs like `claudemarket.ai/api`), respects disallowed routes, and persists `access_status` (`complete` vs `partial`), `imported_count`, `total_available_estimate`, and `inaccessible_sections` directly in `sources` and `source_discovery_logs`.
+9. **Q: When the same plugin or MCP server exists on both `anthropics/claude-plugins-official` and a community marketplace, how do you avoid duplicates?**
+   **A:** `deduplicate_candidates` normalizes canonical URLs and `(tool_type, name)` keys, always selecting `is_official=True` as the primary canonical `tools` row while linking secondary appearances through `tool_source_provenance`. Administrators can also merge any remaining duplicate manually via `/api/admin/sources` (`merge_duplicate`).
+10. **Q: Why must AI-discovered or external-source updates queue for human approval instead of going live immediately?**
+    **A:** Upstream community feeds can contain prompt injections, broken or malicious URLs, or misclassified security permissions. Routing synced candidates to `review_queues` (`status='pending'`) preserves a mandatory human gate enforced at the API/DB boundary.

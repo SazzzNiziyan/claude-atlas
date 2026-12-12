@@ -51,7 +51,7 @@ export default async function CompareToolsPage({
           Quick presets:
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {allTools.map((t) => {
+          {allTools.slice(0, 12).map((t) => {
             const isSelected = selected.some((s) => s.slug === t.slug);
             const nextSlugs = isSelected
               ? selected.filter((s) => s.slug !== t.slug).map((s) => s.slug)
@@ -97,6 +97,15 @@ export default async function CompareToolsPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EDE7D9]">
+              <tr>
+                <td className="p-4 font-medium text-[#5E5A54]">Source Origin</td>
+                {selected.map((t) => (
+                  <td key={t.slug} className="p-4 text-xs">
+                    {t.isOfficial ? "Official" : "Community"}
+                    {t.sourceName ? ` · ${t.sourceName}` : ""}
+                  </td>
+                ))}
+              </tr>
               <tr>
                 <td className="p-4 font-medium text-[#5E5A54]">Type</td>
                 {selected.map((t) => (

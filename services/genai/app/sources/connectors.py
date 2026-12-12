@@ -1,0 +1,643 @@
+from __future__ import annotations
+
+import re
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
+from urllib.parse import urlparse
+
+import httpx
+
+USER_AGENT = "ClaudeAtlas-Discovery/1.0 (+https://claudeatlas.local)"
+
+
+@dataclass
+class ExternalResourceCandidate:
+    slug: str
+    name: str
+    tool_type: str  # skill | plugin | mcp | connector | agent | workflow | framework | sdk | template | repository | documentation | course
+    category_slug: str
+    tagline: str
+    description: str
+    official_url: str
+    source_base_url: str
+    source_name: str
+    is_official: bool
+    repo_url: str | None = None
+    docs_url: str | None = None
+    pricing_model: str = "open_source"
+    difficulty: str = "intermediate"
+    install_command: str | None = None
+    permissions_notes: str | None = None
+    prerequisites: list[str] = field(default_factory=list)
+    examples: list[str] = field(default_factory=list)
+    surfaces: list[str] = field(default_factory=lambda: ["claude_code"])
+    tags: list[str] = field(default_factory=list)
+    external_id: str | None = None
+    popularity_score: int = 50
+
+
+@dataclass
+class SourceFetchOutcome:
+    source_name: str
+    base_url: str
+    source_type: str
+    provider_kind: str
+    is_official: bool
+    access_status: str  # complete | partial | blocked | api_only
+    total_available_estimate: int | None
+    inaccessible_sections: list[str]
+    items: list[ExternalResourceCandidate]
+    error: str | None = None
+
+
+def slugify(text: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return cleaned[:68] or "claude-resource"
+
+
+def _humanize_slug(slug: str) -> str:
+    return " ".join(w.capitalize() for w in slug.replace("--", " ").replace("-", " ").split())
+
+
+def parse_robots_disallows(robots_text: str) -> list[str]:
+    disallows: list[str] = []
+    in_wildcard = False
+    for raw_line in robots_text.splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        low = line.lower()
+        if low.startswith("user-agent:"):
+            agent = line.split(":", 1)[1].strip()
+            in_wildcard = agent == "*"
+        elif in_wildcard and low.startswith("disallow:"):
+            path = line.split(":", 1)[1].strip()
+            if path and path != "/":
+                disallows.append(path)
+    return list(dict.fromkeys(disallows))[:20]
+
+
+def _classify_category_and_type(text: str, default_type: str = "plugin", default_cat: str = "plugins-connectors") -> tuple[str, str]:
+    low = text.lower()
+    if any(k in low for k in ("mcp", "model context protocol")):
+        return "mcp", "mcp-servers"
+    if "skill" in low:
+        return "skill", "claude-skills"
+    if any(k in low for k in ("agent", "subagent", "multi-agent")):
+        return "agent", "autonomous-agents"
+    if any(k in low for k in ("n8n", "workflow", "automation", "webhook")):
+        return "workflow", "business-automation"
+    if any(k in low for k in ("sdk", "api")):
+        return "sdk", "genai-engineering"
+    if any(k in low for k in ("design", "creative", "figma", "canva", "adobe", "video", "audio")):
+        return default_type, "creative-production"
+    return default_type, default_cat
+
+
+def fetch_claude_plugins_official(client: httpx.Client) -> SourceFetchOutcome:
+    base = "https://github.com/anthropics/claude-plugins-official"
+    url = "https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/.claude-plugin/marketplace.json"
+    r = client.get(url)
+    r.raise_for_status()
+    data = r.json()
+    plugins = data.get("plugins", [])
+    items: list[ExternalResourceCandidate] = []
+    for p in plugins:
+        name = str(p.get("name") or "").strip()
+        if not name:
+            continue
+        desc = str(p.get("description") or f"Official Claude Code plugin: {name}").strip()
+        cat_raw = str(p.get("category") or "development").lower()
+        cat_slug = "plugins-connectors"
+        if "security" in cat_raw or "monitoring" in cat_raw:
+            cat_slug = "genai-engineering"
+        elif "design" in cat_raw:
+            cat_slug = "creative-production"
+        elif "database" in cat_raw or "productivity" in cat_raw:
+            cat_slug = "business-automation"
+
+        src_obj = p.get("source")
+        repo_url = base
+        if isinstance(src_obj, dict) and src_obj.get("url"):
+            repo_url = str(src_obj["url"])
+        elif isinstance(src_obj, str):
+            repo_url = f"{base}/tree/main/{src_obj.lstrip('./')}"
+
+        homepage = str(p.get("homepage") or repo_url)
+        is_external = isinstance(src_obj, str) and "external_plugins" in src_obj
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"plugin-{name}"),
+                name=name,
+                tool_type="plugin",
+                category_slug=cat_slug,
+                tagline=desc[:160],
+                description=desc,
+                official_url=homepage if homepage.startswith("https://") else repo_url,
+                repo_url=repo_url if repo_url.startswith("https://") else base,
+                docs_url=f"{base}#readme",
+                source_base_url=base,
+                source_name="GitHub: anthropics/claude-plugins-official",
+                is_official=True,
+                pricing_model="open_source",
+                difficulty="intermediate",
+                install_command=f"/plugin install {name}@claude-plugins-official",
+                permissions_notes="Verify plugin .mcp.json and hook permissions before enabling in Claude Code.",
+                surfaces=["claude_code"],
+                tags=["claude-code", "plugin", cat_raw] + (["partner"] if is_external else ["anthropic"]),
+                external_id=name,
+                popularity_score=85 if not is_external else 78,
+            )
+        )
+    return SourceFetchOutcome(
+        source_name="GitHub: anthropics/claude-plugins-official",
+        base_url=base,
+        source_type="github",
+        provider_kind="github_manifest",
+        is_official=True,
+        access_status="complete",
+        total_available_estimate=len(plugins),
+        inaccessible_sections=[],
+        items=items,
+    )
+
+
+def fetch_anthropic_skills_repo(client: httpx.Client) -> SourceFetchOutcome:
+    base = "https://github.com/anthropics/skills"
+    r = client.get("https://api.github.com/repos/anthropics/skills/git/trees/main?recursive=1")
+    r.raise_for_status()
+    paths = [
+        t["path"]
+        for t in r.json().get("tree", [])
+        if t["path"].startswith("skills/") and t["path"].endswith("/SKILL.md")
+    ]
+    items: list[ExternalResourceCandidate] = []
+    for p in paths:
+        skill_name = p.split("/")[1]
+        raw_url = f"https://raw.githubusercontent.com/anthropics/skills/main/{p}"
+        desc = f"Official Anthropic reference SKILL.md bundle for {skill_name}."
+        try:
+            md = client.get(raw_url).text
+            m = re.search(r"description:\s*(.+)", md)
+            if m:
+                desc = m.group(1).strip().strip("\"'")
+        except Exception:
+            pass
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"skill-{skill_name}"),
+                name=_humanize_slug(skill_name),
+                tool_type="skill",
+                category_slug="claude-skills",
+                tagline=desc[:160],
+                description=desc,
+                official_url=f"{base}/tree/main/skills/{skill_name}",
+                repo_url=base,
+                docs_url=raw_url,
+                source_base_url=base,
+                source_name="GitHub: anthropics/skills",
+                is_official=True,
+                pricing_model="open_source",
+                difficulty="beginner",
+                install_command=f"git clone {base}.git && cp -r skills/skills/{skill_name} ~/.claude/skills/",
+                permissions_notes="Instructional SKILL.md; review bundled scripts before executing.",
+                surfaces=["claude_code", "claude_desktop"],
+                tags=["skill", "anthropic", "claude-code"],
+                external_id=skill_name,
+                popularity_score=90,
+            )
+        )
+    return SourceFetchOutcome(
+        source_name="GitHub: anthropics/skills",
+        base_url=base,
+        source_type="github",
+        provider_kind="github_repo",
+        is_official=True,
+        access_status="complete",
+        total_available_estimate=len(paths),
+        inaccessible_sections=[],
+        items=items,
+    )
+
+
+def fetch_mcp_official_servers(client: httpx.Client) -> SourceFetchOutcome:
+    base = "https://github.com/modelcontextprotocol/servers"
+    r = client.get("https://api.github.com/repos/modelcontextprotocol/servers/contents/src")
+    r.raise_for_status()
+    dirs = [row for row in r.json() if row.get("type") == "dir"]
+    items: list[ExternalResourceCandidate] = []
+    for d in dirs:
+        name = str(d["name"])
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"mcp-official-{name}"),
+                name=f"MCP Server: {_humanize_slug(name)}",
+                tool_type="mcp",
+                category_slug="mcp-servers",
+                tagline=f"Official Model Context Protocol reference server for {name}.",
+                description=f"Official reference implementation from modelcontextprotocol/servers (src/{name}) demonstrating MCP tools, resources, and schema validation.",
+                official_url=str(d.get("html_url") or base),
+                repo_url=base,
+                docs_url="https://modelcontextprotocol.io/examples",
+                source_base_url=base,
+                source_name="GitHub: modelcontextprotocol/servers",
+                is_official=True,
+                pricing_model="open_source",
+                difficulty="intermediate",
+                install_command=f"npx -y @modelcontextprotocol/server-{name}",
+                permissions_notes="Scope paths/credentials strictly; prefer read-only modes when inspecting data.",
+                surfaces=["claude_desktop", "claude_code", "mcp_client"],
+                tags=["mcp", "official", name],
+                external_id=name,
+                popularity_score=92,
+            )
+        )
+    return SourceFetchOutcome(
+        source_name="GitHub: modelcontextprotocol/servers",
+        base_url=base,
+        source_type="github",
+        provider_kind="github_repo",
+        is_official=True,
+        access_status="complete",
+        total_available_estimate=len(dirs),
+        inaccessible_sections=[],
+        items=items,
+    )
+
+
+def fetch_academy_courses(client: httpx.Client) -> SourceFetchOutcome:
+    base = "https://academy.claude.com/"
+    robots_r = client.get("https://academy.claude.com/robots.txt")
+    disallows = parse_robots_disallows(robots_r.text) if robots_r.status_code == 200 else []
+    sm = client.get("https://academy.claude.com/sitemap.xml")
+    sm.raise_for_status()
+    locs = [el.text for el in ET.fromstring(sm.text).iter() if el.tag.endswith("loc") and el.text]
+    course_urls = sorted(set(u for u in locs if re.match(r"^https://academy\.claude\.com/courses/[^/]+$", u)))
+
+    items: list[ExternalResourceCandidate] = []
+    for u in course_urls:
+        c_slug = u.rsplit("/", 1)[-1]
+        title = _humanize_slug(c_slug).replace("Ai ", "AI ").replace("Mcp", "MCP").replace("Sdlc", "SDLC").replace("Api", "API")
+        diff = "beginner"
+        if any(k in c_slug for k in ("advanced", "evals", "enterprise", "bedrock", "vertex", "sdlc")):
+            diff = "advanced"
+        elif any(k in c_slug for k in ("in-action", "api", "subagents", "skills", "teams", "model-context-protocol")):
+            diff = "intermediate"
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"academy-{c_slug}"),
+                name=f"Claude Academy: {title}",
+                tool_type="course",
+                category_slug="learning-paths",
+                tagline=f"Official Anthropic Academy course covering {title}.",
+                description=f"Official educational course hosted on Claude Academy ({u}). Includes interactive lessons, structured concepts, and official Anthropic guidance.",
+                official_url=u,
+                docs_url=u,
+                source_base_url=base,
+                source_name="Claude Academy",
+                is_official=True,
+                pricing_model="free",
+                difficulty=diff,
+                prerequisites=["Claude account for interactive enrollment on academy.claude.com"],
+                surfaces=["claude_web", "claude_code", "api"],
+                tags=["academy", "course", "anthropic"],
+                external_id=c_slug,
+                popularity_score=94,
+            )
+        )
+    return SourceFetchOutcome(
+        source_name="Claude Academy",
+        base_url=base,
+        source_type="docs",
+        provider_kind="sitemap_xml",
+        is_official=True,
+        access_status="partial",
+        total_available_estimate=len(course_urls),
+        inaccessible_sections=disallows or ["/api/", "/search-corpus.json", "/certificates/", "/dashboard"],
+        items=items,
+    )
+
+
+def fetch_claude_marketplace(client: httpx.Client) -> SourceFetchOutcome:
+    base = "https://claude.com/marketplace"
+    r = client.get(base)
+    r.raise_for_status()
+    links = sorted(set(re.findall(r'href="(/marketplace/(?:connectors|agents-products)/[^"?]+)"', r.text)))
+    items: list[ExternalResourceCandidate] = []
+    for path in links:
+        parts = [p for p in path.split("/") if p]
+        if len(parts) < 3:
+            continue
+        section, item_slug = parts[1], parts[2]
+        t_type = "connector" if section == "connectors" else "agent"
+        cat_slug = "plugins-connectors" if section == "connectors" else "autonomous-agents"
+        name = _humanize_slug(item_slug)
+        full_url = f"https://claude.com{path}"
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"claude-{section}-{item_slug}"),
+                name=f"{name} ({'Connector' if t_type == 'connector' else 'Agent Product'})",
+                tool_type=t_type,
+                category_slug=cat_slug,
+                tagline=f"Official Claude Marketplace {t_type} integration for {name}.",
+                description=f"Listed in the official Anthropic Claude Marketplace ({full_url}). Inherits user-scoped permissions when connected to Claude.",
+                official_url=full_url,
+                docs_url=full_url,
+                source_base_url=base,
+                source_name="Claude Official Marketplace",
+                is_official=True,
+                pricing_model="freemium",
+                difficulty="beginner",
+                permissions_notes="Inherits user OAuth/workspace permissions inside Claude.",
+                surfaces=["claude_web", "claude_desktop", "claude_code"],
+                tags=["claude-marketplace", t_type, item_slug],
+                external_id=path,
+                popularity_score=91,
+            )
+        )
+    return SourceFetchOutcome(
+        source_name="Claude Official Marketplace",
+        base_url=base,
+        source_type="registry",
+        provider_kind="sitemap_xml",
+        is_official=True,
+        access_status="partial",
+        total_available_estimate=len(links),
+        inaccessible_sections=["In-app authenticated Claude Customize > Discover directory"],
+        items=items,
+    )
+
+
+def fetch_docs_anthropic_llms(client: httpx.Client, limit: int = 45) -> SourceFetchOutcome:
+    base = "https://docs.anthropic.com/"
+    r = client.get("https://docs.anthropic.com/llms.txt")
+    r.raise_for_status()
+    links = re.findall(r"\[([^\]]+)\]\((https://[^\s)]+)\)", r.text)
+    seen: set[str] = set()
+    items: list[ExternalResourceCandidate] = []
+    for title, url in links:
+        clean_url = url.removesuffix(".md")
+        if clean_url in seen or "platform.claude.com/docs/en/" not in clean_url:
+            continue
+        seen.add(clean_url)
+        slug_part = clean_url.split("/docs/en/")[-1]
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"anthropic-doc-{slug_part}"),
+                name=f"Anthropic Docs: {title.strip()}",
+                tool_type="documentation",
+                category_slug="genai-engineering",
+                tagline=f"Official Anthropic Platform documentation for {title.strip()}.",
+                description=f"Official technical documentation indexed via docs.anthropic.com/llms.txt ({clean_url}).",
+                official_url=clean_url,
+                docs_url=clean_url,
+                source_base_url=base,
+                source_name="Anthropic Platform Documentation",
+                is_official=True,
+                pricing_model="free",
+                difficulty="intermediate",
+                surfaces=["api", "claude_code"],
+                tags=["documentation", "anthropic", "api"],
+                external_id=slug_part,
+                popularity_score=88,
+            )
+        )
+        if len(items) >= limit:
+            break
+    return SourceFetchOutcome(
+        source_name="Anthropic Platform Documentation",
+        base_url=base,
+        source_type="docs",
+        provider_kind="llms_txt",
+        is_official=True,
+        access_status="partial" if len(seen) < len(links) else "complete",
+        total_available_estimate=len(links),
+        inaccessible_sections=["Console authenticated pages (platform.claude.com console)"],
+        items=items,
+    )
+
+
+def fetch_claude_code_docs(client: httpx.Client, limit: int = 40) -> SourceFetchOutcome:
+    base = "https://code.claude.com/docs/en/"
+    r = client.get("https://code.claude.com/docs/sitemap.xml")
+    r.raise_for_status()
+    locs = [el.text for el in ET.fromstring(r.text).iter() if el.tag.endswith("loc") and el.text]
+    en_urls = [u for u in locs if "/docs/en/" in u]
+    items: list[ExternalResourceCandidate] = []
+    for u in en_urls[:limit]:
+        slug_part = u.split("/docs/en/")[-1].strip("/")
+        title = _humanize_slug(slug_part.replace("/", " - "))
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"claude-code-doc-{slug_part}"),
+                name=f"Claude Code Docs: {title}",
+                tool_type="documentation",
+                category_slug="genai-engineering",
+                tagline=f"Official Claude Code documentation guide for {title}.",
+                description=f"Official Claude Code technical reference ({u}).",
+                official_url=u,
+                docs_url=u,
+                source_base_url=base,
+                source_name="Claude Code Official Docs",
+                is_official=True,
+                pricing_model="free",
+                difficulty="beginner" if "quickstart" in slug_part or "overview" in slug_part else "intermediate",
+                surfaces=["claude_code"],
+                tags=["claude-code", "documentation"],
+                external_id=slug_part,
+                popularity_score=89,
+            )
+        )
+    return SourceFetchOutcome(
+        source_name="Claude Code Official Docs",
+        base_url=base,
+        source_type="docs",
+        provider_kind="sitemap_xml",
+        is_official=True,
+        access_status="partial" if len(en_urls) > limit else "complete",
+        total_available_estimate=len(en_urls),
+        inaccessible_sections=["Non-English localized doc duplicates excluded by /docs/en/ filter"],
+        items=items,
+    )
+
+
+def fetch_claudemarket_api(client: httpx.Client, per_type_limit: int = 35) -> SourceFetchOutcome:
+    base = "https://claudemarket.ai/"
+    items: list[ExternalResourceCandidate] = []
+    total_est = 0
+
+    for ep, t_type, cat in [
+        ("/api/plugins", "plugin", "plugins-connectors"),
+        ("/api/skills", "skill", "claude-skills"),
+        ("/api/mcp", "mcp", "mcp-servers"),
+    ]:
+        r = client.get(f"https://claudemarket.ai{ep}", params={"limit": per_type_limit, "offset": 0})
+        if r.status_code != 200:
+            continue
+        data = r.json()
+        total_est += int(data.get("total") or 0)
+        for row in data.get("results", []):
+            name = str(row.get("name") or row.get("title") or "").strip()
+            slug_raw = str(row.get("slug") or row.get("repo") or name)
+            if not name:
+                continue
+            desc = str(row.get("description") or row.get("summary") or f"Community {t_type} listed on claudemarket.ai").strip()
+            url = (
+                f"https://github.com/{row['owner']}/{row['repo']}"
+                if row.get("owner") and row.get("repo")
+                else f"https://claudemarket.ai/{t_type}s/{slug_raw}"
+            )
+            items.append(
+                ExternalResourceCandidate(
+                    slug=slugify(f"cm-{t_type}-{slug_raw}"),
+                    name=name,
+                    tool_type=t_type,
+                    category_slug=cat,
+                    tagline=desc[:160],
+                    description=desc,
+                    official_url=url,
+                    repo_url=url if "github.com" in url else None,
+                    source_base_url=base,
+                    source_name="ClaudeMarket.ai",
+                    is_official=False,
+                    pricing_model="open_source",
+                    surfaces=["claude_code", "claude_desktop"],
+                    tags=["community", t_type, "claudemarket"],
+                    external_id=slug_raw,
+                    popularity_score=74,
+                )
+            )
+    return SourceFetchOutcome(
+        source_name="ClaudeMarket.ai",
+        base_url=base,
+        source_type="registry",
+        provider_kind="json_api",
+        is_official=False,
+        access_status="partial",
+        total_available_estimate=total_est or len(items),
+        inaccessible_sections=["Non-allowlisted /api/* endpoints per robots.txt; paginated slice imported"],
+        items=items,
+    )
+
+
+def fetch_smithery_registry(client: httpx.Client, page_size: int = 50) -> SourceFetchOutcome:
+    base = "https://smithery.ai/"
+    r = client.get("https://registry.smithery.ai/servers", params={"pageSize": page_size, "page": 1})
+    r.raise_for_status()
+    data = r.json()
+    pag = data.get("pagination", {})
+    total_count = int(pag.get("totalCount") or 0)
+    items: list[ExternalResourceCandidate] = []
+    for srv in data.get("servers", []):
+        qname = str(srv.get("qualifiedName") or srv.get("id") or "")
+        name = str(srv.get("displayName") or qname).strip()
+        if not name:
+            continue
+        desc = str(srv.get("description") or f"MCP server {name} registered on Smithery.").strip()
+        homepage = str(srv.get("homepage") or f"https://smithery.ai/server/{qname}")
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"smithery-{qname}"),
+                name=name,
+                tool_type="mcp",
+                category_slug="mcp-servers",
+                tagline=desc[:160],
+                description=desc,
+                official_url=homepage if homepage.startswith("https://") else f"https://smithery.ai/server/{qname}",
+                source_base_url=base,
+                source_name="Smithery MCP Registry",
+                is_official=False,
+                pricing_model="open_source",
+                surfaces=["claude_desktop", "claude_code", "mcp_client"],
+                tags=["mcp", "smithery", "community"],
+                external_id=qname,
+                popularity_score=80,
+            )
+        )
+    return SourceFetchOutcome(
+        source_name="Smithery MCP Registry",
+        base_url=base,
+        source_type="registry",
+        provider_kind="json_api",
+        is_official=False,
+        access_status="partial",
+        total_available_estimate=total_count,
+        inaccessible_sections=[f"Public registry endpoint caps unauthenticated listing at {pag.get('totalPages', 10)} pages"],
+        items=items,
+    )
+
+
+def fetch_sitemap_directory(client: httpx.Client, base: str, name: str, sitemap_url: str, limit: int = 40) -> SourceFetchOutcome:
+    r = client.get(sitemap_url)
+    r.raise_for_status()
+    locs = [el.text for el in ET.fromstring(r.text).iter() if el.tag.endswith("loc") and el.text]
+    relevant = [u for u in locs if "/skills/" in u or "/mcp/" in u or "/server/" in u]
+    items: list[ExternalResourceCandidate] = []
+    for u in relevant[:limit]:
+        slug_part = urlparse(u).path.strip("/").split("/")[-1]
+        t_type, cat = _classify_category_and_type(u, "skill" if "/skills/" in u else "mcp", "claude-skills" if "/skills/" in u else "mcp-servers")
+        items.append(
+            ExternalResourceCandidate(
+                slug=slugify(f"{urlparse(base).hostname}-{slug_part}"),
+                name=_humanize_slug(slug_part),
+                tool_type=t_type,
+                category_slug=cat,
+                tagline=f"Community {t_type} listed in {name}: {_humanize_slug(slug_part)}.",
+                description=f"Indexed from {name} public sitemap ({u}).",
+                official_url=u,
+                source_base_url=base,
+                source_name=name,
+                is_official=False,
+                pricing_model="open_source",
+                surfaces=["claude_code", "claude_desktop"],
+                tags=["community", t_type],
+                external_id=slug_part,
+                popularity_score=70,
+            )
+        )
+    return SourceFetchOutcome(
+        source_name=name,
+        base_url=base,
+        source_type="registry",
+        provider_kind="sitemap_xml",
+        is_official=False,
+        access_status="partial" if len(relevant) > limit else "complete",
+        total_available_estimate=len(relevant),
+        inaccessible_sections=["Paginated HTML detail pages fetched selectively to respect rate limits"],
+        items=items,
+    )
+
+
+def run_connector_for_source(base_url: str, client: httpx.Client | None = None) -> SourceFetchOutcome:
+    """Dispatch permitted discovery connector matching source base_url."""
+    url = base_url.strip().rstrip("/")
+    own_client = client is None
+    c = client or httpx.Client(timeout=15.0, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    try:
+        if "anthropics/claude-plugins-official" in url:
+            return fetch_claude_plugins_official(c)
+        if "anthropics/skills" in url:
+            return fetch_anthropic_skills_repo(c)
+        if "modelcontextprotocol/servers" in url:
+            return fetch_mcp_official_servers(c)
+        if "academy.claude.com" in url:
+            return fetch_academy_courses(c)
+        if "claude.com/marketplace" in url:
+            return fetch_claude_marketplace(c)
+        if "docs.anthropic.com" in url:
+            return fetch_docs_anthropic_llms(c)
+        if "code.claude.com" in url:
+            return fetch_claude_code_docs(c)
+        if "claudemarket.ai" in url:
+            return fetch_claudemarket_api(c)
+        if "smithery.ai" in url:
+            return fetch_smithery_registry(c)
+        if "claude-marketplace.com" in url:
+            return fetch_sitemap_directory(c, "https://claude-marketplace.com/", "Claude-Marketplace.com", "https://claude-marketplace.com/sitemap.xml")
+        if "mcp.so" in url:
+            return fetch_sitemap_directory(c, "https://mcp.so/", "MCP.so Directory", "https://mcp.so/sitemap.xml?section=skills")
+        # Generic sitemap fallback for admin-added external websites
+        return fetch_sitemap_directory(c, url, urlparse(url).hostname or url, f"{url}/sitemap.xml")
+    finally:
+        if own_client:
+            c.close()

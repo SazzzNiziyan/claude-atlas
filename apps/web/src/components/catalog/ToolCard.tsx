@@ -10,6 +10,12 @@ const TYPE_LABELS: Record<CatalogTool["toolType"], string> = {
   connector: "Connector",
   agent: "Agent",
   workflow: "Workflow",
+  framework: "Framework",
+  sdk: "SDK",
+  template: "Template",
+  repository: "Repository",
+  documentation: "Docs",
+  course: "Course",
 };
 
 export function ToolCard({
@@ -23,7 +29,12 @@ export function ToolCard({
     <Card className="flex h-full flex-col justify-between p-6 transition-colors hover:border-[#C2593F]/50">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge tone="terracotta">{TYPE_LABELS[tool.toolType]}</Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge tone="terracotta">{TYPE_LABELS[tool.toolType]}</Badge>
+            <Badge tone={tool.isOfficial ? "verified" : "neutral"}>
+              {tool.isOfficial ? "Official" : "Community"}
+            </Badge>
+          </div>
           {tool.verificationStatus === "verified" && (
             <Badge tone="verified">
               <CheckCircle2 className="h-3 w-3" />
@@ -40,6 +51,11 @@ export function ToolCard({
         <p className="mt-2 text-sm leading-relaxed text-[#5E5A54]">
           {tool.tagline}
         </p>
+        {tool.sourceName && (
+          <p className="mt-2 text-[11px] font-medium text-[#767067]">
+            Source: {tool.sourceName}
+          </p>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-1.5">
           {tool.compatibility.slice(0, 3).map((c) => (

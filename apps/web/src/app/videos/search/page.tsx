@@ -17,6 +17,7 @@ export default async function VideoAndGlobalSearchPage({
     difficulty?: string;
     topic?: string;
     channel?: string;
+    origin?: string;
     sort?: "popular" | "recent";
   }>;
 }) {
@@ -26,11 +27,12 @@ export default async function VideoAndGlobalSearchPage({
   const difficulty = params.difficulty ?? "all";
   const topicSlug = params.topic ?? "all";
   const channelId = params.channel ?? "all";
+  const origin = params.origin ?? "all";
   const sort = params.sort ?? "popular";
 
-  const [{ videos }, { tools }, { tutorials }, topics, channels] = await Promise.all([
+  const [{ videos }, { tools, totalCount: toolsTotal }, { tutorials }, topics, channels] = await Promise.all([
     listPublishedVideos({ q, difficulty, topicSlug, channelId, sort }),
-    listPublishedTools({ q }),
+    listPublishedTools({ q, difficulty, origin, limit: 24 }),
     listTutorialsMetadata({ difficulty }),
     listVideoTopics(),
     listVideoChannels(),
@@ -153,9 +155,19 @@ export default async function VideoAndGlobalSearchPage({
 
       {showTools && (
         <section className="mt-12">
-          <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
-            Tools, Skills, MCP &amp; Workflows ({tools.length})
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+              Plugins, Skills, MCP, Docs &amp; Courses ({toolsTotal})
+            </h2>
+            {toolsTotal > tools.length && (
+              <Link
+                href={`/discover${q ? `?q=${encodeURIComponent(q)}` : ""}`}
+                className="text-xs font-medium text-[#C2593F] hover:underline"
+              >
+                Browse all {toolsTotal} matching directory items &rarr;
+              </Link>
+            )}
+          </div>
           {tools.length === 0 ? (
             <p className="mt-3 text-sm text-[#5E5A54]">No matching tools found.</p>
           ) : (

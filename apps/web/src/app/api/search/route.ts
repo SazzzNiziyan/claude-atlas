@@ -7,14 +7,16 @@ export async function GET(request: Request) {
   const q = searchParams.get("q") ?? "";
   const scope = searchParams.get("scope") ?? "all";
   const difficulty = searchParams.get("difficulty") ?? "all";
+  const origin = searchParams.get("origin") ?? "all";
+  const toolType = searchParams.get("type") ?? "all";
 
-  const [{ videos }, { tools }, { tutorials }, learningPaths] = await Promise.all([
+  const [{ videos }, { tools, totalCount: toolsTotal }, { tutorials }, learningPaths] = await Promise.all([
     scope === "all" || scope === "videos"
       ? listPublishedVideos({ q, difficulty })
       : Promise.resolve({ videos: [] }),
     scope === "all" || scope === "tools"
-      ? listPublishedTools({ q })
-      : Promise.resolve({ tools: [] }),
+      ? listPublishedTools({ q, difficulty, origin, toolType })
+      : Promise.resolve({ tools: [], totalCount: 0 }),
     scope === "all" || scope === "tutorials"
       ? listTutorialsMetadata({ difficulty })
       : Promise.resolve({ tutorials: [] }),
@@ -44,12 +46,12 @@ export async function GET(request: Request) {
     scope,
     counts: {
       videos: videos.length,
-      tools: tools.length,
+      tools: toolsTotal,
       tutorials: matchedTutorials.length,
       learningPaths: matchedPaths.length,
     },
     videos,
-    tools,
+    tools: tools.slice(0, 60),
     tutorials: matchedTutorials,
     learningPaths: matchedPaths,
   });

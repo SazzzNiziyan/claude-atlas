@@ -2,7 +2,7 @@
 
 PostgreSQL (`pgvector/pgvector:pg17`) is the structured application database and vector retrieval store. **Sanity CMS** is the sole editorial source of truth for rich tutorial/article/course bodies; PostgreSQL stores only relational metadata (`tutorials_metadata`) referencing Sanity's `sanity_document_id`.
 
-## Entity Groups (32 Tables)
+## Entity Groups (34 Tables)
 
 ### 1. Identity, Auth.js & RBAC
 - `users`, `accounts`, `sessions`, `verification_tokens`: Core user accounts and Auth.js adapters. Password-based login stores salted `scrypt` hashes (`salt:hash`).
@@ -50,6 +50,13 @@ PostgreSQL (`pgvector/pgvector:pg17`) is the structured application database and
 - `video_tutorial_links` & `video_tool_links`: Cross-links between videos, written tutorials, and tools.
 - `video_verification_history` & `video_discovery_runs`: Audit trail of live oEmbed/API checks and discovery runs.
 - `user_video_bookmarks`, `user_video_progress`, `user_learning_path_progress`: Authenticated learner bookmarks and 0–100% progress tracking.
+
+### 7. Complete External Resource Catalogue (`0003_external_ecosystem_catalogue.sql` — 2 New Tables + Extensions)
+- Extended `tool_type` enum with `framework`, `sdk`, `template`, `repository`, `documentation`, `course`.
+- Extended `sources` with coverage telemetry & scheduler metadata: `is_enabled`, `discovery_frequency`, `provider_kind`, `access_status`, `discovered_count`, `imported_count`, `total_available_estimate`, `inaccessible_sections`, `last_discovery_status`, `last_error`, `last_successful_sync_at`.
+- Extended `tools` with `external_id`, `is_official`, `difficulty`, `prerequisites`, `permissions_notes`, `examples`, `popularity_score`, `availability_status`, and a weighted GIN-indexed `tsvector` `search_vector`.
+- `tool_source_provenance`: Many-to-many attribution joining deduplicated tools with every upstream source (`external_url`, `external_id`, `last_verified_at`).
+- `source_discovery_logs`: Per-sync audit records storing discovered, imported, duplicate, and restricted/inaccessible section telemetry.
 
 ## Running Migrations & Seeds
 ```bash

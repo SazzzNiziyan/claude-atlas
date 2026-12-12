@@ -6,10 +6,12 @@ import {
   promptVersions,
   rolePermissions,
   roles,
+  sourceDiscoveryLogs,
   sources,
   systemSettings,
   tags,
   toolCompatibility,
+  toolSourceProvenance,
   toolTags,
   toolVersions,
   tools,
@@ -30,6 +32,65 @@ import {
   videos,
 } from "./schema";
 import { hashPassword } from "../lib/password";
+import verifiedCatalogRaw from "./data/verified_ecosystem_catalog.json";
+
+interface VerifiedCatalogFile {
+  harvestedAt: string;
+  totalUniqueResources: number;
+  duplicatesRemoved: number;
+  sources: Array<{
+    name: string;
+    baseUrl: string;
+    sourceType: "github" | "npm" | "pypi" | "registry" | "docs";
+    providerKind: string;
+    isOfficial: boolean;
+    accessStatus: string;
+    discoveredCount: number;
+    importedCount: number;
+    totalAvailableEstimate: number | null;
+    inaccessibleSections: string[];
+    lastDiscoveryStatus: string;
+    lastSuccessfulSyncAt: string | null;
+  }>;
+  resources: Array<{
+    slug: string;
+    name: string;
+    tool_type:
+      | "skill"
+      | "plugin"
+      | "mcp"
+      | "connector"
+      | "agent"
+      | "workflow"
+      | "framework"
+      | "sdk"
+      | "template"
+      | "repository"
+      | "documentation"
+      | "course";
+    category_slug: string;
+    tagline: string;
+    description: string;
+    official_url: string;
+    source_base_url: string;
+    source_name: string;
+    is_official: boolean;
+    repo_url: string | null;
+    docs_url: string | null;
+    pricing_model: "free" | "open_source" | "freemium" | "paid";
+    difficulty: "beginner" | "intermediate" | "advanced";
+    install_command: string | null;
+    permissions_notes: string | null;
+    prerequisites: string[];
+    examples: string[];
+    surfaces: string[];
+    tags: string[];
+    external_id: string | null;
+    popularity_score: number;
+  }>;
+}
+
+const verifiedCatalog = verifiedCatalogRaw as VerifiedCatalogFile;
 
 async function seed() {
   console.log("[seed] Starting idempotent seed for Claude Atlas...");
@@ -163,7 +224,7 @@ async function seed() {
   const allCats = await db.select().from(categories);
   const catBySlug = new Map(allCats.map((c) => [c.slug, c.id]));
 
-  // 4. Approved Sources
+  // 4. Approved Sources (Core + 11 Verified External Ecosystem Sources)
   const sourceSeeds = [
     { name: "Model Context Protocol Registry", baseUrl: "https://modelcontextprotocol.io", sourceType: "registry" as const, isApproved: true, trustTier: 5 },
     { name: "GitHub Official Repositories", baseUrl: "https://github.com", sourceType: "github" as const, isApproved: true, trustTier: 4 },
@@ -174,9 +235,73 @@ async function seed() {
   for (const s of sourceSeeds) {
     await db.insert(sources).values(s).onConflictDoNothing({ target: sources.baseUrl });
   }
+  for (const extSrc of verifiedCatalog.sources) {
+    await db
+      .insert(sources)
+      .values({
+        name: extSrc.name,
+        baseUrl: extSrc.baseUrl,
+        sourceType: extSrc.sourceType,
+        isApproved: true,
+        isEnabled: true,
+        discoveryFrequency: "weekly",
+        providerKind: extSrc.providerKind,
+        accessStatus: extSrc.accessStatus,
+        discoveredCount: extSrc.discoveredCount,
+        importedCount: extSrc.importedCount,
+        totalAvailableEstimate: extSrc.totalAvailableEstimate,
+        inaccessibleSections: extSrc.inaccessibleSections,
+        lastDiscoveryStatus: extSrc.lastDiscoveryStatus,
+        lastSuccessfulSyncAt: extSrc.lastSuccessfulSyncAt
+          ? new Date(extSrc.lastSuccessfulSyncAt)
+          : new Date(),
+        lastFetchedAt: new Date(verifiedCatalog.harvestedAt),
+        trustTier: extSrc.isOfficial ? 5 : 3,
+      })
+      .onConflictDoUpdate({
+        target: sources.baseUrl,
+        set: {
+          name: extSrc.name,
+          providerKind: extSrc.providerKind,
+          accessStatus: extSrc.accessStatus,
+          discoveredCount: extSrc.discoveredCount,
+          importedCount: extSrc.importedCount,
+          totalAvailableEstimate: extSrc.totalAvailableEstimate,
+          inaccessibleSections: extSrc.inaccessibleSections,
+          lastDiscoveryStatus: extSrc.lastDiscoveryStatus,
+          lastSuccessfulSyncAt: extSrc.lastSuccessfulSyncAt
+            ? new Date(extSrc.lastSuccessfulSyncAt)
+            : new Date(),
+          lastFetchedAt: new Date(verifiedCatalog.harvestedAt),
+        },
+      });
+  }
   const allSources = await db.select().from(sources);
+  const sourceByBaseUrl = new Map(allSources.map((s) => [s.baseUrl, s.id]));
   const mcpSourceId = allSources.find((s) => s.baseUrl.includes("modelcontextprotocol"))?.id ?? null;
   const ghSourceId = allSources.find((s) => s.baseUrl.includes("github.com"))?.id ?? null;
+
+  for (const extSrc of verifiedCatalog.sources) {
+    const srcId = sourceByBaseUrl.get(extSrc.baseUrl);
+    if (!srcId) continue;
+    const existingLogs = await db
+      .select({ id: sourceDiscoveryLogs.id })
+      .from(sourceDiscoveryLogs)
+      .where(eq(sourceDiscoveryLogs.sourceId, srcId))
+      .limit(1);
+    if (existingLogs.length === 0) {
+      await db.insert(sourceDiscoveryLogs).values({
+        sourceId: srcId,
+        triggeredById: adminUser?.id ?? null,
+        status: extSrc.accessStatus,
+        discoveredCount: extSrc.discoveredCount,
+        importedCount: extSrc.importedCount,
+        duplicateCount: 0,
+        inaccessibleSections: extSrc.inaccessibleSections,
+        completedAt: new Date(verifiedCatalog.harvestedAt),
+      });
+    }
+  }
 
   // 5. Tags
   const tagSeeds = [
@@ -403,6 +528,99 @@ async function seed() {
           .insert(toolTags)
           .values({ toolId: dbTool.id, tagId })
           .onConflictDoNothing();
+      }
+    }
+  }
+
+  // 6b. Verified External Ecosystem Catalogue (639 deduplicated resources across 11 official & community sources)
+  const validSurfaces = new Set([
+    "claude_desktop",
+    "claude_code",
+    "claude_web",
+    "api",
+    "mcp_client",
+    "n8n",
+  ]);
+  for (const ext of verifiedCatalog.resources) {
+    const categoryId = catBySlug.get(ext.category_slug) ?? catBySlug.get("plugins-connectors");
+    if (!categoryId) continue;
+    const srcId = sourceByBaseUrl.get(ext.source_base_url) ?? null;
+
+    await db
+      .insert(tools)
+      .values({
+        slug: ext.slug,
+        externalId: ext.external_id,
+        name: ext.name,
+        toolType: ext.tool_type,
+        tagline: ext.tagline,
+        description: ext.description,
+        categoryId,
+        sourceId: srcId,
+        authorId: adminUser?.id ?? null,
+        officialUrl: ext.official_url,
+        repoUrl: ext.repo_url,
+        docsUrl: ext.docs_url,
+        pricingModel: ext.pricing_model,
+        verificationStatus: "verified",
+        publicationStatus: "published",
+        isFeatured: ext.is_official && ext.popularity_score >= 80,
+        isOfficial: ext.is_official,
+        difficulty: ext.difficulty,
+        prerequisites: ext.prerequisites,
+        permissionsNotes: ext.permissions_notes,
+        examples: ext.examples,
+        popularityScore: ext.popularity_score,
+        availabilityStatus: "available",
+        installCommand: ext.install_command,
+        evidenceSummary: `Harvested from ${ext.source_name} with robots.txt compliance on ${verifiedCatalog.harvestedAt.slice(0, 10)}.`,
+        verifiedAt: new Date(verifiedCatalog.harvestedAt),
+      })
+      .onConflictDoNothing({ target: tools.slug });
+
+    const [dbExt] = await db.select({ id: tools.id }).from(tools).where(eq(tools.slug, ext.slug));
+    if (!dbExt) continue;
+
+    if (srcId) {
+      await db
+        .insert(toolSourceProvenance)
+        .values({
+          toolId: dbExt.id,
+          sourceId: srcId,
+          externalUrl: ext.official_url,
+          externalId: ext.external_id,
+          lastVerifiedAt: new Date(verifiedCatalog.harvestedAt),
+        })
+        .onConflictDoNothing();
+    }
+
+    for (const surface of ext.surfaces) {
+      if (!validSurfaces.has(surface)) continue;
+      await db
+        .insert(toolCompatibility)
+        .values({
+          toolId: dbExt.id,
+          surface: surface as "claude_desktop" | "claude_code" | "claude_web" | "api" | "mcp_client" | "n8n",
+          status: "supported",
+          notes: `Indexed from ${ext.source_name}.`,
+        })
+        .onConflictDoNothing();
+    }
+
+    for (const rawTag of ext.tags.slice(0, 6)) {
+      const normalized = rawTag.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "");
+      if (!normalized) continue;
+      let tId = tagBySlug.get(normalized);
+      if (!tId) {
+        await db.insert(tags).values({ slug: normalized, name: rawTag }).onConflictDoNothing({ target: tags.slug });
+        const [newTag] = await db.select({ id: tags.id }).from(tags).where(eq(tags.slug, normalized));
+        if (newTag) {
+          tId = newTag.id;
+          tagBySlug.set(normalized, newTag.id);
+        }
+      }
+      if (tId) {
+        await db.insert(toolTags).values({ toolId: dbExt.id, tagId: tId }).onConflictDoNothing();
       }
     }
   }

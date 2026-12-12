@@ -11,6 +11,8 @@ import {
   guardrailEvents,
   reviewQueues,
   roles,
+  sourceDiscoveryLogs,
+  sources,
   tools,
   tutorialsMetadata,
   userRoles,
@@ -18,6 +20,7 @@ import {
   videoDiscoveryRuns,
   videos,
 } from "@/db/schema";
+import { listEcosystemSources, type CatalogSource } from "@/lib/catalog";
 import { hasAnyRole } from "@/lib/rbac";
 import { isSanityConfigured } from "@/lib/sanity";
 
@@ -95,6 +98,16 @@ export default async function AdminPage() {
     discoveredCount: number;
     duplicateCount: number;
   }> = [];
+  let sourcesList: CatalogSource[] = [];
+  let sourceLogs: Array<{
+    id: string;
+    sourceName: string;
+    status: string;
+    discoveredCount: number;
+    importedCount: number;
+    duplicateCount: number;
+  }> = [];
+  let toolMergeOptions: Array<{ id: string; name: string; slug: string }> = [];
   let tutorialsOptions: Array<{ id: string; title: string }> = [];
   let recentAudits: Array<{
     id: string;
@@ -212,6 +225,30 @@ export default async function AdminPage() {
       .orderBy(desc(auditLogs.createdAt))
       .limit(10);
 
+    const [{ sources: fetchedSources }] = await Promise.all([listEcosystemSources()]);
+    sourcesList = fetchedSources;
+
+    const rawSourceLogs = await db
+      .select({
+        id: sourceDiscoveryLogs.id,
+        sourceName: sources.name,
+        status: sourceDiscoveryLogs.status,
+        discoveredCount: sourceDiscoveryLogs.discoveredCount,
+        importedCount: sourceDiscoveryLogs.importedCount,
+        duplicateCount: sourceDiscoveryLogs.duplicateCount,
+      })
+      .from(sourceDiscoveryLogs)
+      .innerJoin(sources, eq(sourceDiscoveryLogs.sourceId, sources.id))
+      .orderBy(desc(sourceDiscoveryLogs.startedAt))
+      .limit(12);
+    sourceLogs = rawSourceLogs;
+
+    toolMergeOptions = await db
+      .select({ id: tools.id, name: tools.name, slug: tools.slug })
+      .from(tools)
+      .where(eq(tools.publicationStatus, "published"))
+      .limit(120);
+
     const [tCnt] = await db.select({ c: sql<number>`COUNT(*)::int` }).from(tools);
     const [tutCnt] = await db.select({ c: sql<number>`COUNT(*)::int` }).from(tutorialsMetadata);
     const [vCnt] = await db.select({ c: sql<number>`COUNT(*)::int` }).from(videos);
@@ -223,7 +260,8 @@ export default async function AdminPage() {
       usersCount: uCnt?.c ?? 0,
     };
   } catch {
-    // DB offline handled cleanly
+    const fallbackSources = await listEcosystemSources();
+    sourcesList = fallbackSources.sources;
   }
 
   return (
@@ -299,6 +337,8 @@ export default async function AdminPage() {
           usersList={usersList}
           videosList={videosList}
           tutorialsOptions={tutorialsOptions}
+          sourcesList={sourcesList}
+          toolMergeOptions={toolMergeOptions}
         />
       </div>
 
@@ -313,6 +353,27 @@ export default async function AdminPage() {
                 <span className="font-mono-code font-medium text-[#1A1918]">{a.action}</span>
                 <span className="text-[#5E5A54]">
                   {a.resourceType}: {a.resourceId}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {sourceLogs.length > 0 && (
+        <Card className="mt-8 p-6">
+          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+            External Source Synchronization History
+          </h2>
+          <ul className="mt-3 space-y-2 text-xs">
+            {sourceLogs.map((l) => (
+              <li key={l.id} className="flex items-center justify-between border-b border-[#EDE7D9] pb-2">
+                <span>
+                  <strong>{l.sourceName}</strong>
+                </span>
+                <span>
+                  discovered={l.discoveredCount} · imported={l.importedCount} · dup={l.duplicateCount} ·{" "}
+                  <Badge tone={l.status === "complete" ? "verified" : "warning"}>{l.status}</Badge>
                 </span>
               </li>
             ))}

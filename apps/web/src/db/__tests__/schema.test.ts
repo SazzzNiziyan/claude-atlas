@@ -54,6 +54,8 @@ describe("Database Schema & Migrations", () => {
       "userVideoBookmarks",
       "userVideoProgress",
       "userLearningPathProgress",
+      "toolSourceProvenance",
+      "sourceDiscoveryLogs",
     ];
 
     for (const table of requiredTables) {
@@ -82,6 +84,12 @@ describe("Database Schema & Migrations", () => {
     expect(ytSql).toContain("CREATE TABLE IF NOT EXISTS videos");
     expect(ytSql).toContain("videos_fts_idx ON videos USING GIN (search_vector)");
     expect(ytSql).toContain("user_video_progress_pct_check");
+
+    const extSqlPath = path.join(process.cwd(), "src", "db", "migrations", "0003_external_ecosystem_catalogue.sql");
+    const extSql = fs.readFileSync(extSqlPath, "utf-8");
+    expect(extSql).toContain("CREATE TABLE IF NOT EXISTS tool_source_provenance");
+    expect(extSql).toContain("CREATE TABLE IF NOT EXISTS source_discovery_logs");
+    expect(extSql).toContain("tools_fts_idx ON tools USING GIN (search_vector)");
   });
 
   it("hashes and verifies passwords with timing-safe scrypt", () => {

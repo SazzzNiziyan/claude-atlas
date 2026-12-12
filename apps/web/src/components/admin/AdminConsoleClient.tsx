@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Play, ShieldAlert, X } from "lucide-react";
+import { Check, Play, RefreshCw, ShieldAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Input } from "@/components/ui/primitives";
+import type { CatalogSource } from "@/lib/catalog";
 
 interface QueueItem {
   id: string;
@@ -37,11 +38,19 @@ interface AdminTutorialOption {
   title: string;
 }
 
+interface AdminToolMergeOption {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 export function AdminConsoleClient({
   queueItems,
   usersList,
   videosList = [],
   tutorialsOptions = [],
+  sourcesList = [],
+  toolMergeOptions = [],
   initialDailyBudget = 25,
   initialMaxOutputTokens = 2048,
 }: {
@@ -49,6 +58,8 @@ export function AdminConsoleClient({
   usersList: UserRow[];
   videosList?: AdminVideoRow[];
   tutorialsOptions?: AdminTutorialOption[];
+  sourcesList?: CatalogSource[];
+  toolMergeOptions?: AdminToolMergeOption[];
   initialDailyBudget?: number;
   initialMaxOutputTokens?: number;
 }) {
@@ -57,6 +68,12 @@ export function AdminConsoleClient({
   const [candidateUrl, setCandidateUrl] = useState("https://github.com/modelcontextprotocol/servers");
   const [videoQuery, setVideoQuery] = useState("Claude Code MCP");
   const [videoUrl, setVideoUrl] = useState("");
+  const [newSourceName, setNewSourceName] = useState("");
+  const [newSourceUrl, setNewSourceUrl] = useState("");
+  const [newSourceType, setNewSourceType] = useState("registry");
+  const [newSourceFreq, setNewSourceFreq] = useState("weekly");
+  const [dupToolId, setDupToolId] = useState("");
+  const [primaryToolId, setPrimaryToolId] = useState("");
   const [dailyBudget, setDailyBudget] = useState(initialDailyBudget);
   const [maxOutputTokens, setMaxOutputTokens] = useState(initialMaxOutputTokens);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -156,6 +173,36 @@ export function AdminConsoleClient({
     router.refresh();
   }
 
+  async function manageSource(payload: Record<string, unknown>) {
+    setBusy(true);
+    const res = await fetch("/api/admin/sources", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    setBusy(false);
+    setStatusMsg(
+      res.ok
+        ? `Source action '${String(payload.action)}' completed (${JSON.stringify(data).slice(0, 120)}).`
+        : `Source error: ${data.error ?? "failed"}`,
+    );
+    router.refresh();
+  }
+
+  async function addExternalSource(e: React.FormEvent) {
+    e.preventDefault();
+    await manageSource({
+      action: "add_source",
+      name: newSourceName,
+      baseUrl: newSourceUrl,
+      sourceType: newSourceType,
+      discoveryFrequency: newSourceFreq,
+    });
+    setNewSourceName("");
+    setNewSourceUrl("");
+  }
+
   async function saveBudgetSettings(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -223,6 +270,231 @@ export function AdminConsoleClient({
             Run Discovery
           </Button>
         </form>
+      </Card>
+
+      {/* External Ecosystem Sources & Coverage */}
+      <Card className="p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+              External Ecosystem Sources &amp; Coverage ({sourcesList.length})
+            </h2>
+            <p className="mt-1 text-xs text-[#5E5A54]">
+              Robots.txt-compliant discovery coverage across official Anthropic sources and community registries.
+              AI-discovered items queue for human approval and never auto-publish.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void manageSource({ action: "verify_links", limit: 25 })}
+            disabled={busy}
+          >
+            <RefreshCw className="h-4 w-4" />
+            Verify Published Links
+          </Button>
+        </div>
+
+        <form onSubmit={addExternalSource} className="mt-4 grid gap-3 md:grid-cols-6">
+          <Input
+            value={newSourceName}
+            onChange={(e) => setNewSourceName(e.target.value)}
+            placeholder="Source Name (e.g. Official Docs)"
+            required
+          />
+          <Input
+            type="url"
+            value={newSourceUrl}
+            onChange={(e) => setNewSourceUrl(e.target.value)}
+            placeholder="https://..."
+            className="md:col-span-2"
+            required
+          />
+          <select
+            value={newSourceType}
+            onChange={(e) => setNewSourceType(e.target.value)}
+            aria-label="Source type"
+            className="h-10 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm"
+          >
+            <option value="registry">Registry</option>
+            <option value="github">GitHub</option>
+            <option value="docs">Documentation</option>
+            <option value="npm">npm</option>
+            <option value="pypi">PyPI</option>
+          </select>
+          <select
+            value={newSourceFreq}
+            onChange={(e) => setNewSourceFreq(e.target.value)}
+            aria-label="Discovery frequency"
+            className="h-10 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm"
+          >
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="manual">Manual</option>
+          </select>
+          <Button type="submit" disabled={busy}>
+            Add Source
+          </Button>
+        </form>
+
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#E5DEC9] text-[#767067]">
+              <tr>
+                <th className="py-2 pr-3">Source</th>
+                <th className="py-2 pr-3">Coverage</th>
+                <th className="py-2 pr-3">Status &amp; Restrictions</th>
+                <th className="py-2 pr-3">Last Sync</th>
+                <th className="py-2">Controls</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#EDE7D9]">
+              {sourcesList.map((src) => {
+                const isUuid = /^[0-9a-f-]{36}$/i.test(src.id);
+                return (
+                  <tr key={src.id}>
+                    <td className="py-2.5 pr-3">
+                      <p className="font-medium text-[#1A1918]">{src.name}</p>
+                      <p className="font-mono-code text-[11px] text-[#767067]">{src.baseUrl}</p>
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono-code">
+                      {src.importedCount} imported
+                      {src.totalAvailableEstimate ? ` / ~${src.totalAvailableEstimate}` : ""}
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <Badge
+                        tone={
+                          src.accessStatus === "complete"
+                            ? "verified"
+                            : src.accessStatus === "partial"
+                              ? "warning"
+                              : "neutral"
+                        }
+                      >
+                        {src.accessStatus}
+                      </Badge>
+                      {src.inaccessibleSections.length > 0 && (
+                        <p className="mt-1 text-[11px] text-[#767067]">
+                          Restricted: {src.inaccessibleSections.slice(0, 3).join(", ")}
+                          {src.inaccessibleSections.length > 3
+                            ? ` (+${src.inaccessibleSections.length - 3})`
+                            : ""}
+                        </p>
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-3 text-[#5E5A54]">
+                      {src.lastSuccessfulSyncAt ? src.lastSuccessfulSyncAt.slice(0, 10) : "Never"}
+                    </td>
+                    <td className="flex flex-wrap items-center gap-1.5 py-2.5">
+                      {isUuid && (
+                        <>
+                          <select
+                            defaultValue={src.discoveryFrequency}
+                            aria-label={`Frequency for ${src.name}`}
+                            onChange={(e) =>
+                              void manageSource({
+                                action: "set_frequency",
+                                sourceId: src.id,
+                                discoveryFrequency: e.target.value,
+                              })
+                            }
+                            className="rounded border border-[#D8D0BE] bg-[#FFFDF9] px-1.5 py-1 text-[11px]"
+                          >
+                            <option value="daily">daily</option>
+                            <option value="weekly">weekly</option>
+                            <option value="monthly">monthly</option>
+                            <option value="manual">manual</option>
+                          </select>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              void manageSource({
+                                action: "toggle_source",
+                                sourceId: src.id,
+                                isEnabled: !src.isEnabled,
+                              })
+                            }
+                            disabled={busy}
+                          >
+                            {src.isEnabled ? "Disable" : "Enable"}
+                          </Button>
+                        </>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() =>
+                          void manageSource({
+                            action: "sync_source",
+                            sourceId: src.id,
+                            baseUrl: src.baseUrl,
+                          })
+                        }
+                        disabled={busy || !src.isEnabled}
+                      >
+                        Sync
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {toolMergeOptions.length > 1 && (
+          <div className="mt-6 border-t border-[#EDE7D9] pt-5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#767067]">
+              Merge Duplicate Resource Listing
+            </h3>
+            <div className="mt-2 grid gap-3 sm:grid-cols-3">
+              <select
+                value={dupToolId}
+                onChange={(e) => setDupToolId(e.target.value)}
+                aria-label="Duplicate listing"
+                className="h-9 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-2 text-xs"
+              >
+                <option value="">Select duplicate resource...</option>
+                {toolMergeOptions.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.slug})
+                  </option>
+                ))}
+              </select>
+              <select
+                value={primaryToolId}
+                onChange={(e) => setPrimaryToolId(e.target.value)}
+                aria-label="Canonical target listing"
+                className="h-9 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-2 text-xs"
+              >
+                <option value="">Select canonical target...</option>
+                {toolMergeOptions.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.slug})
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy || !dupToolId || !primaryToolId || dupToolId === primaryToolId}
+                onClick={() =>
+                  void manageSource({
+                    action: "merge_duplicate",
+                    duplicateToolId: dupToolId,
+                    primaryToolId,
+                  })
+                }
+              >
+                Merge Provenance &amp; Archive Duplicate
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* Human Approval Review Queue */}

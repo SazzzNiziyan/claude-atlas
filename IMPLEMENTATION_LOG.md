@@ -41,3 +41,23 @@ Chronological engineering log of all stages built in **Claude Atlas**.
 - Added Platform Analytics, Sanity CMS status, System Settings editor, Video-to-Tutorial linking, Audit Log viewer in `/admin`, `/automation/[slug]`, and global search button in `SiteHeader`.
 - Added `apps/web/src/app/api/__tests__/security-and-api.test.ts` (401/403 RBAC, HTTPS URL validation, Sanity HMAC verification, `/api/search`).
 - Verified cleanly: `next build` (50 routes), `tsc --noEmit`, `eslint .`, `vitest` (11/11), Playwright Chromium E2E (4/4), `ruff check`, `pytest` (21/21 across GenAI, MCP, and A2A).
+
+---
+
+## Complete External Resource Integration
+**Date**: 2026-12-12
+
+### Files Added / Modified
+- **Database & Verified Harvest**:
+  - `apps/web/src/db/migrations/0003_external_ecosystem_catalogue.sql`, `apps/web/src/db/schema.ts`, `apps/web/src/db/__tests__/schema.test.ts`
+  - `apps/web/src/db/data/verified_ecosystem_catalog.json` — 639 deduplicated verified resources across 11 official & community sources (`50` cross-source duplicates removed).
+  - `apps/web/src/db/seed.ts` — Upserts all 11 sources with real coverage telemetry, initial `source_discovery_logs`, 645 total `tools` (6 core + 639 harvested), `tool_source_provenance`, `tool_compatibility`, and `tags`.
+- **GenAI External Source Connectors & Sync Pipeline**:
+  - `services/genai/app/sources/{__init__,connectors,pipeline}.py` — `robots.txt`-compliant connectors (`fetch_claude_plugins_official`, `fetch_anthropic_skills_repo`, `fetch_mcp_official_servers`, `fetch_academy_courses`, `fetch_claude_marketplace`, `fetch_docs_anthropic_llms`, `fetch_claude_code_docs`, `fetch_claudemarket_api`, `fetch_smithery_registry`, `fetch_sitemap_directory`), `deduplicate_candidates`, `sync_external_source`, `verify_published_tool_links`.
+  - `services/genai/scripts/harvest_verified_catalog.py`, `services/genai/app/main.py` (`/v1/sources/sync`, `/v1/sources/verify-links`), `services/genai/tests/test_sources.py`.
+- **Catalog, Discovery, Academy & Admin UI/API**:
+  - `apps/web/src/lib/catalog.ts`, `apps/web/src/components/catalog/ToolCard.tsx`, `apps/web/src/app/discover/page.tsx`, `apps/web/src/app/discover/[slug]/page.tsx`, `apps/web/src/app/discover/compare/page.tsx`
+  - `apps/web/src/app/learn/page.tsx` — Official Claude Academy section (`academy.claude.com` metadata + external course links).
+  - `apps/web/src/app/api/search/route.ts`, `apps/web/src/app/videos/search/page.tsx`
+  - `apps/web/src/app/api/admin/sources/route.ts`, `apps/web/src/app/admin/page.tsx`, `apps/web/src/components/admin/AdminConsoleClient.tsx`
+- **Tests & Docs**: `apps/web/src/app/api/__tests__/security-and-api.test.ts`, `apps/web/e2e/smoke.spec.ts`, `docs/DATABASE.md`, and all mentor documentation.

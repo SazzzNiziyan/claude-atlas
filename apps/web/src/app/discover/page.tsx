@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
 import { ToolCard } from "@/components/catalog/ToolCard";
 import { Badge, Card, Input } from "@/components/ui/primitives";
 import { listPublishedTools } from "@/lib/catalog";
@@ -8,33 +8,78 @@ export const dynamic = "force-dynamic";
 
 const TOOL_TYPES = [
   { key: "all", label: "All Types" },
-  { key: "mcp", label: "MCP Servers" },
-  { key: "skill", label: "Skills" },
   { key: "plugin", label: "Plugins" },
+  { key: "skill", label: "Skills" },
+  { key: "mcp", label: "MCP Servers" },
   { key: "connector", label: "Connectors" },
   { key: "agent", label: "Agents" },
+  { key: "course", label: "Academy Courses" },
+  { key: "documentation", label: "Documentation" },
   { key: "workflow", label: "Workflows" },
 ];
+
+const PAGE_SIZE = 24;
 
 export default async function DiscoverPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; type?: string; pricing?: string; surface?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    type?: string;
+    pricing?: string;
+    surface?: string;
+    origin?: string;
+    difficulty?: string;
+    sort?: string;
+    page?: string;
+  }>;
 }) {
   const params = await searchParams;
   const activeType = params.type ?? "all";
   const activePricing = params.pricing ?? "all";
   const activeSurface = params.surface ?? "all";
+  const activeOrigin = params.origin ?? "all";
+  const activeDifficulty = params.difficulty ?? "all";
+  const activeSort =
+    params.sort === "rating" || params.sort === "recent" ? params.sort : "popular";
+  const requestedPage = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   const query = params.q ?? "";
 
-  const { tools } = await listPublishedTools({
+  const { tools, totalCount, page, totalPages } = await listPublishedTools({
     q: query,
     toolType: activeType,
     pricing: activePricing,
     surface: activeSurface,
+    origin: activeOrigin,
+    difficulty: activeDifficulty,
+    sort: activeSort,
+    page: requestedPage,
+    limit: PAGE_SIZE,
   });
 
   const compareSlugs = tools.slice(0, 3).map((t) => t.slug).join(",");
+
+  function buildHref(overrides: Record<string, string | number>) {
+    const next = new URLSearchParams();
+    const merged: Record<string, string> = {
+      q: query,
+      type: activeType,
+      pricing: activePricing,
+      surface: activeSurface,
+      origin: activeOrigin,
+      difficulty: activeDifficulty,
+      sort: activeSort,
+      page: String(page),
+      ...Object.fromEntries(Object.entries(overrides).map(([k, v]) => [k, String(v)])),
+    };
+    for (const [k, v] of Object.entries(merged)) {
+      if (v && v !== "all" && !(k === "page" && v === "1") && !(k === "sort" && v === "popular")) {
+        next.set(k, v);
+      }
+    }
+    const qs = next.toString();
+    return qs ? `/discover?${qs}` : "/discover";
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -60,13 +105,13 @@ export default async function DiscoverPage({
 
       {/* Filters */}
       <Card className="mt-6 p-5">
-        <form className="grid gap-3 md:grid-cols-5" method="GET">
+        <form className="grid gap-3 md:grid-cols-6" method="GET">
           <div className="relative md:col-span-2">
             <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#8A8378]" />
             <Input
               name="q"
               defaultValue={query}
-              placeholder="Search tools, tags, or capabilities..."
+              placeholder="Search plugins, MCP servers, skills, docs, Academy..."
               className="pl-9"
             />
           </div>
@@ -85,32 +130,38 @@ export default async function DiscoverPage({
           </select>
 
           <select
-            name="surface"
-            defaultValue={activeSurface}
-            aria-label="Filter by surface"
+            name="origin"
+            defaultValue={activeOrigin}
+            aria-label="Filter by source origin"
             className="h-10 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm"
           >
-            <option value="all">All Surfaces</option>
-            <option value="claude_code">Claude Code</option>
-            <option value="claude_desktop">Claude Desktop</option>
-            <option value="claude_web">Claude Web</option>
-            <option value="api">Messages API</option>
-            <option value="mcp_client">MCP Client</option>
-            <option value="n8n">n8n</option>
+            <option value="all">Official &amp; Community</option>
+            <option value="official">Official Sources Only</option>
+            <option value="community">Community Sources Only</option>
+          </select>
+
+          <select
+            name="difficulty"
+            defaultValue={activeDifficulty}
+            aria-label="Filter by difficulty"
+            className="h-10 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm"
+          >
+            <option value="all">All Levels</option>
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
           </select>
 
           <div className="flex gap-2">
             <select
-              name="pricing"
-              defaultValue={activePricing}
-              aria-label="Filter by pricing"
-              className="h-10 flex-1 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-3 text-sm"
+              name="sort"
+              defaultValue={activeSort}
+              aria-label="Sort results"
+              className="h-10 flex-1 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-2 text-sm"
             >
-              <option value="all">Any Pricing</option>
-              <option value="free">Free</option>
-              <option value="open_source">Open Source</option>
-              <option value="freemium">Freemium</option>
-              <option value="paid">Paid</option>
+              <option value="popular">Popular</option>
+              <option value="rating">Top Rated</option>
+              <option value="recent">Recently Verified</option>
             </select>
             <button
               type="submit"
@@ -120,34 +171,42 @@ export default async function DiscoverPage({
               Filter
             </button>
           </div>
+
+          <input type="hidden" name="surface" value={activeSurface} />
+          <input type="hidden" name="pricing" value={activePricing} />
         </form>
       </Card>
 
-      {/* Category Pills */}
-      <div className="mt-5 flex flex-wrap gap-2">
-        {TOOL_TYPES.map((t) => {
-          const active = activeType === t.key;
-          return (
-            <Link
-              key={t.key}
-              href={`/discover?type=${t.key}`}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium ${
-                active
-                  ? "border-[#C2593F] bg-[#C2593F] text-white"
-                  : "border-[#E5DEC9] bg-[#FFFDF9] text-[#5E5A54] hover:border-[#C2593F]/50"
-              }`}
-            >
-              {t.label}
-            </Link>
-          );
-        })}
+      {/* Category Pills + Count */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {TOOL_TYPES.map((t) => {
+            const active = activeType === t.key;
+            return (
+              <Link
+                key={t.key}
+                href={buildHref({ type: t.key, page: 1 })}
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium ${
+                  active
+                    ? "border-[#C2593F] bg-[#C2593F] text-white"
+                    : "border-[#E5DEC9] bg-[#FFFDF9] text-[#5E5A54] hover:border-[#C2593F]/50"
+                }`}
+              >
+                {t.label}
+              </Link>
+            );
+          })}
+        </div>
+        <p className="text-xs font-medium text-[#767067]">
+          {totalCount} verified resource{totalCount === 1 ? "" : "s"} · Page {page} of {totalPages}
+        </p>
       </div>
 
       {/* Results */}
       {tools.length === 0 ? (
         <Card className="mt-8 p-10 text-center">
           <h2 className="font-editorial text-2xl font-semibold text-[#1A1918]">
-            No matching tools found
+            No matching resources found
           </h2>
           <p className="mt-2 text-sm text-[#5E5A54]">
             Try clearing your search filter or submit a new entry to the community marketplace.
@@ -160,15 +219,53 @@ export default async function DiscoverPage({
           </Link>
         </Card>
       ) : (
-        <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {tools.map((tool) => (
-            <ToolCard
-              key={tool.slug}
-              tool={tool}
-              compareHref={`/discover/compare?tools=${tool.slug}`}
-            />
-          ))}
-        </div>
+        <>
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {tools.map((tool) => (
+              <ToolCard
+                key={tool.slug}
+                tool={tool}
+                compareHref={`/discover/compare?tools=${tool.slug}`}
+              />
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="mt-10 flex items-center justify-center gap-3">
+              {page > 1 ? (
+                <Link
+                  href={buildHref({ page: page - 1 })}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-4 py-2 text-xs font-medium text-[#1A1918] hover:bg-[#F3EFE6]"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Previous
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#EDE7D9] bg-[#FAF8F4] px-4 py-2 text-xs text-[#9E9689]">
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Previous
+                </span>
+              )}
+              <span className="font-mono-code text-xs text-[#5E5A54]">
+                Page {page} / {totalPages}
+              </span>
+              {page < totalPages ? (
+                <Link
+                  href={buildHref({ page: page + 1 })}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D8D0BE] bg-[#FFFDF9] px-4 py-2 text-xs font-medium text-[#1A1918] hover:bg-[#F3EFE6]"
+                >
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#EDE7D9] bg-[#FAF8F4] px-4 py-2 text-xs text-[#9E9689]">
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </span>
+              )}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
