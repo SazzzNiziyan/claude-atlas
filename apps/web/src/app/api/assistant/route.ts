@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
-import { GENAI_TIMEOUT_MS } from "@/lib/internal-service";
+import { getClientIp } from "@/lib/client-ip";
+import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
 
 const bodySchema = z.object({
   query: z.string().min(2).max(8000),
@@ -20,14 +21,19 @@ export async function POST(request: Request) {
   }
 
   const genaiUrl = process.env.GENAI_SERVICE_URL ?? "http://localhost:8000";
-  const forwardedFor = request.headers.get("x-forwarded-for") ?? "local";
-  const rateLimitKey = session?.user?.id ?? `ip:${forwardedFor.split(",")[0].trim()}`;
+  // Computed server-side only; the GenAI service no longer accepts a client-chosen key.
+  const rateLimitKey = session?.user?.id
+    ? `user:${session.user.id}`
+    : `ip:${getClientIp(request.headers)}`;
 
   try {
     const upstream = await fetch(`${genaiUrl}/v1/assistant/query`, {
       signal: AbortSignal.timeout(GENAI_TIMEOUT_MS.interactive),
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${internalServiceToken()}`,
+      },
       body: JSON.stringify({
         query: parsed.data.query,
         user_id: session?.user?.id ?? null,

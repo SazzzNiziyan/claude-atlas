@@ -7,6 +7,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from app.security.guardrails import ssrf_guarded_client
+
 USER_AGENT = "ClaudeAtlas-Discovery/1.0 (+https://claudeatlas.local)"
 
 
@@ -612,7 +614,7 @@ def run_connector_for_source(base_url: str, client: httpx.Client | None = None) 
     """Dispatch permitted discovery connector matching source base_url."""
     url = base_url.strip().rstrip("/")
     own_client = client is None
-    c = client or httpx.Client(timeout=15.0, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    c = client or ssrf_guarded_client(timeout=15.0, headers={"User-Agent": USER_AGENT})
     try:
         if "anthropics/claude-plugins-official" in url:
             return fetch_claude_plugins_official(c)

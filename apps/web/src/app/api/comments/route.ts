@@ -3,15 +3,27 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { comments, reviewQueues } from "@/db/schema";
+import { comments } from "@/db/schema";
+import { errorResponse } from "@/lib/api-errors";
+import { reportComment } from "@/lib/comment-reports";
 
-const commentSchema = z.object({
-  targetType: z.enum(["tool", "tutorial", "discussion"]),
-  toolId: z.string().uuid().optional(),
-  tutorialMetadataId: z.string().uuid().optional(),
-  parentId: z.string().uuid().optional(),
-  body: z.string().min(2).max(2000),
-});
+const commentSchema = z
+  .object({
+    targetType: z.enum(["tool", "tutorial", "discussion"]),
+    toolId: z.string().uuid().optional(),
+    tutorialMetadataId: z.string().uuid().optional(),
+    parentId: z.string().uuid().optional(),
+    body: z.string().min(2).max(2000),
+  })
+  // The target id must match targetType, otherwise comments attach to the wrong
+  // resource or become orphaned "tool" comments with no tool.
+  .refine(
+    (c) =>
+      (c.targetType === "tool" && !!c.toolId && !c.tutorialMetadataId) ||
+      (c.targetType === "tutorial" && !!c.tutorialMetadataId && !c.toolId) ||
+      (c.targetType === "discussion" && !c.toolId && !c.tutorialMetadataId),
+    { message: "toolId / tutorialMetadataId must match targetType." },
+  );
 
 export async function POST(request: Request) {
   const session = await auth();
@@ -25,6 +37,29 @@ export async function POST(request: Request) {
   }
 
   try {
+    if (parsed.data.parentId) {
+      const [parent] = await db
+        .select({
+          targetType: comments.targetType,
+          toolId: comments.toolId,
+          tutorialMetadataId: comments.tutorialMetadataId,
+        })
+        .from(comments)
+        .where(eq(comments.id, parsed.data.parentId))
+        .limit(1);
+      const sameThread =
+        parent &&
+        parent.targetType === parsed.data.targetType &&
+        parent.toolId === (parsed.data.toolId ?? null) &&
+        parent.tutorialMetadataId === (parsed.data.tutorialMetadataId ?? null);
+      if (!sameThread) {
+        return NextResponse.json(
+          { error: "parentId must reference a comment on the same target." },
+          { status: 400 },
+        );
+      }
+    }
+
     const [created] = await db
       .insert(comments)
       .values({
@@ -39,10 +74,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ comment: created }, { status: 201 });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Database unavailable" },
-      { status: 503 },
-    );
+    return errorResponse(err, "comments");
   }
 }
 
@@ -63,24 +95,9 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    await db
-      .update(comments)
-      .set({ isReported: true, moderationStatus: "flagged" })
-      .where(eq(comments.id, parsed.data.commentId));
-
-    await db.insert(reviewQueues).values({
-      queueType: "reported_content",
-      candidateTitle: `Reported comment ${parsed.data.commentId}`,
-      candidatePayload: { commentId: parsed.data.commentId },
-      evidence: { reportedBy: session.user.id, reason: parsed.data.reason },
-      status: "pending",
-    });
-
-    return NextResponse.json({ reported: true });
+    const outcome = await reportComment(session.user.id, parsed.data.commentId, parsed.data.reason);
+    return NextResponse.json(outcome);
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Database unavailable" },
-      { status: 503 },
-    );
+    return errorResponse(err, "comments");
   }
 }

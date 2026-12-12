@@ -1,10 +1,11 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { tutorialsMetadata } from "@/db/schema";
 import { recordAuditLog } from "@/lib/rbac";
 import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
+import { errorResponse } from "@/lib/api-errors";
+import { SANITY_SIGNATURE_HEADER, verifySanitySignature } from "@/lib/sanity-signature";
 
 const sanityWebhookSchema = z.object({
   _id: z.string().min(1),
@@ -47,30 +48,26 @@ const TYPE_MAP: Record<
   creativeWorkflow: "creative_workflow",
 };
 
-function verifyWebhookSignature(rawBody: string, headerSig: string | null): boolean {
-  const secret = process.env.SANITY_WEBHOOK_SECRET;
-  if (!secret || !headerSig) return false;
-  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
-  const cleanHeader = headerSig.replace(/^sha256=/, "").trim();
-  const a = Buffer.from(expected, "utf-8");
-  const b = Buffer.from(cleanHeader, "utf-8");
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
-  const signature =
-    request.headers.get("sanity-webhook-signature") ??
-    request.headers.get("x-sanity-signature");
+  const signature = request.headers.get(SANITY_SIGNATURE_HEADER);
 
-  if (!verifyWebhookSignature(rawBody, signature)) {
+  if (!verifySanitySignature(rawBody, signature, process.env.SANITY_WEBHOOK_SECRET)) {
     return NextResponse.json(
       { error: "Invalid or missing Sanity webhook signature." },
       { status: 401 },
     );
   }
 
-  const parsed = sanityWebhookSchema.safeParse(JSON.parse(rawBody || "{}"));
+  let json: unknown;
+  try {
+    json = JSON.parse(rawBody);
+  } catch {
+    return NextResponse.json({ error: "Webhook body is not valid JSON." }, { status: 400 });
+  }
+
+  const parsed = sanityWebhookSchema.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid Sanity document payload", details: parsed.error.flatten() },
@@ -140,9 +137,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ synced: true, slug: doc.slug.current });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Database unavailable" },
-      { status: 503 },
-    );
+    return errorResponse(err, "webhooks/sanity");
   }
 }

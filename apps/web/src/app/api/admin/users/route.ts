@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { roles, userRoles } from "@/db/schema";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
+import { errorResponse } from "@/lib/api-errors";
 
 const roleUpdateSchema = z.object({
   userId: z.string().uuid(),
@@ -55,9 +56,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Database unavailable" },
-      { status: 503 },
-    );
+    return errorResponse(err, "admin/users");
   }
 }

@@ -33,6 +33,7 @@ import {
 } from "@/app/api/preferences/route";
 import { POST as sanityWebhookPost } from "@/app/api/webhooks/sanity/route";
 import { GET as searchGet } from "@/app/api/search/route";
+import { encodeSanitySignature } from "@/lib/sanity-signature";
 
 function makeJsonReq(url: string, body: unknown = {}): Request {
   return new Request(url, {
@@ -145,7 +146,7 @@ describe("API Authentication, RBAC & Security Boundaries", () => {
     expect(res.status).toBe(400);
   });
 
-  it("rejects Sanity webhooks with missing or invalid HMAC signatures", async () => {
+  it("verifies Sanity webhooks using Sanity's real t=/v1= signature format", async () => {
     process.env.SANITY_WEBHOOK_SECRET = "test-sanity-webhook-secret";
     const body = JSON.stringify({
       _id: "doc-1",
@@ -153,28 +154,51 @@ describe("API Authentication, RBAC & Security Boundaries", () => {
       slug: { current: "test-doc" },
       title: "Test Doc",
     });
+    const post = (signature: string, payload = body) =>
+      sanityWebhookPost(
+        new Request("http://localhost/api/webhooks/sanity", {
+          method: "POST",
+          headers: { "sanity-webhook-signature": signature },
+          body: payload,
+        }),
+      );
 
-    const badRes = await sanityWebhookPost(
-      new Request("http://localhost/api/webhooks/sanity", {
-        method: "POST",
-        headers: { "sanity-webhook-signature": "invalid" },
-        body,
-      }),
-    );
-    expect(badRes.status).toBe(401);
+    expect((await post("invalid")).status).toBe(401);
 
-    const goodSig = createHmac("sha256", "test-sanity-webhook-secret")
-      .update(body)
-      .digest("hex");
-    // Valid signature passes HMAC verification and proceeds to DB/validation layer (503 if DB offline)
-    const goodRes = await sanityWebhookPost(
-      new Request("http://localhost/api/webhooks/sanity", {
-        method: "POST",
-        headers: { "sanity-webhook-signature": `sha256=${goodSig}` },
-        body,
-      }),
-    );
+    // The previous (incorrect) hex-of-body format must not be accepted.
+    const legacyHex = createHmac("sha256", "test-sanity-webhook-secret").update(body).digest("hex");
+    expect((await post(`sha256=${legacyHex}`)).status).toBe(401);
+
+    // Signed with the wrong secret.
+    expect((await post(encodeSanitySignature(body, "other-secret"))).status).toBe(401);
+
+    // Replay of an old (but otherwise valid) delivery.
+    const stale = encodeSanitySignature(body, "test-sanity-webhook-secret", Date.now() - 10 * 60 * 1000);
+    expect((await post(stale)).status).toBe(401);
+
+    // Signature valid for a different body (tampering).
+    const tampered = encodeSanitySignature(body, "test-sanity-webhook-secret");
+    expect((await post(tampered, body.replace("Test Doc", "Evil Doc"))).status).toBe(401);
+
+    // A genuine Sanity signature passes verification and reaches the DB layer
+    // (which may be offline in unit tests, so anything but 401 is accepted here).
+    const goodRes = await post(encodeSanitySignature(body, "test-sanity-webhook-secret"));
     expect(goodRes.status).not.toBe(401);
+  });
+
+  it("returns 400, not 500, for a correctly signed but malformed Sanity webhook body", async () => {
+    process.env.SANITY_WEBHOOK_SECRET = "test-sanity-webhook-secret";
+    const body = "{not json";
+    const res = await sanityWebhookPost(
+      new Request("http://localhost/api/webhooks/sanity", {
+        method: "POST",
+        headers: {
+          "sanity-webhook-signature": encodeSanitySignature(body, "test-sanity-webhook-secret"),
+        },
+        body,
+      }),
+    );
+    expect(res.status).toBe(400);
   });
 
   it("rejects unsafe SSRF or plain-HTTP URLs on /api/admin/sources", async () => {

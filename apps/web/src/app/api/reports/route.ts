@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
-import { db } from "@/db";
-import { comments, reviewQueues } from "@/db/schema";
+import { errorResponse } from "@/lib/api-errors";
+import { reportComment } from "@/lib/comment-reports";
 
 const reportSchema = z.object({
   commentId: z.string().uuid(),
@@ -22,24 +21,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    await db
-      .update(comments)
-      .set({ isReported: true, moderationStatus: "flagged" })
-      .where(eq(comments.id, parsed.data.commentId));
-
-    await db.insert(reviewQueues).values({
-      queueType: "reported_content",
-      candidateTitle: `Reported comment ${parsed.data.commentId}`,
-      candidatePayload: { commentId: parsed.data.commentId },
-      evidence: { reportedBy: session.user.id, reason: parsed.data.reason },
-      status: "pending",
-    });
-
-    return NextResponse.json({ reported: true });
+    const outcome = await reportComment(session.user.id, parsed.data.commentId, parsed.data.reason);
+    return NextResponse.json(outcome);
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Database unavailable" },
-      { status: 503 },
-    );
+    return errorResponse(err, "reports");
   }
 }

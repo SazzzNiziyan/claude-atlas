@@ -45,7 +45,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-claude_atlas}:${POSTGRES_PASSWORD:-change_me_in_production}@postgres:5432/${POSTGRES_DB:-claude_atlas}
       REDIS_URL: redis://redis:6379/0
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy

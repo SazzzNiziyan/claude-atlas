@@ -6,8 +6,13 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import {
+  claimsAreStale,
+  loadSessionClaims,
+  OAuthLinkRefusedError,
+  resolveOAuthUser,
+} from "@/lib/auth-users";
 import { verifyPassword } from "@/lib/password";
-import { getUserRolesAndPermissions } from "@/lib/rbac";
 
 declare module "next-auth" {
   interface Session {
@@ -78,24 +83,52 @@ const providers = [
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   trustHost: true,
-  session: { strategy: "jwt" },
+  // Shorter than the 30-day default; claims inside the token are also re-validated
+  // against the DB every SESSION_CLAIMS_REFRESH_MS (see jwt callback).
+  session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
   pages: {
     signIn: "/auth/signin",
     error: "/auth/signin",
   },
   callbacks: {
+    async signIn({ user, account, profile }) {
+      if (!account || account.provider === "credentials") return true;
+      try {
+        const userId = await resolveOAuthUser({
+          provider: account.provider,
+          providerAccountId: account.providerAccountId,
+          type: account.type,
+          email: user.email ?? profile?.email,
+          // Google asserts verification explicitly. GitHub's primary email is not
+          // guaranteed verified, so it is never trusted for linking existing accounts.
+          emailVerified: account.provider === "google" && profile?.email_verified === true,
+          name: user.name,
+          image: user.image,
+          login: typeof profile?.login === "string" ? profile.login : null,
+        });
+        // Make the jwt callback use the local users.id, not the provider's id.
+        user.id = userId;
+        return true;
+      } catch (err) {
+        if (err instanceof OAuthLinkRefusedError) return "/auth/signin?error=OAuthAccountNotLinked";
+        throw err;
+      }
+    },
     async jwt({ token, user }) {
       if (user?.id) {
         token.sub = user.id;
-        const [dbUser] = await db
-          .select({ username: users.username })
-          .from(users)
-          .where(eq(users.id, user.id))
-          .limit(1);
-        const rbac = await getUserRolesAndPermissions(user.id);
-        token.username = dbUser?.username ?? "member";
-        token.roles = rbac.roles;
-        token.permissions = rbac.permissions;
+        token.claimsCheckedAt = undefined;
+      }
+      if (!token.sub) return null;
+
+      if (claimsAreStale(token.claimsCheckedAt)) {
+        const claims = await loadSessionClaims(token.sub);
+        // Deleted or deactivated users lose their session at the next refresh.
+        if (!claims) return null;
+        token.username = claims.username;
+        token.roles = claims.roles;
+        token.permissions = claims.permissions;
+        token.claimsCheckedAt = Date.now();
       }
       return token;
     },

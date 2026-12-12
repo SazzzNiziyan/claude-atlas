@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { reviewQueues, submissions } from "@/db/schema";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
 import { slugify } from "@/lib/utils";
+import { errorResponse } from "@/lib/api-errors";
 
 const submissionSchema = z.object({
   submissionType: z.enum(["skill", "plugin", "mcp", "connector", "agent", "workflow"]),
@@ -70,9 +71,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ submission: created }, { status: 201 });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Database unavailable" },
-      { status: 503 },
-    );
+    return errorResponse(err, "submissions");
   }
 }

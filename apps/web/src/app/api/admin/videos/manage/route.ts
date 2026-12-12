@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { videoTutorialLinks, videos } from "@/db/schema";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
 import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
+import { errorResponse } from "@/lib/api-errors";
 
 const manageSchema = z.discriminatedUnion("action", [
   z.object({
@@ -119,9 +120,6 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Database unavailable" },
-      { status: 503 },
-    );
+    return errorResponse(err, "admin/videos/manage");
   }
 }

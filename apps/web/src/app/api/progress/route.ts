@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { learningProgress } from "@/db/schema";
+import { errorResponse } from "@/lib/api-errors";
 
 const progressSchema = z.object({
   tutorialMetadataId: z.string().uuid(),
@@ -53,9 +54,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ progress: row });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Database unavailable" },
-      { status: 503 },
-    );
+    return errorResponse(err, "progress");
   }
 }

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { roles, userRoles, users } from "@/db/schema";
 import { hashPassword } from "@/lib/password";
 import { recordAuditLog } from "@/lib/rbac";
+import { errorResponse } from "@/lib/api-errors";
 
 const registerSchema = z.object({
   name: z.string().min(2).max(80),
@@ -74,7 +75,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ user: created }, { status: 201 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Database unavailable";
-    return NextResponse.json({ error: message }, { status: 503 });
+    return errorResponse(err, "auth/register");
   }
 }

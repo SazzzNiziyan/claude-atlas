@@ -7,6 +7,7 @@ import { sources, toolSourceProvenance, tools } from "@/db/schema";
 import { listEcosystemSources } from "@/lib/catalog";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
 import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
+import { errorResponse } from "@/lib/api-errors";
 
 function isSafeExternalHttpsUrl(raw: string): boolean {
   try {
@@ -282,12 +283,6 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(data, { status: upstream.status });
   } catch (err) {
-    return NextResponse.json(
-      {
-        error: "Source management operation failed",
-        detail: err instanceof Error ? err.message : "Database or GenAI service offline",
-      },
-      { status: 503 },
-    );
+    return errorResponse(err, "admin/sources");
   }
 }

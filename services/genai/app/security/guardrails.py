@@ -290,3 +290,35 @@ def assess_output_quality(answer_text: str, query: str) -> SoftGuardrailResult:
 
     score = max(0.0, 1.0 - len(reasons) * 0.35)
     return SoftGuardrailResult(flagged=len(reasons) > 0, reasons=reasons, score=score)
+
+
+def ssrf_guarded_client(
+    *,
+    timeout: float = 10.0,
+    headers: dict[str, str] | None = None,
+    max_redirects: int = 5,
+    allowed_domains: list[str] | None = None,
+) -> Any:
+    """httpx.Client that re-applies the SSRF guardrail to every request it sends.
+
+    Validating only the initial URL is not enough when redirects are followed: an
+    allowed public URL can 30x to http://169.254.169.254/ or an internal host. The
+    request hook runs for the first request *and* every redirect hop, so each
+    target is checked (HTTPS-only, no private/reserved IPs after DNS resolution).
+    `allowed_domains=[]` (the default) disables the domain allowlist but keeps all
+    other checks; pass a list to restrict to specific domains.
+    """
+    import httpx
+
+    domains = [] if allowed_domains is None else allowed_domains
+
+    def _guard(request: httpx.Request) -> None:
+        validate_safe_external_url(str(request.url), allowed_domains=domains, resolve_dns=True)
+
+    return httpx.Client(
+        timeout=timeout,
+        follow_redirects=True,
+        max_redirects=max_redirects,
+        headers=headers,
+        event_hooks={"request": [_guard]},
+    )

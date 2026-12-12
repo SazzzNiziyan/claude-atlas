@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { bookmarks, tools } from "@/db/schema";
+import { errorResponse } from "@/lib/api-errors";
 
 const bookmarkSchema = z.discriminatedUnion("targetType", [
   z.object({ targetType: z.literal("tool"), toolId: z.string().uuid() }),
@@ -78,9 +79,6 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ bookmarked: true });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Database unavailable" },
-      { status: 503 },
-    );
+    return errorResponse(err, "bookmarks");
   }
 }

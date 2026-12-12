@@ -102,3 +102,36 @@ def test_source_sync_endpoints_require_internal_auth():
     client = TestClient(app)
     assert client.post("/v1/sources/sync", json={"base_url": "https://smithery.ai/"}).status_code == 401
     assert client.post("/v1/sources/verify-links", json={"limit": 10}).status_code == 401
+
+
+def test_ssrf_guarded_client_blocks_redirect_to_internal_address():
+    """An allowed public URL must not be able to redirect into metadata/internal hosts."""
+    import httpx
+
+    from app.security.guardrails import ssrf_guarded_client
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "93.184.215.14":
+            return httpx.Response(302, headers={"Location": "https://169.254.169.254/latest/meta-data/"})
+        return httpx.Response(200, text="internal secret")
+
+    client = ssrf_guarded_client(timeout=2.0)
+    client._transport = httpx.MockTransport(handler)
+    with pytest.raises(GuardrailViolation):
+        client.get("https://93.184.215.14/start")
+    client.close()
+
+
+def test_ssrf_guarded_client_blocks_plain_http_redirect():
+    import httpx
+
+    from app.security.guardrails import ssrf_guarded_client
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(301, headers={"Location": "http://93.184.215.14/insecure"})
+
+    client = ssrf_guarded_client(timeout=2.0)
+    client._transport = httpx.MockTransport(handler)
+    with pytest.raises(GuardrailViolation):
+        client.get("https://93.184.215.14/start")
+    client.close()

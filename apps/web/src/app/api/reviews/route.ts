@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { ratings, reviews, tools } from "@/db/schema";
+import { errorResponse } from "@/lib/api-errors";
 
 const reviewSchema = z.object({
   toolId: z.string().uuid(),
@@ -73,9 +74,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Database unavailable" },
-      { status: 503 },
-    );
+    return errorResponse(err, "reviews");
   }
 }

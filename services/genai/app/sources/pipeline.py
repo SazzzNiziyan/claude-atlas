@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 
 from app.db import get_db_connection
-from app.security.guardrails import validate_safe_external_url
+from app.security.guardrails import ssrf_guarded_client, validate_safe_external_url
 from app.sources.connectors import (
     ExternalResourceCandidate,
     SourceFetchOutcome,
@@ -262,7 +262,9 @@ def verify_published_tool_links(limit: int = 25, client: httpx.Client | None = N
     checked = 0
     unavailable = 0
     own_client = client is None
-    c = client or httpx.Client(timeout=8.0, follow_redirects=True)
+    # official_url values come from community submissions, so every request and
+    # redirect hop must pass the SSRF guardrail.
+    c = client or ssrf_guarded_client(timeout=8.0)
     try:
         with get_db_connection() as conn, conn.cursor() as cur:
             cur.execute(
