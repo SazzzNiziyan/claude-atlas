@@ -62,6 +62,11 @@ describe.skipIf(!enabled)("Live database: hardening behaviour", () => {
       .from(users)
       .where(eq(users.email, "admin@claudeatlas.local"))
       .limit(1);
+    if (!admin) {
+      throw new Error(
+        'Seeded administrator "admin@claudeatlas.local" was not found. Ensure the database is migrated and seeded with SEED_DEV_FIXTURES=true (and NODE_ENV !== "production").',
+      );
+    }
     adminId = admin.id;
     authMock.mockResolvedValue({
       user: {

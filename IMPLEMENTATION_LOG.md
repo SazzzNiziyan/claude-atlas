@@ -153,3 +153,16 @@ Chronological engineering log of all stages built in **Claude Atlas**.
   - `services/genai/app/rag/ingestion.py` — Added `format_resource_rag_document` & `ingest_verified_catalog_to_rag`.
   - `apps/web/src/app/api/admin/sources/route.ts`, `apps/web/src/app/admin/page.tsx`, `apps/web/src/components/admin/AdminConsoleClient.tsx` — Added Data-Quality & Source Monitoring snapshot cards, full pipeline health columns, and `Run Scheduled Refresh` control.
   - `services/genai/tests/test_scheduler_and_rag_catalog.py` & `apps/web/e2e/smoke.spec.ts` — Unit & E2E verification updated for real harvested slugs and 1,249 catalog size.
+
+---
+
+## CI `db-integration` Fix — `SEED_DEV_FIXTURES` & Hardening Test Diagnostic
+**Date**: 2026-12-12
+
+- **Root Cause**: `apps/web/src/db/__tests__/hardening.integration.test.ts` expects the seeded demo administrator (`admin@claudeatlas.local`), which `apps/web/src/db/seed.ts` only creates when `SEED_DEV_FIXTURES === "true"` and `NODE_ENV !== "production"`. The `db-integration` job in `.github/workflows/ci.yml` set `SEED_USER_PASSWORD` but omitted `SEED_DEV_FIXTURES: "true"`, causing `admin` to be `undefined` and throwing `TypeError: Cannot read properties of undefined (reading 'id')`.
+- **Fix**:
+  - Added `SEED_DEV_FIXTURES: "true"` to the `db-integration` job `env:` in `.github/workflows/ci.yml` while preserving the `NODE_ENV !== "production"` safeguard in `seed.ts`.
+  - Updated `apps/web/src/db/__tests__/hardening.integration.test.ts` to throw a clear diagnostic `Error` if `admin@claudeatlas.local` is missing instead of an unexplained `TypeError`.
+- **Verification**:
+  - `pnpm --filter @claude-atlas/web typecheck` passed (0 errors).
+  - `pnpm --filter @claude-atlas/web test` passed `25` unit tests (`4` files); the `8` live DB integration tests were skipped locally because host PostgreSQL on port `5432` rejected `claude_atlas` password auth and Docker Desktop is not running.
