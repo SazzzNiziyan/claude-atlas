@@ -11,6 +11,7 @@ import {
 import { auth } from "@/auth";
 import { ToolCard } from "@/components/catalog/ToolCard";
 import { CreativeDiagram } from "@/components/creative/CreativeDiagram";
+import { WorkflowCard } from "@/components/creative/WorkflowCard";
 import { WorkflowVisualizer } from "@/components/interactive/WorkflowVisualizer";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
@@ -18,6 +19,7 @@ import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
 import { enrichStagesWithMarketly } from "@/lib/build-disciplines";
 import { CREATIVE_CATEGORIES, getCreativeCategoryBySlug } from "@/lib/creative-studio";
+import { listWorkflowSummariesForCategory } from "@/lib/creative-workflows";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +43,7 @@ export default async function CreativeCategoryDetailPage({
   ]);
 
   const enrichedStages = enrichStagesWithMarketly(category.stages, allTools);
+  const workflowCards = listWorkflowSummariesForCategory(category.slug);
 
   const recommendedSkills = allTools
     .filter((t) => {
@@ -155,36 +158,28 @@ export default async function CreativeCategoryDetailPage({
         />
       </section>
 
-      {/* Beginner, Intermediate & Advanced Workflows */}
+      {/* Interactive Beginner, Intermediate & Advanced Workflows */}
       <section className="mt-10">
-        <h2 className="font-editorial text-2xl font-semibold text-ink">
-          Beginner, Intermediate &amp; Advanced Workflows
-        </h2>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="font-editorial text-2xl font-semibold text-ink">
+            Beginner, Intermediate &amp; Advanced Workflows
+          </h2>
+          <span className="text-xs text-ink-subtle">
+            Click any workflow card to launch the step-by-step interactive guide
+          </span>
+        </div>
         <div className="mt-4 grid gap-5 md:grid-cols-3">
-          {category.workflowTiers.map((tier) => (
-            <Card key={tier.level} className="flex min-w-0 flex-col justify-between p-5">
-              <div>
-                <Badge
-                  tone={
-                    tier.level === "beginner"
-                      ? "verified"
-                      : tier.level === "intermediate"
-                        ? "terracotta"
-                        : "neutral"
-                  }
-                  className="capitalize"
-                >
-                  {tier.level}
-                </Badge>
-                <h3 className="font-editorial mt-3 text-lg font-semibold text-ink">
-                  {tier.title}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-ink-muted">{tier.summary}</p>
-              </div>
-              <p className="mt-4 border-t border-edge pt-3 text-[11px] text-ink">
-                <strong>Deliverable:</strong> {tier.deliverable}
-              </p>
-            </Card>
+          {workflowCards.map((wf) => (
+            <WorkflowCard
+              key={wf.slug}
+              href={wf.href}
+              level={wf.level}
+              title={wf.title}
+              summary={wf.summary}
+              deliverable={wf.deliverable}
+              stepCount={wf.stepCount}
+              estimatedMinutes={wf.estimatedMinutes}
+            />
           ))}
         </div>
       </section>

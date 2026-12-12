@@ -410,6 +410,10 @@ export const tools = pgTable(
     searchVector: tsvector("search_vector"),
     installCommand: text("install_command"),
     configSnippet: jsonb("config_snippet").$type<Record<string, unknown>>(),
+    documentation: jsonb("documentation")
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
     averageRating: numeric("average_rating", { precision: 3, scale: 2 })
       .default("0.00")
       .notNull(),

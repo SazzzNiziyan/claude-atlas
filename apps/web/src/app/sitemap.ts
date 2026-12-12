@@ -3,6 +3,7 @@ import { BLOG_CATEGORIES, listPublishedArticles } from "@/lib/blog";
 import { BUILD_DISCIPLINES } from "@/lib/build-disciplines";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
 import { CREATIVE_CATEGORIES } from "@/lib/creative-studio";
+import { listAllCreativeWorkflowPaths } from "@/lib/creative-workflows";
 import { CLAUDE_PRODUCTS } from "@/lib/products";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { listPublishedVideos, listVideoLearningPaths } from "@/lib/videos";
@@ -105,10 +106,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  const creativeWorkflowEntries: MetadataRoute.Sitemap = listAllCreativeWorkflowPaths().map((w) => ({
+    url: buildCanonicalUrl(`/creative-studio/${w.categorySlug}/workflows/${w.workflowSlug}`),
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.75,
+  }));
+
   return [
     ...staticRoutes,
     ...buildEntries,
     ...creativeEntries,
+    ...creativeWorkflowEntries,
     ...productEntries,
     ...blogCatEntries,
     ...articleEntries,

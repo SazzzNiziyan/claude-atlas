@@ -3,16 +3,29 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
+import {
+  ArchitectureSection,
+  CapabilityList,
+  CompatibilityMatrix,
+  ConfigurationExamples,
+  LimitationsSection,
+  ResourceOverview,
+  SecuritySection,
+} from "@/components/catalog/detail-sections";
 import { InstallationPanel } from "@/components/catalog/InstallationPanel";
 import { ResourceCard } from "@/components/catalog/ResourceCard";
 import { ResourceDetailHeader } from "@/components/catalog/ResourceDetailHeader";
 import { ResourceMetadata } from "@/components/catalog/ResourceMetadata";
 import { ToolDetailInteractions } from "@/components/catalog/ToolDetailInteractions";
-import { AlertBanner, Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { db } from "@/db";
 import { bookmarks } from "@/db/schema";
 import { getToolDetailBySlug, listTutorialsMetadata } from "@/lib/catalog";
+import {
+  buildCompatibilityMatrix,
+  buildStructuredDocumentation,
+} from "@/lib/resource-documentation";
 import { buildBreadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
@@ -93,6 +106,10 @@ export default async function ToolDetailPage({
     }
   }
 
+  const structuredDoc = buildStructuredDocumentation(tool);
+  const compatibilityRows = buildCompatibilityMatrix(tool);
+  const isEducational = tool.toolType === "course" || tool.toolType === "documentation";
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <Breadcrumbs
@@ -119,49 +136,39 @@ export default async function ToolDetailPage({
       <ResourceDetailHeader tool={tool} />
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        {/* Main Editorial & Technical Overview */}
+        {/* Main Editorial & Technical Documentation (Adapted by Resource Type) */}
         <div className="space-y-6 lg:col-span-8">
-          <Card className="p-6">
-            <h2 className="font-editorial text-2xl font-semibold text-ink">
-              Overview &amp; Capabilities
-            </h2>
-            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
-              {tool.description}
-            </p>
+          <ResourceOverview
+            doc={structuredDoc}
+            description={tool.description}
+            evidenceSummary={tool.evidenceSummary}
+          />
 
-            {tool.evidenceSummary && (
-              <AlertBanner tone="info" className="mt-5">
-                <strong className="font-semibold">Verification Evidence:</strong>{" "}
-                {tool.evidenceSummary}
-              </AlertBanner>
-            )}
+          <CapabilityList capabilities={structuredDoc.capabilities} />
 
-            {tool.prerequisites.length > 0 && (
-              <div className="mt-6 border-t border-edge pt-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                  Prerequisites
-                </h3>
-                <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm text-ink-muted">
-                  {tool.prerequisites.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          {!isEducational && (
+            <ArchitectureSection
+              architecture={structuredDoc.architecture}
+              technicalDetails={structuredDoc.technicalDetails}
+            />
+          )}
 
-            {tool.examples.length > 0 && (
-              <div className="mt-6 border-t border-edge pt-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                  Practical Use Cases &amp; Examples
-                </h3>
-                <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm text-ink-muted">
-                  {tool.examples.map((ex) => (
-                    <li key={ex}>{ex}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </Card>
+          {!isEducational && <CompatibilityMatrix rows={compatibilityRows} />}
+
+          <ConfigurationExamples
+            installCommand={tool.installCommand}
+            configSnippet={tool.configSnippet}
+            useCases={structuredDoc.useCases}
+            toolType={tool.toolType}
+          />
+
+          {!isEducational && <SecuritySection security={structuredDoc.permissionsAndSecurity} />}
+
+          <LimitationsSection
+            limitations={structuredDoc.limitations}
+            troubleshooting={structuredDoc.troubleshooting}
+            references={structuredDoc.documentationReferences}
+          />
 
           <ToolDetailInteractions
             toolId={tool.id}

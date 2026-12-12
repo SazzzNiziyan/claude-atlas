@@ -293,14 +293,12 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
 
     await expect(page.getByRole("heading", { name: /blender-mcp/i })).toBeVisible();
     await expect(page.getByText("Open Source").first()).toBeVisible();
-    await expect(page.getByRole("link", { name: /Project Website/i })).toHaveAttribute(
-      "href",
-      "https://www.mcp-for-blender.com/",
-    );
-    await expect(page.getByRole("link", { name: /Source Repository/i })).toHaveAttribute(
-      "href",
-      "https://github.com/ahujasid/blender-mcp",
-    );
+    await expect(
+      page.locator("main header").getByRole("link", { name: /Project Website/i }),
+    ).toHaveAttribute("href", "https://www.mcp-for-blender.com/");
+    await expect(
+      page.locator("main header").getByRole("link", { name: /Source Repository/i }),
+    ).toHaveAttribute("href", "https://github.com/ahujasid/blender-mcp");
 
     // Every external action link in the detail header must have a unique destination URL
     const headerExternalHrefs = await page
@@ -462,5 +460,51 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     const smText = await sitemapRes.text();
     expect(smText).toContain("/blog/how-mcp-standardizes-ai-tool-integrations");
     expect(smText).not.toContain("/admin");
+  });
+
+  test("Resource detail enrichment & Interactive Creative Studio workflows work end-to-end", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+
+    // 1. Rich Resource Detail sections (Overview, Compatibility Matrix w/ Unknown, Security, Limitations)
+    await page.goto("/discover/cm-mcp-blender-mcp", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: /^Overview$/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Platform Compatibility Matrix/i }),
+    ).toBeVisible();
+    await expect(page.getByText(/Unknown \/ Not verified/i).first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Permissions & Security Considerations/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Limitations & Troubleshooting/i }),
+    ).toBeVisible();
+
+    // 2. Clickable Beginner/Intermediate/Advanced workflow cards on AI Video Generation
+    await page.goto("/creative-studio/ai-video-generation", { waitUntil: "networkidle" });
+    const beginnerCard = page.getByRole("link", {
+      name: /60-Second Concept-to-Video Explainer/i,
+    });
+    await expect(beginnerCard).toBeVisible();
+    await beginnerCard.click();
+    await expect(page).toHaveURL(
+      /\/creative-studio\/ai-video-generation\/workflows\/60-second-concept-to-video-explainer$/,
+      { timeout: 15000 },
+    );
+
+    // 3. Interactive step navigation & completion toggle without login
+    await expect(page.getByRole("heading", { name: /Select a Topic/i })).toBeVisible();
+    await page.getByRole("button", { name: /Mark Step Complete/i }).click();
+    await expect(page.getByText(/1 of 10 steps completed/i)).toBeVisible();
+    await page.getByRole("button", { name: /Next Step/i }).click();
+    await expect(page.getByRole("heading", { name: /Define the Target Audience/i })).toBeVisible();
+
+    // 4. Invalid workflow slug renders Next.js notFound() boundary
+    await page.goto(
+      "/creative-studio/ai-video-generation/workflows/nonexistent-workflow-xyz",
+      { waitUntil: "networkidle" },
+    );
+    await expect(page.getByText(/404|could not be found/i).first()).toBeVisible();
   });
 });
