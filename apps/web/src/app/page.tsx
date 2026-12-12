@@ -31,32 +31,32 @@ export const dynamic = "force-dynamic";
 
 const MODULE_PILLARS = [
   {
-    href: "/discover",
-    title: "Discovery Directory",
+    href: "/marketly",
+    title: "Marketly",
     desc: "Verified Skills, Plugins, MCP servers, Connectors, SDKs, and documentation with provenance.",
     icon: Compass,
   },
   {
     href: "/learn",
-    title: "Education & Academy",
-    desc: "Claude Academy courses, interactive knowledge quizzes, and tracked learning paths.",
+    title: "Learn & Academy",
+    desc: "Claude Academy courses, goal-based course recommender, videos, and tracked learning paths.",
     icon: BookOpen,
   },
   {
     href: "/creative-studio",
     title: "Creative Studio",
-    desc: "13 creative disciplines covering Motion Graphics, Film, Reels, 3D, Audio, Music & Design.",
+    desc: "12 visual & audio disciplines covering AI Video, 3D & Blender, Motion Graphics, Audio & Design.",
     icon: Film,
   },
   {
-    href: "/development",
-    title: "Engineering Hub",
-    desc: "Claude Code, full-stack, DevOps, Agent SDKs, MCP development, and hybrid RAG.",
+    href: "/build",
+    title: "Build Hub",
+    desc: "Claude Code, App & Web, AI Agents, MCP Development, hybrid RAG, and guided onboarding.",
     icon: Code2,
   },
   {
-    href: "/automation",
-    title: "Automation Library",
+    href: "/build/automation",
+    title: "Automation Studio",
     desc: "n8n pipelines, connectors, browser QA, and resilient multi-agent workflows.",
     icon: Workflow,
   },
@@ -69,13 +69,13 @@ const MODULE_PILLARS = [
 ];
 
 const TOPIC_SUGGESTIONS = [
-  { label: "MCP Servers", href: "/discover?type=mcp" },
-  { label: "Claude Code", href: "/products/claude-code" },
-  { label: "Agent Skills", href: "/discover?type=skill" },
-  { label: "Claude Cowork", href: "/products/claude-cowork" },
-  { label: "Cookbook Recipes", href: "/discover?q=Cookbook" },
-  { label: "n8n Automation", href: "/automation" },
-  { label: "Motion Graphics", href: "/creative-studio/motion-graphics" },
+  { label: "New to Claude?", href: "/build/claude-code#onboarding" },
+  { label: "MCP Servers", href: "/marketly?type=mcp" },
+  { label: "Claude Code", href: "/build/claude-code" },
+  { label: "Agent Skills", href: "/marketly?type=skill" },
+  { label: "Creative Studio", href: "/creative-studio" },
+  { label: "n8n Automation", href: "/build/automation" },
+  { label: "Blender MCP", href: "/creative-studio/3d-modelling-and-animation" },
   { label: "Prompt Caching", href: "/mastery" },
 ];
 

@@ -71,10 +71,10 @@ export default async function DiscoverPage({
           activeMeta
             ? [
                 { label: "Home", href: "/" },
-                { label: "Discover", href: "/discover" },
+                { label: "Marketly", href: "/discover" },
                 { label: activeMeta.pluralLabel },
               ]
-            : [{ label: "Home", href: "/" }, { label: "Discover" }]
+            : [{ label: "Home", href: "/" }, { label: "Marketly" }]
         }
       />
 
@@ -85,7 +85,7 @@ export default async function DiscoverPage({
             {counts.total} Verified Ecosystem Resources
           </Badge>
           <h1 className="font-editorial mt-2.5 text-3xl font-semibold text-ink sm:text-4xl">
-            {activeMeta ? activeMeta.pluralLabel : "Claude Ecosystem Catalogue"}
+            {activeMeta ? `Marketly · ${activeMeta.pluralLabel}` : "Marketly — Claude Ecosystem Marketplace"}
           </h1>
           <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
             {activeMeta

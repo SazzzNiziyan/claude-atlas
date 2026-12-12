@@ -74,7 +74,7 @@ export default async function ToolDetailPage({
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
-          { label: "Discover", href: "/discover" },
+          { label: "Marketly", href: "/discover" },
           { label: tool.name },
         ]}
       />

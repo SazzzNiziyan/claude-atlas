@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookOpen, Clock, ExternalLink, GraduationCap } from "lucide-react";
 import { auth } from "@/auth";
 import { SectionNav } from "@/components/layout/SectionNav";
+import { LearnSearchClient } from "@/components/learn/LearnSearchClient";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
@@ -40,6 +41,8 @@ export default async function LearnPage({
         </p>
         <SectionNav section="learn" />
       </div>
+
+      <LearnSearchClient />
 
       <div className="mt-6 flex flex-wrap gap-2">
         {["all", "beginner", "intermediate", "advanced"].map((lvl) => (

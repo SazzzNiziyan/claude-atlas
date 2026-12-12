@@ -13,6 +13,7 @@ from app.config import get_settings
 from app.db import get_db_connection
 from app.evals.runner import run_reproducible_evals
 from app.graphs.assistant_graph import build_user_assistant_graph
+from app.graphs.course_graph import build_course_recommendation_graph
 from app.graphs.discovery_graph import build_discovery_graph, resume_discovery_approval
 from app.rag.embeddings import MissingEmbeddingConfigError, get_live_embedder
 from app.rag.ingestion import ingest_approved_document
@@ -376,3 +377,36 @@ def refresh_all_sources_endpoint(req: RefreshSourcesRequest) -> dict[str, Any]:
         force=req.force,
         triggered_by_id=req.triggered_by_id,
     )
+
+
+class CourseRecommendRequest(BaseModel):
+    query: str = Field(..., min_length=2, max_length=400)
+    experience_hint: str | None = None
+    candidates: list[dict[str, Any]] = Field(default_factory=list, max_length=30)
+
+
+@app.post("/v1/learn/recommend", dependencies=[Depends(require_internal_auth)])
+def recommend_courses_endpoint(req: CourseRecommendRequest) -> dict[str, Any]:
+    graph = build_course_recommendation_graph()
+    out = graph.invoke(
+        {
+            "query": req.query,
+            "experience_hint": req.experience_hint,
+            "subject": "",
+            "objective": "",
+            "estimated_level": "intermediate",
+            "candidates": req.candidates,
+            "evaluated_candidates": [],
+            "best_match": None,
+            "alternatives": [],
+            "explanation": "",
+        }
+    )
+    return {
+        "subject": out["subject"],
+        "objective": out["objective"],
+        "estimated_level": out["estimated_level"],
+        "best_match": out["best_match"],
+        "alternatives": out["alternatives"],
+        "explanation": out["explanation"],
+    }

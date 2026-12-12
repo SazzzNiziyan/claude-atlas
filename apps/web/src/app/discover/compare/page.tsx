@@ -36,7 +36,7 @@ export default async function CompareToolsPage({
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
-          { label: "Discover", href: "/discover" },
+          { label: "Marketly", href: "/discover" },
           { label: "Compare Tools" },
         ]}
       />
@@ -49,7 +49,7 @@ export default async function CompareToolsPage({
           </h1>
         </div>
         <Link href="/discover" className="text-sm font-medium text-accent-text hover:underline">
-          &larr; Back to Discovery
+          &larr; Back to Marketly
         </Link>
       </div>
 

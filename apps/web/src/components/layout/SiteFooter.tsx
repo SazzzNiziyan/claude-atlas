@@ -22,7 +22,7 @@ export function SiteFooter() {
 
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-              Explore &amp; Directory
+              Marketly Directory
             </h4>
             <ul className="mt-3 space-y-2 text-sm text-ink-muted">
               <li><Link href="/discover?type=mcp" className="hover:text-accent-text">MCP Servers</Link></li>

@@ -22,7 +22,7 @@ export const DISCOVER_SUB_ITEMS: ContextualNavItem[] = [
   { label: "Connectors", href: "/discover?type=connector" },
   { label: "Agents", href: "/discover?type=agent" },
   { label: "Claude Products", href: "/products", matchPrefixes: ["/products"] },
-  { label: "Compare Tools", href: "/discover/compare", matchPrefixes: ["/discover/compare"] },
+  { label: "Compare Tools", href: "/discover/compare", matchPrefixes: ["/discover/compare", "/marketly/compare"] },
 ];
 
 export const LEARN_SUB_ITEMS: ContextualNavItem[] = [
@@ -37,12 +37,12 @@ export const LEARN_SUB_ITEMS: ContextualNavItem[] = [
 ];
 
 export const BUILD_SUB_ITEMS: ContextualNavItem[] = [
-  { label: "Developer Hub", href: "/development", exact: true },
-  { label: "Claude Code", href: "/products/claude-code", matchPrefixes: ["/products/claude-code"] },
-  { label: "API & Agent SDK", href: "/products/claude-agent-sdk", matchPrefixes: ["/products/claude-agent-sdk"] },
-  { label: "Builder Utilities", href: "/build", matchPrefixes: ["/build"] },
-  { label: "Automation & Workflows", href: "/automation", matchPrefixes: ["/automation"] },
+  { label: "Build Hub", href: "/build", exact: true },
+  { label: "Claude Code Studio", href: "/build/claude-code", matchPrefixes: ["/build/claude-code"] },
   { label: "Creative Studio", href: "/creative-studio", matchPrefixes: ["/creative-studio"] },
+  { label: "Automation Studio", href: "/build/automation", matchPrefixes: ["/build/automation", "/automation"] },
+  { label: "Engineering Hub", href: "/development", matchPrefixes: ["/development"] },
+  { label: "Builder Utilities", href: "/build/utilities", matchPrefixes: ["/build/utilities"] },
 ];
 
 export const COMMUNITY_SUB_ITEMS: ContextualNavItem[] = [
@@ -54,9 +54,9 @@ export const COMMUNITY_SUB_ITEMS: ContextualNavItem[] = [
 export const PRIMARY_NAV_ITEMS: PrimaryNavDestination[] = [
   {
     id: "discover",
-    label: "Discover",
+    label: "Marketly",
     href: "/discover",
-    matchPrefixes: ["/discover", "/products"],
+    matchPrefixes: ["/discover", "/marketly", "/products"],
     description: "Skills, Plugins, MCP servers, Connectors, Agents, SDKs & Claude products",
     subItems: DISCOVER_SUB_ITEMS,
   },
@@ -65,15 +65,15 @@ export const PRIMARY_NAV_ITEMS: PrimaryNavDestination[] = [
     label: "Learn",
     href: "/learn",
     matchPrefixes: ["/learn", "/videos", "/mastery"],
-    description: "Courses, tutorials, video learning hub, learning paths & prompt mastery",
+    description: "Topic search, course recommendations, Academy paths, YouTube Hub & Mastery",
     subItems: LEARN_SUB_ITEMS,
   },
   {
     id: "build",
     label: "Build",
-    href: "/development",
-    matchPrefixes: ["/development", "/build", "/automation", "/creative-studio"],
-    description: "Claude Code, APIs, MCP engineering, multi-agent systems & creative workflows",
+    href: "/build",
+    matchPrefixes: ["/build", "/development", "/automation", "/creative-studio"],
+    description: "Claude Code Studio, Creative Studio, AI Agents, MCP & Automation workflows",
     subItems: BUILD_SUB_ITEMS,
   },
   {

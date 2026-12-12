@@ -1,94 +1,182 @@
-import { auth } from "@/auth";
-import { BuilderPlayground } from "@/components/interactive/BuilderPlayground";
-import { WorkflowVisualizer, type WorkflowStage } from "@/components/interactive/WorkflowVisualizer";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Bot,
+  Code2,
+  Compass,
+  Database,
+  FileText,
+  Film,
+  Globe,
+  Plug,
+  Sparkles,
+  Terminal,
+  Workflow,
+  Wrench,
+  Zap,
+} from "lucide-react";
+import { BuildTopologyLazy } from "@/components/build/BuildTopologyLazy";
 import { SectionNav } from "@/components/layout/SectionNav";
-import { Badge, Breadcrumbs } from "@/components/ui/primitives";
-import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
-import { getRelatedVideosForTopic } from "@/lib/videos";
+import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { BUILD_DISCIPLINES, type BuildDisciplineCard } from "@/lib/build-disciplines";
 
 export const dynamic = "force-dynamic";
 
-const AGENT_ARCHITECTURE_STAGES: WorkflowStage[] = [
-  {
-    id: "ingest",
-    title: "1. Scoped Context",
-    role: "Loads CLAUDE.md conventions, active `SKILL.md` frontmatter (~100 tokens), and user request.",
-    modelRecommendation: "Prefix Cache (static)",
-    toolsAndSkills: ["CLAUDE.md", "SKILL.md", "MCP Resources"],
-    promptFocus: "Keep stable instructions in cached system blocks so dynamic turns pay minimum input cost.",
-    qualityGate: "Input payload size, charset, and secret redaction checks run prior to dispatch.",
-  },
-  {
-    id: "route",
-    title: "2. Routing & Subagents",
-    role: "Routes read-only research or planning into isolated subagents to protect parent context hygiene.",
-    modelRecommendation: "Claude Haiku / Sonnet",
-    toolsAndSkills: ["Subagents", "MCP Read Tools", "Hybrid Retrieval"],
-    promptFocus: "Give subagents explicit return contracts instead of dumping raw intermediate logs back upstream.",
-    qualityGate: "Allowlist enforces read-only tools inside research phases.",
-  },
-  {
-    id: "guard",
-    title: "3. Deterministic Hooks",
-    role: "Executes `PreToolUse` / `PostToolUse` policies, Zod schemas, and SSRF allowlists in host code.",
-    modelRecommendation: "Deterministic Host Code",
-    toolsAndSkills: ["Claude Code Hooks", "Pydantic / Zod", "SSRF Guard"],
-    promptFocus: "Never delegate critical security or database constraints to LLM prompt instructions alone.",
-    qualityGate: "Non-zero hook exit codes block unsafe tool execution unconditionally.",
-  },
-  {
-    id: "verify",
-    title: "4. Evals & Human Approval",
-    role: "Runs typecheck/tests, logs token spend + LangSmith trace ID, and pauses at HITL approval if publishing.",
-    modelRecommendation: "Deterministic Suite + HITL",
-    toolsAndSkills: ["LangSmith", "Pytest / Vitest", "Review Queue"],
-    promptFocus: "Distinguish unverified drafts from human-approved records cleanly.",
-    qualityGate: "Moderator/admin RBAC token required before state changes become public.",
-  },
-];
+const ICON_MAP: Record<BuildDisciplineCard["iconKey"], typeof Terminal> = {
+  terminal: Terminal,
+  film: Film,
+  globe: Globe,
+  bot: Bot,
+  plug: Plug,
+  database: Database,
+  workflow: Workflow,
+  code: Code2,
+  filetext: FileText,
+  zap: Zap,
+};
 
-export default async function BuildPlaygroundsPage() {
-  const [session, relatedVideos] = await Promise.all([
-    auth().catch(() => null),
-    getRelatedVideosForTopic(["mcp", "skill", "claude code", "agent"], { limit: 3 }),
-  ]);
-
+export default function BuildHubPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Builder Utilities" }]} />
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Build" }]} />
 
       <div className="border-b border-edge pb-8">
-        <Badge tone="terracotta">Practical Builder Studios</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
-          MCP Config Generator, Skill Explorer, Request Builder &amp; Workflow Visualizer
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
-          Build copy-ready `.mcp.json` manifests, scaffold progressive-disclosure `SKILL.md`
-          files, structure cache-friendly Messages API requests, and inspect multi-stage Claude
-          agent architectures interactively.
-        </p>
+        <Badge tone="terracotta">Guided Build Hub</Badge>
+        <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 className="font-editorial text-4xl font-semibold tracking-tight text-ink">
+              Build Real Systems with Claude
+            </h1>
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
+              Choose a dedicated interactive build studio—from Claude Code and Creative Studio to
+              MCP servers, AI agents, hybrid RAG, and n8n automation. Every discipline walks you
+              through prerequisites, stage-by-stage workflows, real Marketly tools, and verification.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/build/claude-code#onboarding"
+              className="inline-flex items-center gap-2 rounded-lg bg-terracotta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-terracotta-dark"
+            >
+              <Compass className="h-4 w-4" />
+              New to Claude? Start Guided Path
+            </Link>
+            <Link
+              href="/build/utilities"
+              className="inline-flex items-center gap-2 rounded-lg border border-edge bg-surface px-4 py-2.5 text-sm font-medium text-ink transition hover:border-terracotta"
+            >
+              <Wrench className="h-4 w-4 text-terracotta" />
+              Builder Utilities
+            </Link>
+          </div>
+        </div>
         <SectionNav section="build" />
       </div>
 
-      <div className="mt-8">
-        <BuilderPlayground />
-      </div>
+      {/* Interactive 3D Isometric Workflow Topology Preview */}
+      <section className="mt-8">
+        <BuildTopologyLazy title="Claude Build Architecture — Planning, Tooling, Execution & Verification" />
+      </section>
 
-      <div className="mt-10">
-        <WorkflowVisualizer
-          title="Production Claude Agent Architecture Visualizer"
-          subtitle="Click each architectural stage to inspect model routing, Skills/Hooks/MCP bindings, and deterministic verification gates."
-          stages={AGENT_ARCHITECTURE_STAGES}
-        />
-      </div>
+      {/* 10 Ordered Build Disciplines */}
+      <section className="mt-10" aria-labelledby="build-disciplines-heading">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 id="build-disciplines-heading" className="font-editorial text-2xl font-semibold text-ink">
+              10 Build Disciplines
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Every card opens an interactive guide with workflow stages, Skills, and Marketly integrations.
+            </p>
+          </div>
+        </div>
 
-      <div className="mt-12">
-        <RelatedVideosSection
-          title="Watch Related Building & Architecture Sessions"
-          videos={relatedVideos}
-          isAuthenticated={Boolean(session?.user?.id)}
-        />
-      </div>
+        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {BUILD_DISCIPLINES.map((discipline) => {
+            const Icon = ICON_MAP[discipline.iconKey];
+            const isCreative = Boolean(discipline.featured);
+            return (
+              <Link
+                key={discipline.slug}
+                href={discipline.href}
+                className={isCreative ? "md:col-span-2 lg:col-span-2" : undefined}
+              >
+                <Card
+                  className={
+                    isCreative
+                      ? "group flex h-full flex-col justify-between border-terracotta/40 bg-gradient-to-br from-surface via-surface to-terracotta-soft/20 p-6 transition hover:border-terracotta hover:shadow-md"
+                      : "group flex h-full flex-col justify-between p-5 transition hover:border-terracotta"
+                  }
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div
+                        className={
+                          isCreative
+                            ? "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-terracotta text-white shadow-sm"
+                            : "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-terracotta-soft text-terracotta"
+                        }
+                      >
+                        <Icon className={isCreative ? "h-7 w-7" : "h-5 w-5"} />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {isCreative && (
+                          <Badge tone="terracotta">
+                            <Sparkles className="mr-1 inline h-3 w-3" /> Featured Studio
+                          </Badge>
+                        )}
+                        <span className="rounded border border-edge px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                          #{discipline.order}
+                        </span>
+                      </div>
+                    </div>
+
+                    <h3
+                      className={
+                        isCreative
+                          ? "font-editorial mt-4 text-2xl font-semibold text-ink group-hover:text-terracotta"
+                          : "font-editorial mt-4 text-lg font-semibold text-ink group-hover:text-terracotta"
+                      }
+                    >
+                      {discipline.title}
+                    </h3>
+                    <p className="mt-1 text-xs font-medium text-terracotta">{discipline.tagline}</p>
+                    <p
+                      className={
+                        isCreative
+                          ? "mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted"
+                          : "mt-2 text-sm leading-relaxed text-ink-muted"
+                      }
+                    >
+                      {discipline.summary}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {discipline.recommendedSkills.slice(0, 3).map((skill) => (
+                        <span
+                          key={skill}
+                          className="rounded-md bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-muted"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between border-t border-edge pt-3 text-xs font-semibold text-terracotta">
+                    <span>
+                      {isCreative
+                        ? "Explore 12 Creative Workflows (AI Video, 3D & Blender, Audio)"
+                        : "Open interactive build guide"}
+                    </span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </Card>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
