@@ -543,6 +543,65 @@ export async function listPublishedTools(filters?: {
   }
 }
 
+export async function getPublishedToolCountsByType(): Promise<{
+  total: number;
+  byType: Record<string, number>;
+  officialCount: number;
+  communityCount: number;
+}> {
+  try {
+    const [typeRows, originRows] = await Promise.all([
+      db
+        .select({
+          toolType: tools.toolType,
+          cnt: sql<number>`count(*)::int`,
+        })
+        .from(tools)
+        .where(eq(tools.publicationStatus, "published"))
+        .groupBy(tools.toolType),
+      db
+        .select({
+          isOfficial: tools.isOfficial,
+          cnt: sql<number>`count(*)::int`,
+        })
+        .from(tools)
+        .where(eq(tools.publicationStatus, "published"))
+        .groupBy(tools.isOfficial),
+    ]);
+
+    const byType: Record<string, number> = {};
+    let total = 0;
+    for (const r of typeRows) {
+      byType[r.toolType] = Number(r.cnt ?? 0);
+      total += Number(r.cnt ?? 0);
+    }
+
+    let officialCount = 0;
+    let communityCount = 0;
+    for (const r of originRows) {
+      if (r.isOfficial) officialCount = Number(r.cnt ?? 0);
+      else communityCount = Number(r.cnt ?? 0);
+    }
+
+    return { total, byType, officialCount, communityCount };
+  } catch {
+    const byType: Record<string, number> = {};
+    let officialCount = 0;
+    let communityCount = 0;
+    for (const item of VERIFIED_ECOSYSTEM_TOOLS) {
+      byType[item.toolType] = (byType[item.toolType] ?? 0) + 1;
+      if (item.isOfficial) officialCount += 1;
+      else communityCount += 1;
+    }
+    return {
+      total: VERIFIED_ECOSYSTEM_TOOLS.length,
+      byType,
+      officialCount,
+      communityCount,
+    };
+  }
+}
+
 export async function listEcosystemSources(): Promise<{
   sources: CatalogSource[];
   dbConnected: boolean;
