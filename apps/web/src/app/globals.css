@@ -12,7 +12,9 @@
   /* Core Surfaces (Warm Ivory & Paper Editorial) */
   --bg-canvas: #f5f1e8;
   --bg-surface: #ffffff;
+  --bg-secondary: #f6f1e9;
   --bg-elevated: #faf7f1;
+  --bg-hover: #efe8dc;
   --bg-muted: #ebe4d6;
   --bg-code: #1f1e1c;
 
@@ -64,31 +66,33 @@
 .dark {
   color-scheme: dark;
 
-  /* Core Surfaces (Comfortable Warm Charcoal, never pure black) */
-  --bg-canvas: #171717;
-  --bg-surface: #232323;
-  --bg-elevated: #2b2b2b;
-  --bg-muted: #32312f;
-  --bg-code: #141413;
+  /* Core Near-Black Surfaces (Claude Marketplace-inspired depth hierarchy) */
+  --bg-canvas: #111111;
+  --bg-surface: #171717;
+  --bg-secondary: #1d1d1d;
+  --bg-elevated: #242424;
+  --bg-hover: #2a2a2a;
+  --bg-muted: #242424;
+  --bg-code: #0d0d0d;
 
-  /* Borders */
-  --border-subtle: #383838;
-  --border-strong: #4d4b48;
+  /* Crisp Subtle & Elevated Borders */
+  --border-subtle: #303030;
+  --border-strong: #414141;
 
-  /* Typography */
-  --text-primary: #f5f3ef;
-  --text-secondary: #aaa49c;
-  --text-tertiary: #9a948c;
-  --text-code: #f5f3ef;
+  /* High-Contrast Warm Off-White Typography */
+  --text-primary: #f5f5f2;
+  --text-secondary: #b5b3ad;
+  --text-tertiary: #94918a;
+  --text-code: #f5f5f2;
 
-  /* Brand Accents (Warm Coral Terracotta — >= 6.1:1 AA on #232323 & #171717) */
-  --accent-primary: #e58b6b;
-  --accent-hover: #ee9e81;
-  --accent-brand: #e58b6b;
-  --accent-text: #e58b6b;
-  --accent-on-solid: #171717;
-  --accent-soft: #382721;
-  --accent-border: #613d32;
+  /* Restrained Terracotta Accents (WCAG AA on near-black & #111111 ink on solid) */
+  --accent-primary: #d97757;
+  --accent-hover: #e68b6a;
+  --accent-brand: #d97757;
+  --accent-text: #e68b6a;
+  --accent-on-solid: #111111;
+  --accent-soft: #261813;
+  --accent-border: #4d2f25;
 
   /* Semantic Status */
   --status-verified-bg: #1b3124;
@@ -111,7 +115,9 @@
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
+  --color-surface-secondary: var(--bg-secondary);
   --color-elevated: var(--bg-elevated);
+  --color-surface-hover: var(--bg-hover);
   --color-muted: var(--bg-muted);
   --color-code: var(--bg-code);
 

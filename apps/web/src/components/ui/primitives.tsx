@@ -210,7 +210,9 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-lg bg-muted", className)}
+      className={cn("animate-pulse rounded-lg bg-surface-secondary", className)}
     />
   );
 }
+
+export const LoadingSkeleton = Skeleton;
