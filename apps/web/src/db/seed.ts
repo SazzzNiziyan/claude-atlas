@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, pgClient } from "./index";
 import {
   categories,
@@ -73,6 +73,7 @@ interface VerifiedCatalogFile {
     tagline: string;
     description: string;
     official_url: string;
+    website_url?: string | null;
     source_base_url: string;
     source_name: string;
     is_official: boolean;
@@ -555,6 +556,7 @@ async function seed() {
   ]);
   for (const extRaw of verifiedCatalog.resources) {
     const ext = extRaw as typeof extRaw & {
+      website_url?: string | null;
       license_spdx?: string | null;
       origin_kind?:
         | "official_anthropic"
@@ -581,6 +583,7 @@ async function seed() {
         categoryId,
         sourceId: srcId,
         authorId: adminUser?.id ?? null,
+        websiteUrl: ext.website_url ?? null,
         officialUrl: ext.official_url,
         repoUrl: ext.repo_url,
         docsUrl: ext.docs_url,
@@ -607,6 +610,9 @@ async function seed() {
       .onConflictDoUpdate({
         target: tools.slug,
         set: {
+          websiteUrl: ext.website_url ? ext.website_url : sql`${tools.websiteUrl}`,
+          repoUrl: ext.repo_url ? ext.repo_url : sql`${tools.repoUrl}`,
+          docsUrl: ext.docs_url ? ext.docs_url : sql`${tools.docsUrl}`,
           licenseSpdx: ext.license_spdx ?? null,
           originKind: ext.origin_kind ?? (ext.is_official ? "official_anthropic" : "community"),
           popularityScore: ext.popularity_score,

@@ -385,6 +385,7 @@ export const tools = pgTable(
     authorId: uuid("author_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    websiteUrl: text("website_url"),
     officialUrl: text("official_url").notNull(),
     repoUrl: text("repo_url"),
     docsUrl: text("docs_url"),

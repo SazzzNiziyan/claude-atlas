@@ -41,7 +41,8 @@ class PostgresReadOnlyRepository:
             return self._query(
                 """
                 SELECT t.slug, t.name, t.tool_type::text, t.tagline, t.pricing_model::text,
-                       t.verification_status::text, t.official_url, c.name AS category_name
+                       t.verification_status::text, t.website_url, t.official_url, t.repo_url, t.docs_url,
+                       c.name AS category_name
                 FROM tools t
                 JOIN categories c ON c.id = t.category_id
                 WHERE t.publication_status = 'published'
@@ -55,7 +56,8 @@ class PostgresReadOnlyRepository:
         return self._query(
             """
             SELECT t.slug, t.name, t.tool_type::text, t.tagline, t.pricing_model::text,
-                   t.verification_status::text, t.official_url, c.name AS category_name
+                   t.verification_status::text, t.website_url, t.official_url, t.repo_url, t.docs_url,
+                   c.name AS category_name
             FROM tools t
             JOIN categories c ON c.id = t.category_id
             WHERE t.publication_status = 'published'
@@ -70,7 +72,7 @@ class PostgresReadOnlyRepository:
         rows = self._query(
             """
             SELECT t.slug, t.name, t.tool_type::text, t.tagline, t.description,
-                   t.official_url, t.repo_url, t.docs_url, t.install_command,
+                   t.website_url, t.official_url, t.repo_url, t.docs_url, t.install_command,
                    t.config_snippet, t.pricing_model::text, t.verification_status::text,
                    t.evidence_summary, t.average_rating::float AS average_rating,
                    c.name AS category_name

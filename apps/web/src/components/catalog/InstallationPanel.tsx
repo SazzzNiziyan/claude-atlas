@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/primitives";
 import type { CatalogTool } from "@/lib/catalog";
+import { resolveResourceLinks } from "@/lib/resource-links";
 
 function CopyActionButton({
   value,
@@ -60,6 +61,15 @@ export function InstallationPanel({ tool }: { tool: CatalogTool }) {
   const configText = tool.configSnippet
     ? JSON.stringify(tool.configSnippet, null, 2)
     : null;
+  const links = resolveResourceLinks(tool);
+  const educationalHref =
+    links.documentation ?? links.officialResource ?? links.projectWebsite ?? tool.officialUrl;
+  const fallbackUpstreamHref =
+    links.documentation ??
+    links.sourceRepository ??
+    links.projectWebsite ??
+    links.officialResource ??
+    tool.officialUrl;
 
   return (
     <aside className="space-y-4 lg:sticky lg:top-24">
@@ -91,7 +101,7 @@ export function InstallationPanel({ tool }: { tool: CatalogTool }) {
               concepts inside Claude Atlas.
             </p>
             <a
-              href={tool.docsUrl ?? tool.officialUrl}
+              href={educationalHref}
               target="_blank"
               rel="noopener noreferrer"
               className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
@@ -136,7 +146,7 @@ export function InstallationPanel({ tool }: { tool: CatalogTool }) {
               repository and official documentation.
             </p>
             <a
-              href={tool.repoUrl ?? tool.docsUrl ?? tool.officialUrl}
+              href={fallbackUpstreamHref}
               target="_blank"
               rel="noopener noreferrer"
               className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"

@@ -283,4 +283,28 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await page.keyboard.press("Control+k");
     await expect(page.locator("#navbar-search-input")).toBeVisible();
   });
+
+  test("resource detail page suppresses duplicate website/repo URLs and preserves community origin on Blender MCP", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.goto("/discover/cm-mcp-blender-mcp", { waitUntil: "networkidle" });
+
+    await expect(page.getByRole("heading", { name: /blender-mcp/i })).toBeVisible();
+    await expect(page.getByText("Open Source").first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Project Website/i })).toHaveAttribute(
+      "href",
+      "https://www.mcp-for-blender.com/",
+    );
+    await expect(page.getByRole("link", { name: /Source Repository/i })).toHaveAttribute(
+      "href",
+      "https://github.com/ahujasid/blender-mcp",
+    );
+
+    // Every external action link in the detail header must have a unique destination URL
+    const headerExternalHrefs = await page
+      .locator("main header a[target='_blank']")
+      .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
+    expect(new Set(headerExternalHrefs).size).toBe(headerExternalHrefs.length);
+  });
 });

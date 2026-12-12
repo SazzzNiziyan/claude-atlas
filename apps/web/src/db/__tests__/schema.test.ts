@@ -96,6 +96,11 @@ describe("Database Schema & Migrations", () => {
     expect(monSql).toContain("resource_origin_kind");
     expect(monSql).toContain("broken_links_count");
     expect(monSql).toContain("license_spdx");
+
+    const webSqlPath = path.join(process.cwd(), "src", "db", "migrations", "0005_resource_website_url.sql");
+    const webSql = fs.readFileSync(webSqlPath, "utf-8");
+    expect(webSql).toContain("ADD COLUMN IF NOT EXISTS website_url text");
+    expect(Object.keys(schema.tools)).toContain("websiteUrl");
   });
 
   it("hashes and verifies passwords with timing-safe scrypt", () => {

@@ -38,6 +38,7 @@ export interface CatalogTool {
   description: string;
   categoryName: string;
   categorySlug: string;
+  websiteUrl: string | null;
   officialUrl: string;
   repoUrl: string | null;
   docsUrl: string | null;
@@ -224,6 +225,7 @@ interface VerifiedCatalogPayload {
     tagline: string;
     description: string;
     official_url: string;
+    website_url?: string | null;
     source_base_url: string;
     source_name: string;
     is_official: boolean;
@@ -256,6 +258,7 @@ const VERIFIED_ECOSYSTEM_TOOLS: CatalogTool[] = verifiedCatalogData.resources.ma
     description: r.description,
     categoryName: CATEGORY_NAMES[r.category_slug] ?? "Plugins & Connectors",
     categorySlug: r.category_slug,
+    websiteUrl: r.website_url ?? null,
     officialUrl: r.official_url,
     repoUrl: r.repo_url,
     docsUrl: r.docs_url,
@@ -390,6 +393,7 @@ export async function listPublishedTools(filters?: {
         description: tools.description,
         categoryName: categories.name,
         categorySlug: categories.slug,
+        websiteUrl: tools.websiteUrl,
         officialUrl: tools.officialUrl,
         repoUrl: tools.repoUrl,
         docsUrl: tools.docsUrl,
@@ -690,6 +694,7 @@ export async function getToolDetailBySlug(slug: string): Promise<{
         description: tools.description,
         categoryName: categories.name,
         categorySlug: categories.slug,
+        websiteUrl: tools.websiteUrl,
         officialUrl: tools.officialUrl,
         repoUrl: tools.repoUrl,
         docsUrl: tools.docsUrl,

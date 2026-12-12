@@ -8,6 +8,10 @@ from urllib.parse import urlparse
 import httpx
 
 from app.security.guardrails import ssrf_guarded_client
+from app.sources.website_extractor import (
+    enrich_github_repo_website,
+    extract_website_from_source_record,
+)
 
 USER_AGENT = "ClaudeAtlas-Discovery/1.0 (+https://claudeatlas.local)"
 
@@ -24,8 +28,10 @@ class ExternalResourceCandidate:
     source_base_url: str
     source_name: str
     is_official: bool
+    website_url: str | None = None
     repo_url: str | None = None
     docs_url: str | None = None
+    website_evidence: str | None = None
     pricing_model: str = "open_source"
     difficulty: str = "intermediate"
     install_command: str | None = None
@@ -128,7 +134,13 @@ def fetch_claude_plugins_official(client: httpx.Client) -> SourceFetchOutcome:
         elif isinstance(src_obj, str):
             repo_url = f"{base}/tree/main/{src_obj.lstrip('./')}"
 
-        homepage = str(p.get("homepage") or repo_url)
+        resolved_repo = repo_url if repo_url.startswith("https://") else base
+        website_url, website_evidence = extract_website_from_source_record(
+            p.get("homepage") if isinstance(p.get("homepage"), str) else None,
+            repo_url=resolved_repo,
+            source_base_url=base,
+        )
+        raw_homepage = str(p.get("homepage") or "").strip()
         is_external = isinstance(src_obj, str) and "external_plugins" in src_obj
         license_raw = p.get("license")
         license_spdx = str(license_raw).strip() if isinstance(license_raw, str) and license_raw.strip() else None
@@ -140,9 +152,11 @@ def fetch_claude_plugins_official(client: httpx.Client) -> SourceFetchOutcome:
                 category_slug=cat_slug,
                 tagline=desc[:160],
                 description=desc,
-                official_url=homepage if homepage.startswith("https://") else repo_url,
-                repo_url=repo_url if repo_url.startswith("https://") else base,
+                official_url=raw_homepage if raw_homepage.startswith("https://") else resolved_repo,
+                website_url=website_url,
+                repo_url=resolved_repo,
                 docs_url=f"{base}#readme",
+                website_evidence=website_evidence,
                 source_base_url=base,
                 source_name="GitHub: anthropics/claude-plugins-official",
                 is_official=True,
@@ -284,6 +298,7 @@ def fetch_github_org_repos(
     *,
     is_official: bool = True,
     default_origin_kind: str = "official_anthropic",
+    fetch_readme_websites: bool = True,
 ) -> SourceFetchOutcome:
     base = f"https://github.com/{org}"
     r = client.get(f"https://api.github.com/orgs/{org}/repos", params={"per_page": 100, "type": "public", "sort": "stars"})
@@ -299,7 +314,14 @@ def fetch_github_org_repos(
         desc = str(repo.get("description") or f"Public open-source repository {org}/{name}.").strip()
         html_url = str(repo.get("html_url") or f"{base}/{name}")
         homepage_raw = str(repo.get("homepage") or "").strip()
-        homepage = homepage_raw if homepage_raw.startswith("https://") else None
+        docs_url = f"{html_url}#readme"
+        website_url, website_evidence = enrich_github_repo_website(
+            client,
+            repo_url=html_url,
+            homepage_raw=homepage_raw,
+            docs_url=docs_url,
+            fetch_remote_files=fetch_readme_websites,
+        )
         lic = repo.get("license") or {}
         spdx = lic.get("spdx_id") if isinstance(lic, dict) else None
         license_spdx = str(spdx) if spdx and spdx != "NOASSERTION" else None
@@ -332,9 +354,11 @@ def fetch_github_org_repos(
                 category_slug=cat,
                 tagline=desc[:160],
                 description=desc,
-                official_url=homepage or html_url,
+                official_url=website_url or html_url,
+                website_url=website_url,
                 repo_url=html_url,
-                docs_url=f"{html_url}#readme",
+                docs_url=docs_url,
+                website_evidence=website_evidence,
                 source_base_url=base,
                 source_name=f"GitHub Org: {org}",
                 is_official=is_official,
@@ -585,11 +609,19 @@ def fetch_claudemarket_api(client: httpx.Client, per_type_limit: int = 100) -> S
             if not name:
                 continue
             desc = str(row.get("description") or row.get("summary") or f"Community {t_type} listed on claudemarket.ai").strip()
-            url = (
+            repo_url = (
                 f"https://github.com/{row['owner']}/{row['repo']}"
                 if row.get("owner") and row.get("repo")
-                else f"https://claudemarket.ai/{t_type}s/{slug_raw}"
+                else None
             )
+            listing_url = f"https://claudemarket.ai/{t_type}s/{slug_raw}"
+            website_raw = row.get("website") or row.get("homepage") or row.get("homepage_url")
+            website_url, website_evidence = extract_website_from_source_record(
+                str(website_raw) if website_raw else None,
+                repo_url=repo_url,
+                source_base_url=base,
+            )
+            url = website_url or repo_url or listing_url
             stars = int(row.get("stars") or row.get("stargazers_count") or 0)
             lic = row.get("license")
             license_spdx = str(lic).strip() if isinstance(lic, str) and lic.strip() else None
@@ -602,7 +634,9 @@ def fetch_claudemarket_api(client: httpx.Client, per_type_limit: int = 100) -> S
                     tagline=desc[:160],
                     description=desc,
                     official_url=url,
-                    repo_url=url if "github.com" in url else None,
+                    website_url=website_url,
+                    repo_url=repo_url,
+                    website_evidence=website_evidence,
                     source_base_url=base,
                     source_name="ClaudeMarket.ai",
                     is_official=False,
@@ -612,7 +646,7 @@ def fetch_claudemarket_api(client: httpx.Client, per_type_limit: int = 100) -> S
                     external_id=slug_raw,
                     popularity_score=stars,
                     license_spdx=license_spdx,
-                    origin_kind="open_source" if "github.com" in url else "community",
+                    origin_kind="open_source" if repo_url else "community",
                 )
             )
     return SourceFetchOutcome(
@@ -650,7 +684,19 @@ def fetch_smithery_registry(client: httpx.Client, page_size: int = 50, pages: in
             if not name:
                 continue
             desc = str(srv.get("description") or f"MCP server {name} registered on Smithery.").strip()
-            homepage = str(srv.get("homepage") or f"https://smithery.ai/server/{qname}")
+            homepage_raw = str(srv.get("homepage") or "").strip()
+            listing_url = f"https://smithery.ai/server/{qname}"
+            repo_raw = str(srv.get("repository") or srv.get("repoUrl") or "").strip()
+            repo_url = (
+                repo_raw
+                if repo_raw.startswith("https://") and ("github.com/" in repo_raw or "gitlab.com/" in repo_raw)
+                else (homepage_raw if ("github.com/" in homepage_raw or "gitlab.com/" in homepage_raw) else None)
+            )
+            website_url, website_evidence = extract_website_from_source_record(
+                homepage_raw or None,
+                repo_url=repo_url,
+                source_base_url=base,
+            )
             use_count = int(srv.get("useCount") or 0)
             items.append(
                 ExternalResourceCandidate(
@@ -660,7 +706,10 @@ def fetch_smithery_registry(client: httpx.Client, page_size: int = 50, pages: in
                     category_slug="mcp-servers",
                     tagline=desc[:160],
                     description=desc,
-                    official_url=homepage if homepage.startswith("https://") else f"https://smithery.ai/server/{qname}",
+                    official_url=homepage_raw if homepage_raw.startswith("https://") else listing_url,
+                    website_url=website_url,
+                    repo_url=repo_url,
+                    website_evidence=website_evidence,
                     source_base_url=base,
                     source_name="Smithery MCP Registry",
                     is_official=False,

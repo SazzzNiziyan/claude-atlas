@@ -1,12 +1,22 @@
 import Link from "next/link";
-import { BookOpen, CheckCircle2, ExternalLink, GitCompareArrows, Terminal } from "lucide-react";
+import {
+  BookOpen,
+  CheckCircle2,
+  ExternalLink,
+  GitBranch,
+  GitCompareArrows,
+  Globe,
+} from "lucide-react";
 import { TOOL_TYPE_META } from "@/components/catalog/tool-type-meta";
 import { Badge } from "@/components/ui/primitives";
 import type { CatalogTool } from "@/lib/catalog";
+import { getOriginBadgeLabel, resolveResourceLinks } from "@/lib/resource-links";
 
 export function ResourceDetailHeader({ tool }: { tool: CatalogTool }) {
   const meta = TOOL_TYPE_META[tool.toolType];
   const TypeIcon = meta.Icon;
+  const links = resolveResourceLinks(tool);
+  const originLabel = getOriginBadgeLabel(tool.isOfficial, tool.originKind);
 
   return (
     <header className="mt-4 border-b border-edge pb-7">
@@ -20,7 +30,7 @@ export function ResourceDetailHeader({ tool }: { tool: CatalogTool }) {
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="terracotta">{meta.label}</Badge>
               <Badge tone={tool.isOfficial ? "verified" : "neutral"}>
-                {tool.isOfficial ? "Official Anthropic" : "Community"}
+                {originLabel}
               </Badge>
               {tool.verificationStatus === "verified" && (
                 <Badge tone="verified">
@@ -69,43 +79,62 @@ export function ResourceDetailHeader({ tool }: { tool: CatalogTool }) {
             Compare
           </Link>
 
-          {tool.repoUrl && (
+          {links.projectWebsite && (
             <a
-              href={tool.repoUrl}
+              href={links.projectWebsite}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover"
+            >
+              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+              Project Website
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          )}
+
+          {links.sourceRepository && (
+            <a
+              href={links.sourceRepository}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-edge bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:border-edge-strong hover:bg-surface-hover"
             >
-              <Terminal className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-              Repository
+              <GitBranch className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+              Source Repository
               <ExternalLink className="h-3 w-3 text-ink-subtle" aria-hidden="true" />
             </a>
           )}
 
-          {tool.docsUrl && (
+          {links.documentation && (
             <a
-              href={tool.docsUrl}
+              href={links.documentation}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-edge bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:border-edge-strong hover:bg-surface-hover"
             >
               <BookOpen className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-              Docs
+              Documentation
               <ExternalLink className="h-3 w-3 text-ink-subtle" aria-hidden="true" />
             </a>
           )}
 
-          <a
-            href={tool.officialUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover"
-          >
-            {tool.toolType === "course" || tool.toolType === "documentation"
-              ? "Start Learning"
-              : "Open Resource"}
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
+          {links.officialResource && (
+            <a
+              href={links.officialResource}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={
+                links.projectWebsite
+                  ? "inline-flex h-10 items-center gap-1.5 rounded-lg border border-edge bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:border-edge-strong hover:bg-surface-hover"
+                  : "inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover"
+              }
+            >
+              {tool.toolType === "course" || tool.toolType === "documentation"
+                ? "Start Learning"
+                : "Official Resource"}
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
         </div>
       </div>
     </header>

@@ -242,3 +242,145 @@ def test_fetch_anthropic_cookbooks_parses_official_notebooks():
     assert out.items[0].tool_type == "template"
     assert out.items[0].origin_kind == "official_anthropic"
     assert out.items[0].license_spdx == "MIT"
+
+
+def test_github_homepage_and_readme_website_extraction():
+    from app.sources.website_extractor import (
+        extract_website_from_github_homepage,
+        extract_website_from_manifest,
+        extract_website_from_readme,
+    )
+
+    # Priority 1: GitHub homepage metadata
+    site, ev = extract_website_from_github_homepage(
+        "https://modelcontextprotocol.io",
+        repo_url="https://github.com/modelcontextprotocol/python-sdk",
+    )
+    assert site == "https://modelcontextprotocol.io"
+    assert ev == "github_homepage"
+
+    # Reject GitHub repo URL masquerading as homepage
+    bad_site, _ = extract_website_from_github_homepage(
+        "https://github.com/ahujasid/blender-mcp",
+        repo_url="https://github.com/ahujasid/blender-mcp",
+    )
+    assert bad_site is None
+
+    # Priority 2: Clearly labelled README website link
+    readme = """
+    # Blender MCP
+    [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/ahujasid/blender-mcp/blob/main/LICENSE)
+    [Sponsor on BuyMeACoffee](https://buymeacoffee.com/demo)
+    [Twitter](https://x.com/example)
+    [Official Website](https://blender-mcp.com)
+    """
+    site2, ev2 = extract_website_from_readme(
+        readme, repo_url="https://github.com/ahujasid/blender-mcp"
+    )
+    assert site2 == "https://blender-mcp.com"
+    assert ev2 == "readme_labelled_link"
+
+    # Untrusted README links (badge / social / mirror / docs-only) must never become website_url
+    untrusted_readme = """
+    [![Build](https://img.shields.io/badge/build-passing-green)](https://shields.io/demo)
+    [Website](https://x.com/blender_community)
+    [Official Website](https://github.com/ahujasid/blender-mcp)
+    [Homepage](https://docs.example.org/mcp)
+    """
+    none_site, _ = extract_website_from_readme(
+        untrusted_readme, repo_url="https://github.com/ahujasid/blender-mcp"
+    )
+    assert none_site is None
+
+    # Priority 3: package.json manifest homepage
+    m_site, m_ev = extract_website_from_manifest(
+        '{"name": "demo-mcp", "homepage": "https://demo-mcp.dev"}',
+        "package.json",
+        repo_url="https://github.com/org/demo-mcp",
+    )
+    assert m_site == "https://demo-mcp.dev"
+    assert m_ev == "manifest:package.json"
+
+
+def test_deduplicate_candidates_merges_subsequent_website_without_losing_repo_or_official_flags():
+    first_repo_only = ExternalResourceCandidate(
+        slug="cm-mcp-blender-mcp",
+        name="blender-mcp",
+        tool_type="mcp",
+        category_slug="mcp-servers",
+        tagline="Blender MCP integration",
+        description="Connects Claude to Blender via MCP.",
+        official_url="https://github.com/ahujasid/blender-mcp",
+        repo_url="https://github.com/ahujasid/blender-mcp",
+        website_url=None,
+        docs_url=None,
+        source_base_url="https://claudemarket.ai/",
+        source_name="ClaudeMarket.ai",
+        is_official=False,
+        origin_kind="open_source",
+        popularity_score=100,
+    )
+    second_with_website = ExternalResourceCandidate(
+        slug="smithery-blender-mcp",
+        name="blender-mcp",
+        tool_type="mcp",
+        category_slug="mcp-servers",
+        tagline="Blender MCP server",
+        description="Connects Claude to Blender via MCP.",
+        official_url="https://smithery.ai/server/blender-mcp",
+        repo_url="https://github.com/ahujasid/blender-mcp",
+        website_url="https://blender-mcp.example.org",
+        docs_url="https://docs.blender-mcp.example.org",
+        source_base_url="https://smithery.ai/",
+        source_name="Smithery MCP Registry",
+        is_official=False,
+        origin_kind="community",
+        popularity_score=250,
+    )
+
+    unique, dups = deduplicate_candidates([first_repo_only, second_with_website])
+    assert dups == 1
+    assert len(unique) == 1
+    merged = unique[0]
+    assert merged.is_official is False
+    assert merged.repo_url == "https://github.com/ahujasid/blender-mcp"
+    assert merged.website_url == "https://blender-mcp.example.org"
+    assert merged.docs_url == "https://docs.blender-mcp.example.org"
+    assert merged.popularity_score == 250
+
+    # Idempotent when merged again
+    unique2, dups2 = deduplicate_candidates(unique)
+    assert dups2 == 0
+    assert unique2[0].website_url == "https://blender-mcp.example.org"
+
+
+def test_deduplicate_candidates_never_merges_distinct_tools_sharing_org_or_monorepo():
+    srv_a = ExternalResourceCandidate(
+        slug="mcp-official-filesystem",
+        name="MCP Server: Filesystem",
+        tool_type="mcp",
+        category_slug="mcp-servers",
+        tagline="Filesystem MCP server",
+        description="Official filesystem MCP server.",
+        official_url="https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+        repo_url="https://github.com/modelcontextprotocol/servers",
+        source_base_url="https://github.com/modelcontextprotocol/servers",
+        source_name="GitHub: modelcontextprotocol/servers",
+        is_official=True,
+    )
+    srv_b = ExternalResourceCandidate(
+        slug="mcp-official-git",
+        name="MCP Server: Git",
+        tool_type="mcp",
+        category_slug="mcp-servers",
+        tagline="Git MCP server",
+        description="Official Git MCP server.",
+        official_url="https://github.com/modelcontextprotocol/servers/tree/main/src/git",
+        repo_url="https://github.com/modelcontextprotocol/servers",
+        source_base_url="https://github.com/modelcontextprotocol/servers",
+        source_name="GitHub: modelcontextprotocol/servers",
+        is_official=True,
+    )
+    unique, dups = deduplicate_candidates([srv_a, srv_b])
+    assert dups == 0
+    assert len(unique) == 2

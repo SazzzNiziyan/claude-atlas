@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 
@@ -12,6 +13,10 @@ from app.sources.connectors import (
     ExternalResourceCandidate,
     SourceFetchOutcome,
     run_connector_for_source,
+)
+from app.sources.website_extractor import (
+    is_untrusted_non_website_url,
+    normalize_http_url,
 )
 
 
@@ -51,30 +56,101 @@ def validate_candidates(
     return valid, rejected
 
 
+def _merge_candidate_records(
+    existing: ExternalResourceCandidate,
+    cand: ExternalResourceCandidate,
+) -> ExternalResourceCandidate:
+    """
+    Merge metadata between two duplicate candidates idempotently without losing
+    verified fields, overwriting useful metadata with nulls, or mislabeling community items.
+    """
+    if cand.is_official and not existing.is_official:
+        primary, secondary = cand, existing
+    else:
+        primary, secondary = existing, cand
+
+    # Accept secondary website_url only if primary lacks one and URL passes non-website filter
+    merged_website = primary.website_url
+    merged_evidence = primary.website_evidence
+    if not merged_website and secondary.website_url:
+        clean_site = normalize_http_url(secondary.website_url)
+        if clean_site and not is_untrusted_non_website_url(
+            clean_site,
+            repo_url=primary.repo_url or secondary.repo_url,
+            docs_url=primary.docs_url or secondary.docs_url,
+            allow_docs_as_homepage=False,
+        ):
+            merged_website = clean_site
+            merged_evidence = secondary.website_evidence or f"Merged from {secondary.source_name}"
+
+    merged_repo = primary.repo_url or secondary.repo_url
+    merged_docs = primary.docs_url or secondary.docs_url
+    merged_tags = list(dict.fromkeys([*primary.tags, *secondary.tags]))
+
+    return replace(
+        primary,
+        website_url=merged_website,
+        website_evidence=merged_evidence,
+        repo_url=merged_repo,
+        docs_url=merged_docs,
+        license_spdx=primary.license_spdx or secondary.license_spdx,
+        install_command=primary.install_command or secondary.install_command,
+        permissions_notes=primary.permissions_notes or secondary.permissions_notes,
+        popularity_score=max(primary.popularity_score, secondary.popularity_score),
+        tags=merged_tags,
+    )
+
+
+def _canonical_repo_dedup_key(cand: ExternalResourceCandidate) -> str | None:
+    if not cand.repo_url:
+        return None
+    normalized = cand.repo_url.rstrip("/").lower()
+    if normalized == cand.source_base_url.rstrip("/").lower():
+        return None
+    parsed = urlparse(normalized)
+    parts = [p for p in parsed.path.split("/") if p]
+    if len(parts) != 2:
+        return None
+    return f"repo:{parsed.netloc}/{parts[0]}/{parts[1]}"
+
+
 def deduplicate_candidates(
     candidates: list[ExternalResourceCandidate],
 ) -> tuple[list[ExternalResourceCandidate], int]:
     """
-    Deduplicate resources across websites by canonical slug or normalized official_url/repo_url.
-    Preserves official resources over community duplicates.
+    Deduplicate resources across websites by canonical (tool_type, name),
+    specific repository URL, or normalized official_url. Preserves official
+    classification and merges missing trustworthy metadata (website_url, repo_url, docs_url).
     """
     records_by_key: dict[str, ExternalResourceCandidate] = {}
     url_to_key: dict[str, str] = {}
+    repo_to_key: dict[str, str] = {}
     duplicates = 0
+
     for cand in candidates:
         url_key = cand.official_url.rstrip("/").lower()
         name_key = cand.name.strip().lower()
         dedup_key = f"{cand.tool_type}:{name_key}"
-        existing_key = url_to_key.get(url_key) or (dedup_key if dedup_key in records_by_key else None)
+        repo_key = _canonical_repo_dedup_key(cand)
+
+        existing_key = (
+            (dedup_key if dedup_key in records_by_key else None)
+            or (repo_to_key.get(repo_key) if repo_key else None)
+            or url_to_key.get(url_key)
+        )
         if existing_key is not None:
             duplicates += 1
-            existing = records_by_key[existing_key]
-            if cand.is_official and not existing.is_official:
-                records_by_key[existing_key] = cand
-                url_to_key[url_key] = existing_key
+            merged = _merge_candidate_records(records_by_key[existing_key], cand)
+            records_by_key[existing_key] = merged
+            url_to_key[merged.official_url.rstrip("/").lower()] = existing_key
+            if repo_key:
+                repo_to_key[repo_key] = existing_key
             continue
+
         records_by_key[dedup_key] = cand
         url_to_key[url_key] = dedup_key
+        if repo_key:
+            repo_to_key[repo_key] = dedup_key
 
     return list(records_by_key.values()), duplicates
 
@@ -158,6 +234,24 @@ def sync_external_source(
                 duplicates += 1
                 cur.execute(
                     """
+                    UPDATE tools
+                    SET website_url = COALESCE(tools.website_url, %s),
+                        repo_url = COALESCE(tools.repo_url, %s),
+                        docs_url = COALESCE(tools.docs_url, %s),
+                        license_spdx = COALESCE(tools.license_spdx, %s),
+                        updated_at = now()
+                    WHERE id = %s::uuid
+                    """,
+                    (
+                        cand.website_url,
+                        cand.repo_url,
+                        cand.docs_url,
+                        cand.license_spdx,
+                        existing["id"],
+                    ),
+                )
+                cur.execute(
+                    """
                     INSERT INTO tool_source_provenance (tool_id, source_id, external_url, external_id, last_verified_at)
                     VALUES (%s::uuid, %s::uuid, %s, %s, now())
                     ON CONFLICT (tool_id, source_id) DO UPDATE SET last_verified_at = now()
@@ -179,13 +273,13 @@ def sync_external_source(
                 """
                 INSERT INTO tools (
                     slug, external_id, name, tool_type, tagline, description, category_id, source_id,
-                    official_url, repo_url, docs_url, pricing_model, verification_status, publication_status,
+                    website_url, official_url, repo_url, docs_url, pricing_model, verification_status, publication_status,
                     is_official, origin_kind, license_spdx, difficulty, prerequisites, permissions_notes,
                     examples, popularity_score, install_command, evidence_summary
                 )
                 VALUES (
                     %s, %s, %s, %s::tool_type, %s, %s, %s::uuid, %s::uuid,
-                    %s, %s, %s, %s::pricing_model, 'pending', 'draft',
+                    %s, %s, %s, %s, %s::pricing_model, 'pending', 'draft',
                     %s, %s::resource_origin_kind, %s, %s::difficulty_level, %s::jsonb, %s,
                     %s::jsonb, %s, %s, %s
                 )
@@ -200,6 +294,7 @@ def sync_external_source(
                     cand.description,
                     cat_row["id"],
                     resolved_source_id,
+                    cand.website_url,
                     cand.official_url,
                     cand.repo_url,
                     cand.docs_url,
