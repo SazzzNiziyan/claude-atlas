@@ -129,3 +129,27 @@ Chronological engineering log of all stages built in **Claude Atlas**.
 6. **API routes**: return errors via `errorResponse(err, "<route>")`; throw `ApiError(status, safeMessage)` for expected failures. Outbound GenAI calls use `internalServiceToken()` and `AbortSignal.timeout(GENAI_TIMEOUT_MS.*)`. Outbound fetches of user-influenced URLs in Python must use `ssrf_guarded_client`.
 7. **Do not "fix" CI by deleting tests or features.** Provenance (`tool_source_provenance`, `origin_kind`, `license_spdx`) and source-monitoring counters are required capabilities.
 8. Open items are tracked in `KNOWN_LIMITATIONS.md` → "Deferred Hardening".
+
+---
+
+## Real Data Acquisition, Strict Fake-Data Removal & Complete Population
+**Date**: 2026-12-12
+
+### Files Added / Modified
+- **Expanded Connectors, Validation & Real YouTube Harvester (`57f68c0`)**:
+  - `services/genai/app/sources/connectors.py` — Added `fetch_github_org_repos`, expanded pagination across `claudemarket.ai`, `smithery.ai`, `docs.anthropic.com`, `code.claude.com`, `claude-marketplace.com`, extracted real SPDX licenses (`license_spdx`) & GitHub star/use-count popularity (defaulting unmeasured items to `0`), added `origin_kind` & `api_quota_note`.
+  - `services/genai/app/sources/pipeline.py` — Added `validate_candidates()` and persistence of `0004` monitoring/provenance columns (`origin_kind`, `license_spdx`, `validated_count`, `rejected_count`, `api_quota_note`).
+  - `services/genai/app/youtube/harvester.py` — Harvests official Atom RSS feeds + YouTube oEmbed (`verifiedCount=47`, `unavailableCount=0` across 4 channels) without fabricating durations.
+  - `apps/web/src/db/data/{verified_ecosystem_catalog,verified_videos_catalog}.json` — **1,249** deduplicated verified resources (**194** duplicates merged) across 13 sources + **47** verified real YouTube videos.
+- **Fake Data & Fake Stats Removal (`f296236`)**:
+  - `apps/web/src/lib/catalog.ts` — Deleted synthetic `REFERENCE_TOOLS`, removed fabricated `averageRating`/`ratingCount`/`bookmarkCount`, exposed `originKind`, `licenseSpdx`, and `CatalogSource` monitoring metrics.
+  - `apps/web/src/components/catalog/ToolCard.tsx`, `apps/web/src/app/discover/{page,[slug]/page,compare/page}.tsx` — Honest `"No reviews yet"` empty state when `ratingCount === 0`, SPDX & origin badges, full filter pills (`sdk`, `repository`, `framework`, `template`).
+  - `apps/web/src/lib/videos.ts` — Hydrated all 4 channels & 47 real verified videos dynamically from `verified_videos_catalog.json` and pointed learning paths/playlists at real harvested slugs.
+  - `apps/web/src/app/community/{page,[username]/page}.tsx` — Removed fictional offline contributor profiles (`elena_admin`, `marcus_mod`, `priya_builds`); renders honest empty state / `404` when unpopulated.
+  - `apps/web/src/db/seed.ts` — Guarded dev fixtures behind `SEED_DEV_FIXTURES === "true" && NODE_ENV !== "production"`, seeded 1,249 real resources & 47 verified videos.
+- **Scheduled Refresh, Link/Staleness Detection, RAG Ingestion & Admin UI (`bb37e43`)**:
+  - `services/genai/app/sources/scheduler.py` — Added `is_source_due`, resilient `run_scheduled_source_refresh`, and `detect_broken_and_stale_resources`.
+  - `services/genai/app/workers/runner.py` & `services/genai/app/main.py` — Added `source_sync`, `verify_links`, `scheduled_refresh` idempotent Redis jobs + `POST /v1/sources/refresh-all`.
+  - `services/genai/app/rag/ingestion.py` — Added `format_resource_rag_document` & `ingest_verified_catalog_to_rag`.
+  - `apps/web/src/app/api/admin/sources/route.ts`, `apps/web/src/app/admin/page.tsx`, `apps/web/src/components/admin/AdminConsoleClient.tsx` — Added Data-Quality & Source Monitoring snapshot cards, full pipeline health columns, and `Run Scheduled Refresh` control.
+  - `services/genai/tests/test_scheduler_and_rag_catalog.py` & `apps/web/e2e/smoke.spec.ts` — Unit & E2E verification updated for real harvested slugs and 1,249 catalog size.

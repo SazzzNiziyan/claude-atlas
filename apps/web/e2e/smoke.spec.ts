@@ -158,6 +158,18 @@ test.describe("Claude Atlas UI/UX, Navigation, Theme & Route Integrity", () => {
 
     await page.goto("/discover/gh-anthropics-claude-agent-sdk-typescript");
     await expect(page.getByRole("heading", { name: /claude-agent-sdk-typescript/i })).toBeVisible();
+    await expect(page.getByText("MIT", { exact: true }).first()).toBeVisible();
+
+    await page.goto("/discover/mcp-official-filesystem");
+    await expect(page.getByText(/No reviews yet/i).first()).toBeVisible();
+
+    await page.goto("/discover?q=nonexistent_atlas_xyz_999");
+    await expect(page.getByText(/No matching resources found/i)).toBeVisible();
+
+    await page.goto("/community");
+    await expect(
+      page.getByText(/No public community contributor profiles have been published yet/i),
+    ).toBeVisible();
 
     await page.goto("/learn");
     await expect(page.getByRole("heading", { name: /Claude Academy Courses/i })).toBeVisible();

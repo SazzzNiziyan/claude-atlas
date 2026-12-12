@@ -60,3 +60,12 @@ Architectural Decision Records (ADRs) for **Claude Atlas**.
 - **Context**: `drizzle.config.ts` pointed `drizzle-kit generate` at the hand-written migrations folder, which has no Drizzle journal, so a generated `0000_*.sql` would have been applied first by the custom runner and failed.
 - **Decision**: `src/db/migrations/000N_*.sql` (all `IF NOT EXISTS`/`DO $$` guarded) plus `src/db/migrate.ts` (`_atlas_migrations` ledger) are the only way schema changes reach a database. `drizzle-kit` writes to `apps/web/drizzle-generated/` (gitignored) as a reference. `live-schema.integration.test.ts` enforces that `schema.ts` and the migrated database agree, in CI.
 - **Trade-offs**: Migrations are written by hand, but drift is caught automatically.
+
+## ADR-014: Strict Real-Data Population, Production Fixture Isolation & Scheduled Source Health Monitoring
+- **Context**: Using synthetic sample tools (`github.com/claude-atlas/*`), hardcoded `"12:00"` video durations, fake demo contributors, or guessed ratings (`4.80`) on public pages violates factual integrity and misleads learners.
+- **Decision**:
+  1. Hydrate both fallback catalogs (`lib/catalog.ts`, `lib/videos.ts`) and `db/seed.ts` exclusively from live permitted harvests (`verified_ecosystem_catalog.json`: 1,249 resources across 13 sources; `verified_videos_catalog.json`: 47 oEmbed-verified YouTube videos).
+  2. Guard development-only user/tool fixtures behind `SEED_DEV_FIXTURES === "true" && NODE_ENV !== "production"`.
+  3. Display `"No reviews yet"` whenever `ratingCount === 0` and omit popularity numbers when upstream sources do not publish verifiable star/usage metrics.
+  4. Persist `origin_kind`, `license_spdx`, `validated_count`, `rejected_count`, `broken_links_count`, `outdated_count`, `failed_count`, and `api_quota_note` (`0004`), refreshed idempotently by `app/sources/scheduler.py` without ever auto-publishing unapproved AI/external discoveries.
+- **Trade-offs**: Newly seeded or empty modules display honest zero/empty states until genuine community activity or database ingestion runs, prioritizing truthfulness over cosmetic density.

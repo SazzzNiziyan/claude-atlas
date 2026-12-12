@@ -64,7 +64,8 @@ PostgreSQL (`pgvector/pgvector:pg17`) is the structured application database and
 - `sources`: data-quality counters `validated_count`, `rejected_count`, `broken_links_count`, `outdated_count`, `failed_count`, plus `api_quota_note`.
 - `source_discovery_logs`: per-run `validated_count`, `rejected_count`, `broken_links_count`, `failed_count`.
 - History: added in `724f280`, accidentally reverted in `99c4cbb`, restored 2026-12-12. Every statement is `IF NOT EXISTS`-guarded, so it is safe on databases that applied it during the 6 minutes it originally existed.
-- Not yet populated by any connector (see `KNOWN_LIMITATIONS.md`).
+- Now populated by `services/genai/app/sources/{connectors,pipeline,scheduler}.py` and `apps/web/src/db/seed.ts` across 1,249 harvested resources (136 SPDX-licensed GitHub repositories, full `origin_kind` taxonomy) and 13 external sources (`validated_count`, `rejected_count`, `broken_links_count`, `outdated_count`, `failed_count`, `api_quota_note`).
+- Note on fixtures: dev demo accounts and fictional sample tools are opt-in only via `SEED_DEV_FIXTURES=true` (and refused in `NODE_ENV=production`) so production databases contain strictly verified external and community-submitted records.
 
 ## Migration Workflow (read before changing the schema)
 1. Add a new numbered file `apps/web/src/db/migrations/000N_<name>.sql`. Make every statement idempotent (`IF NOT EXISTS`, `DO $$ … IF NOT EXISTS (SELECT 1 FROM pg_type …)`, `ALTER TYPE … ADD VALUE IF NOT EXISTS`). Never edit, rename or delete a migration that may have been applied: `migrate.ts` records applied files by **filename** in `_atlas_migrations`.
