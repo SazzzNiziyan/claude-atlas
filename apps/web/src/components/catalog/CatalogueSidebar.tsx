@@ -154,13 +154,14 @@ export function CatalogueSidebar({
             if (!showLabels) return <div key={sectionId}>{allLink}</div>;
 
             return (
-              <details key={sectionId} open={sectionActive || undefined} className="group/section">
-                <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-2.5 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle hover:text-ink [&::-webkit-details-marker]:hidden">
-                  {section.label}
+              <div key={sectionId}>
+                {allLink}
+              <details open={sectionActive || undefined} className="group/section">
+                <summary className="ml-6 flex cursor-pointer list-none items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium text-ink-subtle hover:text-ink [&::-webkit-details-marker]:hidden">
+                  {section.label} categories
                   <ChevronDown className="h-3.5 w-3.5 transition-transform group-open/section:rotate-180" aria-hidden="true" />
                 </summary>
-                {allLink}
-                <div className="mt-1 space-y-0.5">
+                <div className="mt-1 ml-3 space-y-0.5">
                   {section.groups.map((group) => {
                     const groupActive = sectionActive && state.group === group.slug;
                     const groupOnlyActive = groupActive && !state.category;
@@ -219,6 +220,7 @@ export function CatalogueSidebar({
                   })}
                 </div>
               </details>
+              </div>
             );
           })}
         </nav>

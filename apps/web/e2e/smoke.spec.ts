@@ -98,8 +98,8 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
 
     const sidebar = page.getByRole("complementary", { name: /Catalogue category sidebar/i });
     await expect(sidebar).toBeVisible();
-    await sidebar.getByRole("link", { name: /MCP Servers/i }).click();
-    await expect(page).toHaveURL(/type=mcp/, { timeout: 15000 });
+    await sidebar.getByRole("link", { name: /All MCP Servers/i }).click();
+    await expect(page).toHaveURL(/section=mcp/, { timeout: 15000 });
     await page.waitForLoadState("networkidle");
 
     const searchInput = page.locator("#catalog-search-input");

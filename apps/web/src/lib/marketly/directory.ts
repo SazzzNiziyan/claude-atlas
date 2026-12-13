@@ -21,6 +21,8 @@ import {
 export const MARKETLY_PAGE_SIZE = 24;
 export const SECTION_ROW_CAP = 5_000;
 const CACHE_TTL_MS = 60_000;
+/** Snapshot (DB-unavailable) reads are cached briefly so a recovered database is picked up quickly. */
+const FALLBACK_CACHE_TTL_MS = 15_000;
 
 export interface MarketlyEntry {
   tool: CatalogTool;
@@ -58,7 +60,7 @@ export function toMarketlyEntry(tool: CatalogTool): MarketlyEntry {
 
 export async function loadSection(sectionId: MarketlySectionId): Promise<SectionSnapshot> {
   const hit = cache.get(sectionId);
-  if (hit && Date.now() - hit.loadedAt < CACHE_TTL_MS) return hit;
+  if (hit && Date.now() - hit.loadedAt < (hit.dbConnected ? CACHE_TTL_MS : FALLBACK_CACHE_TTL_MS)) return hit;
 
   const { tools, dbConnected } = await listPublishedTools({
     toolTypes: MARKETLY_SECTIONS[sectionId].toolTypes,
@@ -70,8 +72,7 @@ export async function loadSection(sectionId: MarketlySectionId): Promise<Section
     console.warn(`[marketly] section "${sectionId}" reached the ${SECTION_ROW_CAP}-row cap; results are incomplete.`);
   }
   const snapshot: SectionSnapshot = { entries: tools.map(toMarketlyEntry), dbConnected, loadedAt: Date.now(), truncated };
-  // Only cache healthy DB reads so a recovered database is picked up immediately.
-  if (dbConnected) cache.set(sectionId, snapshot);
+  cache.set(sectionId, snapshot);
   return snapshot;
 }
 

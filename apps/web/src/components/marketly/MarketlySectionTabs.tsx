@@ -33,7 +33,7 @@ export function MarketlySectionTabs({
   className?: string;
 }) {
   return (
-    <nav aria-label="Marketly sections" className={cn("border-b border-edge", className)}>
+    <nav aria-label="Marketplace sections" className={cn("border-b border-edge", className)}>
       <ul className="-mb-px flex gap-1 overflow-x-auto" role="list">
         {MARKETLY_SECTION_ORDER.map((id) => {
           const section = MARKETLY_SECTIONS[id];
