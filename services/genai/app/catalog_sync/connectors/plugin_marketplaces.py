@@ -10,6 +10,7 @@ several marketplaces (same plugin source) is stored once with extra provenance.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import posixpath
@@ -177,8 +178,18 @@ def parse_manifest(owner_repo: str, path: str, manifest: Any) -> tuple[list[Cata
                 "components": components,
             },
             legacy_external_ids=[name],
+            dedupe_key=copy_dedupe_key(name, desc),
         ))
     return records, None
+
+
+def copy_dedupe_key(name: str, description: str) -> str | None:
+    """Same plugin copied verbatim into another repository (not a fork): same name and
+    identical, non-trivial description. Short generic blurbs never merge."""
+    norm = " ".join(description.lower().split())
+    if len(norm) < 40:
+        return None
+    return f"plugin-copy:{name.strip().lower()}:{hashlib.md5(norm.encode()).hexdigest()}"
 
 
 SYMLINK_TARGET = re.compile(r"^[A-Za-z0-9_./-]{1,200}$")

@@ -183,3 +183,12 @@ def test_github_account_url_is_not_a_repository():
     assert github_owner_repo("https://github.com/someone") is None
     assert github_owner_repo("https://github.com/someone/") is None
     assert github_owner_repo("https://github.com/a/b/tree/main") == ("a", "b")
+
+
+def test_verbatim_plugin_copies_share_a_dedupe_key_but_generic_blurbs_do_not():
+    from app.catalog_sync.connectors.plugin_marketplaces import copy_dedupe_key
+
+    desc = "Reviews pull requests for security issues and suggests concrete fixes."
+    assert copy_dedupe_key("Reviewer", desc) == copy_dedupe_key("reviewer", "  " + desc.upper() + " ")
+    assert copy_dedupe_key("reviewer", desc) != copy_dedupe_key("other", desc)
+    assert copy_dedupe_key("reviewer", "A plugin.") is None

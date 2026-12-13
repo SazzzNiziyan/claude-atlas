@@ -143,3 +143,26 @@ def test_nul_bytes_from_sources_are_stripped(store):
     counts = RunCounts()
     store.upsert([_rec(store, "nul", description="bad\x00byte", source_metadata={"x": "a\x00b"})], _src(store), counts)
     assert counts.inserted == 1 and counts.failed == 0
+
+
+def test_collapse_plugin_copies_keeps_one_and_never_deletes(store):
+    from app.catalog_sync.maintenance import collapse_plugin_copies
+
+    sid = _src(store)
+    desc = "Reviews pull requests for security issues and suggests concrete fixes."
+    p = store.test_prefix
+    recs = [
+        _rec(store, f"c{i}", tool_type="plugin", canonical_key=f"plugin:{p}/repo{i}/x:reviewer", name="Reviewer",
+             description=desc, github_stars=i)
+        for i in range(3)
+    ]
+    store.upsert(recs, sid, RunCounts())
+    collapse_plugin_copies(store)
+    with store.conn.cursor() as cur:
+        cur.execute("SELECT canonical_key, publication_status, source_metadata->>'duplicate_of' d FROM tools "
+                    "WHERE canonical_key LIKE %s ORDER BY 1", (f"plugin:{p}/%",))
+        rows = cur.fetchall()
+    assert len(rows) == 3
+    published = [r for r in rows if r["publication_status"] == "published"]
+    assert len(published) == 1 and published[0]["canonical_key"].startswith(f"plugin:{p}/repo2")  # most stars kept
+    assert all(r["d"] == published[0]["canonical_key"] for r in rows if r["publication_status"] == "draft")

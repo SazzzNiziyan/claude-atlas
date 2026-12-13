@@ -2,6 +2,7 @@
 
     python -m app.catalog_sync.cli run <source> [--max-items N] [--reset]
     python -m app.catalog_sync.cli stats
+    python -m app.catalog_sync.cli maintain     # collapse verbatim plugin copies
 
 Sources: mcp-registry, smithery, skills-sh, plugin-marketplaces, github-enrich, all
 Runs are resumable: an interrupted run continues from its checkpoint unless --reset.
@@ -20,6 +21,7 @@ from app.catalog_sync.connectors.mcp_sources import sync_mcp_registry, sync_smit
 from app.catalog_sync.connectors.plugin_marketplaces import sync_plugin_marketplaces
 from app.catalog_sync.connectors.skills_sh import sync_skills_sh
 from app.catalog_sync.http import PoliteClient, redact
+from app.catalog_sync.maintenance import collapse_plugin_copies
 from app.catalog_sync.store import CatalogStore
 
 SOURCES = {
@@ -106,9 +108,17 @@ def main() -> int:
     p_run.add_argument("--max-items", type=int, default=None)
     p_run.add_argument("--reset", action="store_true")
     sub.add_parser("stats")
+    sub.add_parser("maintain")
     args = parser.parse_args()
     if args.cmd == "stats":
         stats()
+        return 0
+    if args.cmd == "maintain":
+        store = CatalogStore(os.environ.get("DATABASE_URL", ""))
+        try:
+            print(f"plugin copies hidden as duplicates: {collapse_plugin_copies(store)}")
+        finally:
+            store.close()
         return 0
     sources = ORDER if args.source == "all" else [args.source]
     code = 0
