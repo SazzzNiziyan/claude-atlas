@@ -54,7 +54,10 @@ def _install_command(server: dict[str, Any], short: str) -> str | None:
 
 
 HOSTING_KEY = "mcp-registry:hosting-namespaces"
-HOSTING_MIN_OWNERS = 3
+# Vendors publish from a handful of their own GitHub organisations (observed: 2-5,
+# e.g. com.microsoft -> microsoft, azure, microsoftdocs, nuget, ...); a hosting
+# platform lists servers from many unrelated owners (ai.smithery: 124).
+HOSTING_MIN_OWNERS = 10
 
 
 def registry_record(item: dict[str, Any], hosting_namespaces: frozenset[str] | set[str] = frozenset()) -> CatalogRecord | None:
@@ -227,6 +230,22 @@ def reclassify_hosting_namespaces(ctx: SyncContext) -> list[str]:
                 """,
                 (evidence, ns),
             )
+        # Restore namespaces that no longer qualify as hosts (e.g. after a threshold change).
+        cur.execute(
+            """
+            UPDATE tools SET publisher_verification = 'official', is_official = true,
+              verification_evidence = jsonb_build_array(jsonb_build_object(
+                'type', 'mcp_registry_domain_namespace',
+                'detail', 'Namespace ' || split_part(external_id, '/', 1) || ' is verified by domain ownership (DNS/HTTP challenge) in the official MCP Registry.',
+                'url', 'https://' || array_to_string(ARRAY(SELECT x FROM unnest(string_to_array(split_part(external_id, '/', 1), '.'))
+                                                    WITH ORDINALITY AS t(x, i) ORDER BY i DESC), '.'))),
+              marketly_indexed_at = NULL, updated_at = now()
+            WHERE canonical_key LIKE 'mcp:registry:%%'
+              AND verification_evidence @> '[{"type":"mcp_registry_hosting_namespace"}]'::jsonb
+              AND NOT (split_part(external_id, '/', 1) = ANY(%s))
+            """,
+            (namespaces,),
+        )
     ctx.store.conn.commit()
     ctx.store.save_checkpoint(HOSTING_KEY, {"namespaces": namespaces})
     return namespaces

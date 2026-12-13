@@ -175,3 +175,11 @@ def test_remote_url_with_query_is_shell_quoted():
     rec = registry_record(_registry_item("io.github.a/b", remotes=[{"type": "streamable-http",
                                                                      "url": "https://x.test/mcp?a=1&b=2"}]))
     assert rec.install_command == "claude mcp add --transport http b 'https://x.test/mcp?a=1&b=2'"
+
+
+def test_github_account_url_is_not_a_repository():
+    from app.catalog_sync.records import github_owner_repo
+
+    assert github_owner_repo("https://github.com/someone") is None
+    assert github_owner_repo("https://github.com/someone/") is None
+    assert github_owner_repo("https://github.com/a/b/tree/main") == ("a", "b")

@@ -102,8 +102,10 @@ def github_owner_repo(url: str | None) -> tuple[str, str] | None:
     norm = normalize_repo_url(url)
     if not norm or not norm.startswith("https://github.com/"):
         return None
-    owner, repo = norm.removeprefix("https://github.com/").split("/")[:2]
-    return owner, repo
+    parts = [p for p in norm.removeprefix("https://github.com/").split("/") if p]
+    if len(parts) < 2:
+        return None  # an account/organisation URL, not a repository
+    return parts[0], parts[1]
 
 
 def https_or_none(url: Any) -> str | None:
