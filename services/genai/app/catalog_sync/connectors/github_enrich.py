@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 
 from app.catalog_sync.base import SyncContext
+from app.catalog_sync.http import FetchError
 
 logger = logging.getLogger("claude_atlas.catalog_sync.github")
 
@@ -30,30 +32,47 @@ def _query(pairs: list[tuple[str, str]]) -> str:
 
 def sync_github_enrichment(ctx: SyncContext) -> None:
     source_id = ctx.source("GitHub repository metadata", "https://api.github.com/graphql", "github", "github_graphql", 4)
+    # Incremental by default: repositories not enriched yet. GITHUB_ENRICH_ALL=1 re-checks
+    # everything (stars, archived state and verified-organisation evidence).
+    full = os.environ.get("GITHUB_ENRICH_ALL") == "1"
+    ctx.notes["mode"] = "all" if full else "incremental"
     with ctx.store.conn.cursor() as cur:
         cur.execute(
-            """
+            f"""
             SELECT DISTINCT lower(repo_url) AS repo FROM tools
             WHERE canonical_key IS NOT NULL AND repo_url ILIKE 'https://github.com/%%'
+            {"" if full else "AND github_stars IS NULL AND availability_status <> 'repository_unavailable'"}
             ORDER BY 1
             """
         )
         repos = [r["repo"] for r in cur.fetchall()]
-    start = int(ctx.checkpoint.get("index", 0))
+    # Incremental mode re-selects only un-enriched repositories, so the selection itself is
+    # the resume point; a saved index is only meaningful for a full (stable) list.
+    start = int(ctx.checkpoint.get("index", 0)) if full and ctx.checkpoint.get("mode") == "all" else 0
     ctx.estimate = len(repos)
     stats = {"repos": len(repos), "missing": 0, "archived": 0, "verified_org_repos": 0}
     for i in range(start, len(repos), BATCH):
         chunk = repos[i : i + BATCH]
         pairs = []
         for url in chunk:
-            owner, name = url.removeprefix("https://github.com/").split("/")[:2]
+            parts = [p for p in url.removeprefix("https://github.com/").split("/") if p]
+            if len(parts) < 2:
+                ctx.counts.reject("not_a_repository_url")  # account/organisation URL
+                continue
+            owner, name = parts[0], parts[1]
             if SAFE.match(owner) and SAFE.match(name):
                 pairs.append((owner, name))
             else:
                 ctx.counts.reject("unsafe_repo_name")
         if not pairs:
             continue
-        r = ctx.client.post(GRAPHQL, json={"query": _query(pairs)}, github_auth=True)
+        try:
+            r = ctx.client.post(GRAPHQL, json={"query": _query(pairs)}, github_auth=True)
+        except FetchError:
+            # A network failure for one batch must not abort the run; retry it next run.
+            ctx.counts.fail("graphql_network")
+            ctx.partial = True
+            continue
         if r.status_code != 200:
             ctx.counts.fail(f"graphql_http_{r.status_code}")
             ctx.partial = True
@@ -127,7 +146,7 @@ def sync_github_enrichment(ctx: SyncContext) -> None:
                 )
                 ctx.counts.updated += cur.rowcount
         ctx.store.conn.commit()
-        ctx.save_checkpoint({"index": i + len(chunk)})
+        ctx.save_checkpoint({"index": i + len(chunk), "mode": "all" if full else "incremental"})
         if ctx.limit_reached():
             break
     ctx.notes.update(stats)

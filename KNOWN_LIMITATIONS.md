@@ -21,11 +21,22 @@ Honest tracking of architectural constraints, environment blockers, and verifica
 Each item was reviewed and deliberately not changed in the CI/security pass; the reason is given so the next agent can pick it up safely.
 1. **GenAI DB connection per call** (`services/genai/app/db.py`): A `psycopg_pool` version was tried and reverted. When the DB is unreachable the pool makes callers wait the full pool timeout (genai test suite went 43 s → 270 s, and an outage would look like a hang). A future pool needs fail-fast health tracking before it is reintroduced. (Note: commit `3fc28df` contains the pooled version; the working tree restores the plain-connection version.)
 2. **DNS rebinding (TOCTOU)** in `validate_safe_external_url`: the hostname is resolved for validation and again by httpx. Pinning the validated IP in a custom transport would close it.
-3. **CSRF**: API routes rely on Auth.js `SameSite=Lax` cookies and do not check `Origin`. Same-site subdomains could forge state-changing requests.
+3. ~~**CSRF**~~ **Fixed 2026-12-13**: `src/middleware.ts` enforces same-origin (`Origin` / `Sec-Fetch-Site`) on state-changing `/api/*` calls (Auth.js and signed webhooks exempt); `CSRF_TRUSTED_ORIGINS` allows extra origins.
 4. **GitHub OAuth email trust**: GitHub's primary email is treated as unverified, so a GitHub sign-in whose email matches an existing password account is refused (`OAuthAccountNotLinked`) rather than linked. Linking requires an explicit "connect account" flow (not built).
 5. **Integrity enforced in code, not constraints**: one-review-per-user-per-tool and one-report-per-reporter-per-comment use advisory-locked checks. Unique indexes were not added because existing databases may already contain duplicates and cleaning them would modify production data. A future migration should first report/merge duplicates, then add `UNIQUE` indexes.
-6. **Unbounded list callers**: `listPublishedTools()` still returns all rows when called without `limit` (home, compare, learn, automation pages). `/api/search` is bounded (60). `listPublishedVideos` uses `Number.MAX_SAFE_INTEGER` as its "no limit" sentinel.
+6. ~~**Unbounded list callers**~~ **Fixed 2026-12-13**: `listPublishedTools()` without `limit` returns the best-ranked 500 rows (`DEFAULT_LIST_CAP`) with the true total; hydration is chunked; pages needing specific tools use `listPublishedToolsIncluding(slugs)`. `listPublishedVideos` still uses `Number.MAX_SAFE_INTEGER` (small table).
 7. **Rate limiting without Redis** is per-process only; multi-instance deployments must set `REDIS_URL` for limits to hold globally.
 8. **Unpinned Python dependencies** (`>=` only) in all three `requirements.txt`; a2a-sdk already emits deprecation warnings. Add upper bounds or a lock/constraints file.
 9. **`pnpm/action-setup@v4`** still runs on Node 20 (deprecation warning only).
 10. **Playwright E2E is not part of CI** (`apps/web/e2e`); it needs a running web server + seeded DB and is still run manually.
+
+## Marketplace Catalogue (2026-12-13)
+See `docs/CATALOG_SYNC.md` for the pipeline and verification rules.
+1. **Smithery**: the public endpoint pages only the first 500 of ~20,700 servers; the rest needs a Smithery API key (not used, by design).
+2. **MCP Registry size**: the official registry lists ~90k distinct latest-version servers (far above curated directories), including bulk publishers. All are imported as real records; the Atlas Score keeps thin entries low. No server is hidden by guesswork.
+3. **skills.sh**: only the public sitemap and pages are used (`/api/` and `/search` are disallowed by robots.txt), so a full sync fetches every skill page (~2 h at ~3 pages/s).
+4. **Plugin marketplaces**: GitHub code search returns at most 1,000 results per query and 10 queries/min; discovery is size-partitioned and resumable. Template copies of marketplaces are deduplicated by plugin source; forks are skipped.
+5. **Categories** for Skills / MCP / Plugins come from keyword rules (not editorial review); entries with thin descriptions land in "Not yet categorized".
+6. **Install commands** are text only and never executed; commands with unquoted shell control characters are rejected at import and hidden in the UI.
+7. **Local port**: a non-project Postgres uses 5432 on the dev machine; Compose binds the project database to `POSTGRES_HOST_PORT` (55432 locally), and `apps/web/.env.local` must point `DATABASE_URL` at it.
+8. **Same-route navigation with `loading.tsx`** (production, Next 15.5.29): filter/pagination clicks on `/videos`, `/blog`, `/learn`, `/community`, `/build/automation` can fail to navigate; fixed for `/discover` and `/marketly` by removing their loading boundaries.

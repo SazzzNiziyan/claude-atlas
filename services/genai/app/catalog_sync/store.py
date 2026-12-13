@@ -234,7 +234,8 @@ class CatalogStore:
 
         if row is None and rec.dedupe_key:
             cur.execute(
-                "SELECT * FROM tools WHERE source_metadata->>'dedupe_key' = %s AND canonical_key <> %s LIMIT 1",
+                "SELECT * FROM tools WHERE source_metadata ? 'dedupe_key' AND source_metadata->>'dedupe_key' = %s"
+                " AND canonical_key <> %s LIMIT 1",
                 (rec.dedupe_key, rec.canonical_key),
             )
             dup = cur.fetchone()
