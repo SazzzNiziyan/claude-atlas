@@ -6,8 +6,9 @@ services:
     name: claude-atlas-web
     runtime: node
     plan: free
-    # Pick the Render region closest to your Neon region (latency on every query).
-    region: oregon
+    # Must match the Neon region (aws-us-east-2 = Ohio): each page makes several sequential queries,
+    # so cross-region round trips (~70 ms+ each) add seconds per page.
+    region: ohio
     branch: main
     # Your editor auto-commits and pushes; deploy deliberately from the dashboard instead.
     autoDeploy: false

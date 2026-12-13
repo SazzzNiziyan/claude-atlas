@@ -31,15 +31,19 @@ Scope: the **Next.js web app only**. Python services (GenAI, worker, MCP, A2A) a
    DATABASE_URL="<neon direct url>" pnpm db:migrate        # second run must print only "Skipping"
    DATABASE_URL="<neon direct url>" NODE_ENV=production pnpm db:seed   # roles, permissions, categories, sources, base catalogue; no demo users
    ```
-3. **Curated catalogue** (from your machine; source = your full local catalogue, never modified):
+3. **Catalogue** (from your machine; the local source is only read, never modified):
    ```bash
-   cd services/genai
-   DATABASE_URL="<local full catalogue url>" python -m app.catalog_sync.cli export-curated --dry-run   # size estimate
-   DATABASE_URL="<local full catalogue url>" TARGET_DATABASE_URL="<neon direct url>" \
-     python -m app.catalog_sync.cli export-curated
-   cd ../../apps/web && DATABASE_URL="<neon direct url>" pnpm db:reindex-marketly
+   cd apps/web
+   # Full catalogue (185,621 resources -> ~650 MB on Neon, fits the 1 GiB Free branch limit).
+   # Use a compact copy (pg_dump | pg_restore into e.g. claude_atlas_fullsim) or claude_atlas itself.
+   CATALOG_SOURCE_URL="<local db url>" DATABASE_URL_UNPOOLED="<neon direct url>" pnpm db:import-catalog --dry-run
+   CATALOG_SOURCE_URL="<local db url>" DATABASE_URL_UNPOOLED="<neon direct url>" pnpm db:import-catalog
+   DATABASE_URL="<neon direct url>" pnpm db:reindex-marketly
    ```
-   Default quotas (skills 20,000 / MCP 25,000 / plugins 25,000) measured ~0.3 GB; adjust with `--skill/--mcp/--plugin`. Re-running is idempotent.
+   Moves 1,000 resources (with tags and provenance) per transaction; existing rows win on
+   conflict (canonical_key / slug), nothing is truncated, and re-running resumes safely.
+   Stops if Neon exceeds `IMPORT_MAX_DB_MB` (default 900). For a smaller footprint, point it at a
+   curated database built with `python -m app.catalog_sync.cli export-curated` instead.
 4. **Render**: New → Blueprint → select the repository (uses `render.yaml`). Fill the `sync: false` variables (§1). Deploy. The build runs `db:migrate` (already applied → skipped) then `next build`.
 5. **Admin account**: register on the live site, then
    `DATABASE_URL="<neon direct url>" pnpm --filter @claude-atlas/web db:promote-admin you@example.com`.
