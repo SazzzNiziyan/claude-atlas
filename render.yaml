@@ -1,0 +1,50 @@
+# Render Blueprint: Claude Atlas web app (Render Free + Neon Free PostgreSQL).
+# Only the Next.js web app is deployed. Python services (GenAI, worker, MCP, A2A) are deferred.
+# Full procedure: docs/DEPLOYMENT_RENDER.md
+services:
+  - type: web
+    name: claude-atlas-web
+    runtime: node
+    plan: free
+    # Pick the Render region closest to your Neon region (latency on every query).
+    region: oregon
+    branch: main
+    # Your editor auto-commits and pushes; deploy deliberately from the dashboard instead.
+    autoDeploy: false
+    # Migrations run in the BUILD step: Render Free does not support preDeployCommand.
+    # They run once per deploy (never on restart); a failed migration fails the build,
+    # so the new version never starts. On a paid instance, move `db:migrate` to
+    # preDeployCommand: corepack enable && pnpm --filter @claude-atlas/web db:migrate
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @claude-atlas/web db:migrate &&
+      pnpm --filter @claude-atlas/web build
+    # `next start` binds all interfaces on $PORT (set by Render).
+    startCommand: corepack enable && pnpm --filter @claude-atlas/web start
+    # Liveness only: never touches PostgreSQL, so health checks do not wake Neon.
+    healthCheckPath: /api/health/live
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Do NOT set NODE_ENV here: it would make pnpm skip devDependencies needed by the build.
+      - key: DATABASE_URL # Neon POOLED connection string (host contains "-pooler"), ?sslmode=require
+        sync: false
+      - key: DATABASE_MIGRATION_URL # Neon DIRECT connection string (no "-pooler"), ?sslmode=require
+        sync: false
+      - key: DB_POOL_MAX
+        value: "3"
+      - key: AUTH_SECRET # >= 32 chars; validated at startup
+        generateValue: true
+      - key: AUTH_URL # https://<your-service>.onrender.com (or your custom domain)
+        sync: false
+      - key: AUTH_TRUST_HOST
+        value: "true"
+      # Optional (leave unset to disable the feature):
+      # AUTH_GITHUB_ID / AUTH_GITHUB_SECRET, AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET  (OAuth sign-in)
+      # REDIS_URL                     (shared rate limits; in-memory per instance without it)
+      # NEXT_PUBLIC_SANITY_PROJECT_ID, NEXT_PUBLIC_SANITY_DATASET, SANITY_API_READ_TOKEN, SANITY_WEBHOOK_SECRET
+      # CSRF_TRUSTED_ORIGINS          (extra allowed origins, comma-separated)
+      # Never set on Render: GENAI_SERVICE_URL / INTERNAL_SERVICE_TOKEN (services deferred), SKIP_ENV_CHECK.
