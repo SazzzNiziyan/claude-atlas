@@ -77,12 +77,12 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     const darkBtn = page.getByRole("radio", { name: "Dark theme" }).first();
     await darkBtn.click();
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 17, 17)");
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 18, 18)");
 
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(page.evaluate(() => localStorage.getItem("atlas-theme"))).resolves.toBe("dark");
-    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 17, 17)");
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 18, 18)");
 
     const lightBtn = page.getByRole("radio", { name: "Light theme" }).first();
     await lightBtn.click();
