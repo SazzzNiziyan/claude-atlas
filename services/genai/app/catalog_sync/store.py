@@ -187,6 +187,9 @@ class CatalogStore:
         self.conn.commit()
 
     def _values(self, rec: CatalogRecord) -> dict[str, Any]:
+        return {k: strip_nul(v) for k, v in self._raw_values(rec).items()}
+
+    def _raw_values(self, rec: CatalogRecord) -> dict[str, Any]:
         return {
             "name": rec.name[:300],
             "tagline": rec.tagline,
@@ -244,8 +247,8 @@ class CatalogStore:
                 counts.duplicate += 1
                 return
 
-        metadata = {**rec.source_metadata, "dedupe_key": rec.dedupe_key, "tags": rec.tags}
-        evidence = json.dumps([e.as_dict() for e in rec.evidence])
+        metadata = strip_nul({**rec.source_metadata, "dedupe_key": rec.dedupe_key, "tags": rec.tags})
+        evidence = json.dumps(strip_nul([e.as_dict() for e in rec.evidence]))
         publishable = bool(rec.description.strip())
 
         if row is None:
@@ -428,6 +431,17 @@ class CatalogStore:
             n = cur.rowcount
         self.conn.commit()
         return n
+
+
+def strip_nul(value: Any) -> Any:
+    """PostgreSQL text/jsonb cannot store NUL bytes; strip them from untrusted source data."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {strip_nul(k): strip_nul(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [strip_nul(v) for v in value]
+    return value
 
 
 def _differs(old: Any, new: Any) -> bool:

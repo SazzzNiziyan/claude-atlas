@@ -137,3 +137,9 @@ def test_checkpoints_and_stale_marking(store):
                     (f"%{store.test_prefix}%",))
         status = {r["canonical_key"].rsplit(":", 1)[1]: r["availability_status"] for r in cur.fetchall()}
     assert status == {"gone": "missing_from_source", "kept": "available"}
+
+
+def test_nul_bytes_from_sources_are_stripped(store):
+    counts = RunCounts()
+    store.upsert([_rec(store, "nul", description="bad\x00byte", source_metadata={"x": "a\x00b"})], _src(store), counts)
+    assert counts.inserted == 1 and counts.failed == 0
