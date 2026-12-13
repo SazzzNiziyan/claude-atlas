@@ -7,8 +7,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-claude_atlas}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
       POSTGRES_DB: ${POSTGRES_DB:-claude_atlas}
+    # Loopback only: the database must not be reachable from other hosts.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -23,8 +24,9 @@ services:
     container_name: claude-atlas-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
+    # Loopback only: Redis has no password in this compose file.
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -80,8 +82,13 @@ services:
       - .env
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-claude_atlas}:${POSTGRES_PASSWORD:-change_me_in_production}@postgres:5432/${POSTGRES_DB:-claude_atlas}
+      # Listen on all container interfaces; the server refuses to start unless
+      # MCP_AUTH_TOKEN (from .env) is set, and clients must send it as a bearer token.
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8001"
+    # Loopback only on the host as defence in depth.
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     depends_on:
       postgres:
         condition: service_healthy
@@ -97,8 +104,10 @@ services:
     environment:
       GENAI_SERVICE_URL: http://genai:8000
       A2A_AGENT_URL: http://localhost:8002
+    # Loopback by default. Task endpoints require A2A_API_KEY (bearer); put a TLS
+    # reverse proxy in front before exposing this to external agents.
     ports:
-      - "8002:8002"
+      - "127.0.0.1:8002:8002"
     depends_on:
       - genai
 

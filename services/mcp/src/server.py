@@ -78,6 +78,20 @@ def create_mcp_server(repo: ReadOnlyCatalogRepository | None = None) -> MCPServe
 
 mcp_server = create_mcp_server()
 
+def build_http_app(host: str, token: str | None):  # type: ignore[no-untyped-def]
+    """Streamable-HTTP ASGI app, protected by bearer auth when exposed beyond loopback."""
+    from src.http_auth import protect
+
+    return protect(mcp_server.streamable_http_app(host=host), host=host, token=token)
+
+
 if __name__ == "__main__":
     transport = os.getenv("MCP_TRANSPORT", "streamable-http")
-    mcp_server.run(transport=transport)
+    if transport == "stdio":
+        mcp_server.run(transport="stdio")
+    else:
+        import uvicorn
+
+        host = os.getenv("MCP_HOST", "127.0.0.1")
+        port = int(os.getenv("MCP_PORT", "8001"))
+        uvicorn.run(build_http_app(host, os.getenv("MCP_AUTH_TOKEN")), host=host, port=port)

@@ -82,3 +82,53 @@ def test_mcp_exposes_readonly_catalog_and_video_tools():
         assert "Anthropic" in str(res_vdet)
 
     asyncio.run(_run())
+
+
+def test_http_transport_requires_bearer_token():
+    from starlette.testclient import TestClient
+
+    from src.http_auth import protect
+
+    async def ok_app(scope, receive, send):  # minimal downstream ASGI app
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+
+    token = "mcp-test-token-0123456789"
+    client = TestClient(protect(ok_app, host="0.0.0.0", token=token))
+    assert client.get("/mcp").status_code == 401
+    assert client.get("/mcp", headers={"Authorization": "Bearer wrong-token-0123456789"}).status_code == 401
+    assert client.get("/mcp", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+
+
+def test_refuses_public_bind_without_token():
+    import pytest
+
+    from src.http_auth import protect
+
+    async def ok_app(scope, receive, send):  # pragma: no cover
+        pass
+
+    for bad in (None, "", "short", "changeme"):
+        with pytest.raises(RuntimeError):
+            protect(ok_app, host="0.0.0.0", token=bad)
+    # Loopback development use stays possible without a token.
+    assert protect(ok_app, host="127.0.0.1", token=None) is ok_app
+
+
+def test_repository_has_no_default_credentials(monkeypatch):
+    import pytest
+
+    from src.repository import PostgresReadOnlyRepository
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    repo = PostgresReadOnlyRepository()
+    assert "change_me" not in repo.database_url
+    with pytest.raises(RuntimeError):
+        repo.search_tools("x")
+
+
+def test_streamable_http_app_builds_with_auth():
+    from src.server import build_http_app
+
+    app = build_http_app("0.0.0.0", "mcp-test-token-0123456789")
+    assert callable(app)

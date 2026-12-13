@@ -22,12 +22,12 @@ class PostgresReadOnlyRepository:
     """Executes strictly read-only SELECT queries inside READ ONLY transactions."""
 
     def __init__(self, database_url: str | None = None) -> None:
-        self.database_url = database_url or os.getenv(
-            "DATABASE_URL",
-            "postgresql://claude_atlas:change_me_in_production@localhost:5432/claude_atlas",
-        )
+        # No default credentials: a missing DATABASE_URL is a configuration error.
+        self.database_url = database_url or os.getenv("DATABASE_URL", "")
 
     def _query(self, sql: str, params: tuple[Any, ...]) -> list[dict[str, Any]]:
+        if not self.database_url:
+            raise RuntimeError("DATABASE_URL is not configured for the MCP server.")
         with psycopg.connect(self.database_url, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute("SET TRANSACTION READ ONLY")
             with conn.cursor() as cur:
