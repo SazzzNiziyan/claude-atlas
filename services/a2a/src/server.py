@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hmac
+import logging
 import os
 from collections.abc import Awaitable, Callable
 
@@ -27,6 +29,59 @@ from a2a.types import (
 )
 from fastapi import FastAPI
 from google.protobuf.json_format import MessageToDict
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+
+logger = logging.getLogger("claude_atlas.a2a")
+
+MAX_INPUT_CHARS = 8000
+_PLACEHOLDER_SECRETS = {
+    "",
+    "replace_with_internal_hmac_or_bearer_token",
+    "replace_with_a2a_api_key",
+    "changeme",
+    "change_me",
+}
+# Discovery endpoints stay public so peers can read the agent card.
+PUBLIC_PATHS = {"/health", "/.well-known/agent-card.json", "/.well-known/agent.json", "/docs", "/openapi.json"}
+
+
+def _usable_secret(value: str | None) -> str | None:
+    """Return the secret only if it is set, long enough and not a known placeholder."""
+    if not value or len(value) < 16 or value.strip().lower() in _PLACEHOLDER_SECRETS:
+        return None
+    return value
+
+
+class BearerAuthMiddleware(BaseHTTPMiddleware):
+    """Require `Authorization: Bearer <A2A_API_KEY>` on every non-discovery route.
+
+    Fails closed: when no usable key is configured, task endpoints return 503.
+    Without this, any network peer could drive the GenAI assistant (and spend the
+    AI budget) through the A2A JSON-RPC and REST routes.
+    """
+
+    def __init__(self, app, api_key: str | None) -> None:  # type: ignore[no-untyped-def]
+        super().__init__(app)
+        self.api_key = _usable_secret(api_key)
+
+    async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
+        if request.method == "GET" and request.url.path in PUBLIC_PATHS:
+            return await call_next(request)
+        if self.api_key is None:
+            return JSONResponse(
+                {"error": "A2A_API_KEY is not configured; task endpoints are disabled."}, status_code=503
+            )
+        header = request.headers.get("authorization", "")
+        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        if not token or not hmac.compare_digest(token.encode(), self.api_key.encode()):
+            return JSONResponse(
+                {"error": "Invalid or missing bearer token."},
+                status_code=401,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return await call_next(request)
 
 
 class ClaudeAtlasA2AExecutor(AgentExecutor):
@@ -42,6 +97,7 @@ class ClaudeAtlasA2AExecutor(AgentExecutor):
     ) -> None:
         self.genai_url = (genai_url or os.getenv("GENAI_SERVICE_URL", "http://localhost:8000")).rstrip("/")
         self.query_fn = query_fn
+        self.internal_token = os.getenv("INTERNAL_SERVICE_TOKEN", "")
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
         user_text = context.get_user_input() or "Explain Claude Atlas capabilities."
@@ -63,6 +119,14 @@ class ClaudeAtlasA2AExecutor(AgentExecutor):
         )
         await updater.start_work()
 
+        if len(user_text) > MAX_INPUT_CHARS:
+            await updater.failed(
+                message=updater.new_agent_message(
+                    [Part(text=f"Message too long (limit {MAX_INPUT_CHARS} characters).")]
+                )
+            )
+            return
+
         try:
             if self.query_fn is not None:
                 reply_text = await self.query_fn(user_text)
@@ -70,7 +134,9 @@ class ClaudeAtlasA2AExecutor(AgentExecutor):
                 async with httpx.AsyncClient(timeout=20.0) as client:
                     resp = await client.post(
                         f"{self.genai_url}/v1/assistant/query",
-                        json={"query": user_text, "rate_limit_key": "a2a-peer"},
+                        json={"query": user_text, "rate_limit_key": "a2a:peer"},
+                        # GenAI rejects internal calls without the shared service token.
+                        headers={"Authorization": f"Bearer {self.internal_token}"},
                     )
                     if resp.status_code == 200:
                         data = resp.json()
@@ -81,14 +147,20 @@ class ClaudeAtlasA2AExecutor(AgentExecutor):
                         if citations:
                             reply_text += f"\n\nSources: {citations}"
                     else:
+                        # Do not relay upstream bodies to external peers; log them instead.
+                        logger.warning(
+                            "GenAI returned %s for A2A task %s: %s", resp.status_code, task_id, resp.text[:300]
+                        )
                         reply_text = (
-                            f"Claude Atlas GenAI backend returned status {resp.status_code}: "
-                            f"{resp.text[:300]}"
+                            "The Claude Atlas knowledge service is rate limited, please retry later."
+                            if resp.status_code == 429
+                            else "The Claude Atlas knowledge service could not answer this request."
                         )
             await updater.complete(message=updater.new_agent_message([Part(text=reply_text)]))
-        except Exception as exc:
+        except Exception:
+            logger.exception("A2A task %s failed", task_id)
             await updater.failed(
-                message=updater.new_agent_message([Part(text=f"A2A execution error: {exc}")])
+                message=updater.new_agent_message([Part(text="The A2A agent could not complete this task.")])
             )
 
     async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
@@ -143,8 +215,12 @@ def build_agent_card(base_url: str | None = None) -> AgentCard:
     )
 
 
-def create_a2a_app(query_fn: Callable[[str], Awaitable[str]] | None = None) -> FastAPI:
+def create_a2a_app(
+    query_fn: Callable[[str], Awaitable[str]] | None = None,
+    api_key: str | None = None,
+) -> FastAPI:
     app = FastAPI(title="Claude Atlas A2A Agent", version="1.0.0")
+    app.add_middleware(BearerAuthMiddleware, api_key=api_key if api_key is not None else os.getenv("A2A_API_KEY"))
     card = build_agent_card()
     executor = ClaudeAtlasA2AExecutor(query_fn=query_fn)
     handler = DefaultRequestHandler(
