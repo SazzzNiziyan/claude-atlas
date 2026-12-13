@@ -56,6 +56,7 @@ describe("Database Schema & Migrations", () => {
       "userLearningPathProgress",
       "toolSourceProvenance",
       "sourceDiscoveryLogs",
+      "automationBlueprints",
     ];
 
     for (const table of requiredTables) {
@@ -101,6 +102,10 @@ describe("Database Schema & Migrations", () => {
     const webSql = fs.readFileSync(webSqlPath, "utf-8");
     expect(webSql).toContain("ADD COLUMN IF NOT EXISTS website_url text");
     expect(Object.keys(schema.tools)).toContain("websiteUrl");
+
+    const autoSqlPath = path.join(process.cwd(), "src", "db", "migrations", "0008_automation_blueprints.sql");
+    const autoSql = fs.readFileSync(autoSqlPath, "utf-8");
+    expect(autoSql).toContain('CREATE TABLE IF NOT EXISTS "automation_blueprints"');
   });
 
   it("hashes and verifies passwords with timing-safe scrypt", () => {

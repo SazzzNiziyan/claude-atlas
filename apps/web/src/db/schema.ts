@@ -1426,3 +1426,72 @@ export const socialPulsePosts = pgTable(
     index("social_pulse_platform_idx").on(t.platform, t.moderationStatus),
   ],
 );
+
+// ============================================================================
+// 8. Automated Studio Blueprints
+// ============================================================================
+
+export const automationBlueprints = pgTable(
+  "automation_blueprints",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull().unique(),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    title: text("title").notNull(),
+    tagline: text("tagline").notNull(),
+    shortDescription: text("short_description").notNull(),
+    category: text("category").notNull(),
+    difficulty: difficultyEnum("difficulty").default("intermediate").notNull(),
+    estimatedSetupMinutes: integer("estimated_setup_minutes").default(45).notNull(),
+    iconKey: text("icon_key").default("workflow").notNull(),
+    whatItDoes: jsonb("what_it_does")
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
+    workflowSteps: jsonb("workflow_steps")
+      .$type<Array<Record<string, unknown>>>()
+      .default([])
+      .notNull(),
+    requiredTools: jsonb("required_tools")
+      .$type<Array<Record<string, unknown>>>()
+      .default([])
+      .notNull(),
+    prerequisites: jsonb("prerequisites")
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
+    implementationSteps: jsonb("implementation_steps")
+      .$type<Array<Record<string, unknown>>>()
+      .default([])
+      .notNull(),
+    claudeBuildConfig: jsonb("claude_build_config")
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
+    expectedResults: jsonb("expected_results")
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
+    troubleshooting: jsonb("troubleshooting")
+      .$type<Array<Record<string, unknown>>>()
+      .default([])
+      .notNull(),
+    officialDocs: jsonb("official_docs")
+      .$type<Array<Record<string, unknown>>>()
+      .default([])
+      .notNull(),
+    relatedTutorialSlugs: jsonb("related_tutorial_slugs")
+      .$type<string[]>()
+      .default([])
+      .notNull(),
+    videoTopics: jsonb("video_topics").$type<string[]>().default([]).notNull(),
+    relatedBlueprintSlugs: jsonb("related_blueprint_slugs")
+      .$type<string[]>()
+      .default([])
+      .notNull(),
+    isPublished: boolean("is_published").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("automation_blueprints_sort_idx").on(t.isPublished, t.sortOrder)],
+);

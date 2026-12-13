@@ -347,11 +347,20 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
 
     await page.goto("/build/automation", { waitUntil: "networkidle" });
     await expect(
-      page.getByRole("heading", { name: /Claude Automation & Workflow Engineering/i }),
+      page.getByRole("heading", { name: /Claude Automation Blueprints & Workflow Engineering/i }),
     ).toBeVisible();
     await expect(
-      page.getByText(/Automate customer support using Claude and n8n/i).first(),
+      page.getByText(/Automate customer support triage and cited reply drafting using Claude and n8n/i).first(),
     ).toBeVisible();
+
+    // 6. Clicking an automation opens its dedicated detail page (not Marketly directly)
+    await page.getByRole("link", { name: /n8n Workflows/i }).first().click();
+    await page.waitForURL("**/build/automation/n8n-workflows");
+    await expect(page.getByRole("heading", { name: "n8n Workflows", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Back to Automated Studio/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /View in Marketly/i }).first()).toBeVisible();
+    await page.getByRole("button", { name: /Generate Build Instructions with Claude/i }).click();
+    await expect(page.getByText(/Tailored Claude Build Prompt/i)).toBeVisible();
   });
 
   test("Marketly homepage: hero, 3 supporting sections, unified two-panel search w/ scroll lock & below-fold discovery", async ({
@@ -531,5 +540,54 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
       { waitUntil: "networkidle" },
     );
     await expect(page.getByText(/404|could not be found/i).first()).toBeVisible();
+  });
+
+  test("Automated Studio: all 11 automations open dedicated blueprint pages with workflows, Marketly tool links, Claude prompts, and responsive layout", async ({
+    page,
+  }) => {
+    const slugs = [
+      "n8n-workflows",
+      "api-automation",
+      "webhooks",
+      "browser-automation",
+      "email-automation",
+      "document-processing",
+      "business-process-automation",
+      "multi-agent-automation",
+      "scheduled-jobs",
+      "data-synchronisation",
+      "human-in-the-loop",
+    ];
+
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    // Legacy /automation/[slug] redirects blueprint slugs to /build/automation/[slug]
+    await page.goto("/automation/webhooks", { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/build\/automation\/webhooks$/);
+
+    // Visit every single one of the 11 dedicated automation detail pages
+    for (const slug of slugs) {
+      const res = await page.goto(`/build/automation/${slug}`, { waitUntil: "domcontentloaded" });
+      expect(res?.status()).toBe(200);
+      await expect(page.getByRole("link", { name: /Back to Automated Studio/i })).toBeVisible();
+      await expect(page.getByRole("link", { name: /View in Marketly/i }).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: /Generate Build Instructions with Claude/i })).toBeVisible();
+    }
+
+    // Mobile responsive check (375px) on /build/automation and detail page
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/build/automation", { waitUntil: "networkidle" });
+    const studioOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(studioOverflow).toBe(false);
+
+    await page.goto("/build/automation/n8n-workflows", { waitUntil: "networkidle" });
+    const detailOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(detailOverflow).toBe(false);
+    expect(pageErrors).toEqual([]);
   });
 });

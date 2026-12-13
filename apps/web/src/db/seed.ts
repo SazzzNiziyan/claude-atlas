@@ -1,6 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db, pgClient } from "./index";
 import {
+  automationBlueprints,
   categories,
   permissions,
   promptVersions,
@@ -32,6 +33,7 @@ import {
   videos,
 } from "./schema";
 import { hashPassword } from "../lib/password";
+import { AUTOMATION_BLUEPRINTS } from "../lib/automation-blueprints";
 import verifiedCatalogRaw from "./data/verified_ecosystem_catalog.json";
 import verifiedVideosRaw from "./data/verified_videos_catalog.json";
 
@@ -1437,6 +1439,63 @@ async function seed() {
         })
         .onConflictDoNothing();
     }
+  }
+
+  // 8. Automated Studio Blueprints (11 Production Automation Blueprints)
+  for (const bp of AUTOMATION_BLUEPRINTS) {
+    await db
+      .insert(automationBlueprints)
+      .values({
+        slug: bp.slug,
+        sortOrder: bp.sortOrder,
+        title: bp.title,
+        tagline: bp.tagline,
+        shortDescription: bp.shortDescription,
+        category: bp.category,
+        difficulty: bp.difficulty,
+        estimatedSetupMinutes: bp.estimatedSetupMinutes,
+        iconKey: bp.iconKey,
+        whatItDoes: bp.whatItDoes as unknown as Record<string, unknown>,
+        workflowSteps: bp.workflowSteps as unknown as Array<Record<string, unknown>>,
+        requiredTools: bp.requiredTools as unknown as Array<Record<string, unknown>>,
+        prerequisites: bp.prerequisites as unknown as Record<string, unknown>,
+        implementationSteps: bp.implementationSteps as unknown as Array<Record<string, unknown>>,
+        claudeBuildConfig: bp.claudeBuildConfig as unknown as Record<string, unknown>,
+        expectedResults: bp.expectedResults as unknown as Record<string, unknown>,
+        troubleshooting: bp.troubleshooting as unknown as Array<Record<string, unknown>>,
+        officialDocs: bp.officialDocs as unknown as Array<Record<string, unknown>>,
+        relatedTutorialSlugs: bp.relatedTutorialSlugs,
+        videoTopics: bp.videoTopics,
+        relatedBlueprintSlugs: bp.relatedBlueprintSlugs,
+        isPublished: true,
+      })
+      .onConflictDoUpdate({
+        target: automationBlueprints.slug,
+        set: {
+          sortOrder: bp.sortOrder,
+          title: bp.title,
+          tagline: bp.tagline,
+          shortDescription: bp.shortDescription,
+          category: bp.category,
+          difficulty: bp.difficulty,
+          estimatedSetupMinutes: bp.estimatedSetupMinutes,
+          iconKey: bp.iconKey,
+          whatItDoes: bp.whatItDoes as unknown as Record<string, unknown>,
+          workflowSteps: bp.workflowSteps as unknown as Array<Record<string, unknown>>,
+          requiredTools: bp.requiredTools as unknown as Array<Record<string, unknown>>,
+          prerequisites: bp.prerequisites as unknown as Record<string, unknown>,
+          implementationSteps: bp.implementationSteps as unknown as Array<Record<string, unknown>>,
+          claudeBuildConfig: bp.claudeBuildConfig as unknown as Record<string, unknown>,
+          expectedResults: bp.expectedResults as unknown as Record<string, unknown>,
+          troubleshooting: bp.troubleshooting as unknown as Array<Record<string, unknown>>,
+          officialDocs: bp.officialDocs as unknown as Array<Record<string, unknown>>,
+          relatedTutorialSlugs: bp.relatedTutorialSlugs,
+          videoTopics: bp.videoTopics,
+          relatedBlueprintSlugs: bp.relatedBlueprintSlugs,
+          isPublished: true,
+          updatedAt: new Date(),
+        },
+      });
   }
 
   console.log("[seed] Seed completed.");

@@ -1,163 +1,197 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Bot,
-  Clock,
-  FileText,
-  Globe,
-  Mail,
-  RefreshCw,
-  ShieldCheck,
-  UserCheck,
-  Webhook,
-  Workflow,
-  Zap,
-} from "lucide-react";
+import { ArrowRight, Clock, Layers, ShieldCheck, Wrench, Workflow } from "lucide-react";
 import { auth } from "@/auth";
+import { AUTOMATION_ICON_MAP } from "@/components/automation/AutomationIcons";
 import { WorkflowVisualizer } from "@/components/interactive/WorkflowVisualizer";
-import { SectionNav } from "@/components/layout/SectionNav";
-import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
+import { Badge, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import {
-  AUTOMATION_DISCIPLINES,
-  enrichStagesWithMarketly,
-  type AutomationDiscipline,
-} from "@/lib/build-disciplines";
+  listAutomationBlueprints,
+  toWorkflowVisualizerStages,
+} from "@/lib/automation-blueprints";
+import { enrichStagesWithMarketly } from "@/lib/build-disciplines";
 import { listPublishedTools } from "@/lib/catalog";
+import { buildMetadata } from "@/lib/seo";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
 
-const ICON_MAP: Record<string, typeof Workflow> = {
-  "n8n-workflows": Workflow,
-  "api-automation": Zap,
-  webhooks: Webhook,
-  "browser-automation": Globe,
-  "email-automation": Mail,
-  "document-processing": FileText,
-  "business-process-automation": RefreshCw,
-  "multi-agent-automation": Bot,
-  "scheduled-jobs": Clock,
-  "data-synchronisation": RefreshCw,
-  "human-in-the-loop": UserCheck,
+export const metadata = buildMetadata({
+  title: "Automated Studio — Claude Automation Blueprints & Builder | Claude Atlas",
+  description:
+    "11 practical Claude automation blueprints with interactive visual workflows, required Marketly tools, prerequisites, step-by-step implementation guides, and tailored Claude build prompts.",
+  path: "/build/automation",
+});
+
+const DIFFICULTY_TONE: Record<"beginner" | "intermediate" | "advanced", "verified" | "terracotta" | "warning"> = {
+  beginner: "verified",
+  intermediate: "terracotta",
+  advanced: "warning",
 };
 
 export default async function BuildAutomationStudioPage() {
-  const [session, { tools }, relatedVideos] = await Promise.all([
+  const [session, { blueprints }, { tools }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
+    listAutomationBlueprints(),
     listPublishedTools({}),
     getRelatedVideosForTopic(["n8n", "automation", "workflow", "webhook", "agent"], { limit: 3 }),
   ]);
 
-  const enrichedDisciplines: Array<AutomationDiscipline & { enrichedStages: ReturnType<typeof enrichStagesWithMarketly> }> =
-    AUTOMATION_DISCIPLINES.map((disc) => ({
-      ...disc,
-      enrichedStages: enrichStagesWithMarketly(disc.stages, tools),
-    }));
-
-  const primaryN8n = enrichedDisciplines[0];
+  const primaryN8n = blueprints[0];
+  const primaryN8nStages = primaryN8n
+    ? enrichStagesWithMarketly(toWorkflowVisualizerStages(primaryN8n), tools)
+    : [];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
+      <SectionHeroBanner
+        breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Build", href: "/build" },
-          { label: "Automation Studio" },
+          { label: "Automated Studio" },
         ]}
+        backLink={{ label: "Back to Build Hub", href: "/build" }}
+        badge={
+          <>
+            <Workflow className="mr-1 inline h-3 w-3" aria-hidden="true" />
+            Automated Studio · Blueprint &amp; Builder
+          </>
+        }
+        title="Claude Automation Blueprints &amp; Workflow Engineering"
+        description="11 end-to-end automation blueprints pairing Claude with n8n, signed webhooks, Playwright QA, document extraction, scheduled workers, and human-in-the-loop approval gates. Open any automation to inspect its workflow, required Marketly tools, prerequisites, step-by-step guide, and tailored Claude build prompt."
+        actions={
+          <>
+            <a
+              href="#automation-blueprints"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+            >
+              Explore All 11 Blueprints <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <Link
+              href="/automation"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              Browse Automation Tools
+            </Link>
+          </>
+        }
+        sectionNav="build"
       />
-
-      <div className="border-b border-edge pb-8">
-        <Badge tone="terracotta">
-          <Workflow className="mr-1 inline h-3 w-3" /> Automation Studio
-        </Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink sm:text-5xl">
-          Claude Automation &amp; Workflow Engineering
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
-          11 production automation disciplines pairing Claude with n8n, signed webhooks, browser QA,
-          document parsing, scheduled jobs, and human-in-the-loop approval gates.
-        </p>
-        <SectionNav section="build" />
-      </div>
 
       {/* Featured 9-Stage n8n Support Automation Graph */}
       {primaryN8n && (
         <section className="mt-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+              Featured Blueprint Architecture
+            </p>
+            <Link
+              href={`/build/automation/${primaryN8n.slug}`}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-accent-text hover:underline"
+            >
+              Open Full {primaryN8n.title} Blueprint <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
           <WorkflowVisualizer
-            title={primaryN8n.useCase}
-            subtitle="Complete 9-stage blueprint: Incoming Message -> Webhook -> Validate Request -> Retrieve Context -> Claude Analysis -> Draft Response -> Human Approval -> Send Response -> Log Result."
-            stages={primaryN8n.enrichedStages}
+            title={primaryN8n.tagline}
+            subtitle="Complete 9-stage blueprint: Incoming Message -> Webhook Ingestion -> Validate Request -> Retrieve Context -> Claude Triage & Branch -> Draft Cited Response -> Human Approval Gate -> Send Approved Response -> Log Audit Result."
+            stages={primaryN8nStages}
           />
         </section>
       )}
 
-      {/* 11 Automation Disciplines Grid */}
-      <section className="mt-12">
+      {/* 11 Automation Blueprints Grid */}
+      <section id="automation-blueprints" className="mt-12 scroll-mt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-editorial text-2xl font-semibold text-ink">
-              11 Automation Disciplines
+              11 Automation Blueprints
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Each discipline includes security rules, testing steps, and matched Marketly tools.
+              Click any automation to open its dedicated detail page with workflow architecture,
+              required tools, step-by-step instructions, and a Claude build prompt.
             </p>
           </div>
           <Link
-            href="/automation"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-terracotta hover:underline"
+            href="/discover?type=connector"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-text hover:underline"
           >
-            Browse Automation Library <ArrowRight className="h-3.5 w-3.5" />
+            Browse Connectors in Marketly <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {enrichedDisciplines.map((disc) => {
-            const Icon = ICON_MAP[disc.id] ?? Workflow;
+          {blueprints.map((bp) => {
+            const Icon = AUTOMATION_ICON_MAP[bp.iconKey] ?? Workflow;
+            const difficultyLabel =
+              bp.difficulty.charAt(0).toUpperCase() + bp.difficulty.slice(1);
             return (
-              <Card key={disc.id} className="flex flex-col justify-between p-5">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-terracotta-soft text-terracotta">
-                      <Icon className="h-5 w-5" />
+              <Link
+                key={bp.slug}
+                href={`/build/automation/${bp.slug}`}
+                className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <Card
+                  variant="interactive"
+                  className="flex h-full flex-col justify-between p-5 transition-colors group-hover:border-accent-border"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <Badge tone={DIFFICULTY_TONE[bp.difficulty]}>
+                          {difficultyLabel}
+                        </Badge>
+                        <Badge tone="neutral">{bp.category}</Badge>
+                      </div>
                     </div>
-                    <Badge tone="neutral">{disc.enrichedStages.length} stages</Badge>
+
+                    <h3 className="font-editorial mt-4 text-lg font-semibold text-ink transition-colors group-hover:text-accent-text">
+                      {bp.title}
+                    </h3>
+                    <p className="mt-1 text-xs font-medium text-accent-text">{bp.tagline}</p>
+                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-ink-muted">
+                      {bp.shortDescription}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-ink-muted">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-edge bg-surface-secondary px-2 py-0.5">
+                        <Clock className="h-3 w-3 text-accent-text" aria-hidden="true" />
+                        ~{bp.estimatedSetupMinutes} min
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-md border border-edge bg-surface-secondary px-2 py-0.5">
+                        <Layers className="h-3 w-3 text-accent-text" aria-hidden="true" />
+                        {bp.workflowSteps.length} stages
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-md border border-edge bg-surface-secondary px-2 py-0.5">
+                        <Wrench className="h-3 w-3 text-accent-text" aria-hidden="true" />
+                        {bp.requiredTools.length} tools
+                      </span>
+                    </div>
+
+                    <div className="mt-3 rounded-lg border border-edge bg-surface-secondary/50 p-3">
+                      <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink">
+                        <ShieldCheck className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+                        Key Guardrail
+                      </p>
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-ink-muted">
+                        {bp.prerequisites.securityRule}
+                      </p>
+                    </div>
                   </div>
 
-                  <h3 className="font-editorial mt-4 text-lg font-semibold text-ink">
-                    {disc.title}
-                  </h3>
-                  <p className="mt-1 text-xs font-medium text-terracotta">{disc.useCase}</p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{disc.summary}</p>
-
-                  {disc.configExample && (
-                    <pre className="mt-3 overflow-x-auto rounded-lg border border-edge bg-surface-muted p-2.5 text-[11px] text-ink">
-                      <code>{disc.configExample}</code>
-                    </pre>
-                  )}
-
-                  <div className="mt-3 rounded-lg border border-edge bg-surface-muted/40 p-3">
-                    <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink">
-                      <ShieldCheck className="h-3.5 w-3.5 text-terracotta" /> Security &amp; Testing
-                    </p>
-                    <p className="mt-1 text-[11px] leading-snug text-ink-muted">
-                      {disc.securityNote}
-                    </p>
-                    <p className="mt-1 text-[11px] leading-snug text-ink-subtle">
-                      Test: {disc.testingStep}
-                    </p>
+                  <div className="mt-4 flex items-center justify-between border-t border-edge pt-3 text-xs font-semibold text-accent-text">
+                    <span>Open Blueprint &amp; Builder</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
                   </div>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-3">
-                  <Link
-                    href={`/marketly?q=${encodeURIComponent(disc.marketlyQuery)}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-terracotta hover:underline"
-                  >
-                    More in Marketly <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </Card>
+                </Card>
+              </Link>
             );
           })}
         </div>

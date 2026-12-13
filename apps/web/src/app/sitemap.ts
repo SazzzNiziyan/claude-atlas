@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { BLOG_CATEGORIES, listPublishedArticles } from "@/lib/blog";
+import { AUTOMATION_BLUEPRINTS } from "@/lib/automation-blueprints";
 import { BUILD_DISCIPLINES } from "@/lib/build-disciplines";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
 import { CREATIVE_CATEGORIES } from "@/lib/creative-studio";
@@ -85,6 +86,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
+  const automationBlueprintEntries: MetadataRoute.Sitemap = AUTOMATION_BLUEPRINTS.map((bp) => ({
+    url: buildCanonicalUrl(`/build/automation/${bp.slug}`),
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.85,
+  }));
+
   const creativeEntries: MetadataRoute.Sitemap = CREATIVE_CATEGORIES.map((c) => ({
     url: buildCanonicalUrl(`/creative-studio/${c.slug}`),
     lastModified: now,
@@ -116,6 +124,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticRoutes,
     ...buildEntries,
+    ...automationBlueprintEntries,
     ...creativeEntries,
     ...creativeWorkflowEntries,
     ...productEntries,

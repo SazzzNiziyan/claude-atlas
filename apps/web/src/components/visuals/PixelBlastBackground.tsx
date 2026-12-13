@@ -72,7 +72,7 @@ export function PixelBlastBackground() {
           variant="square"
           pixelSize={isMobile ? 4 : 3}
           color={isDark ? "#9D7CD8" : "#545454"}
-          accentColor={isDark ? "#A855F7" : "#211c25"}
+          accentColor={isDark ? "#a76fd7" : "#211c25"}
           patternScale={2}
           patternDensity={0.5}
           enableRipples={!prefersReduced}

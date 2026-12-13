@@ -8,6 +8,7 @@ import {
   type CatalogTool,
   type CatalogTutorial,
 } from "@/lib/catalog";
+import { AUTOMATION_BLUEPRINTS } from "@/lib/automation-blueprints";
 import { CREATIVE_CATEGORIES } from "@/lib/creative-studio";
 import { CLAUDE_PRODUCTS } from "@/lib/products";
 import {
@@ -187,44 +188,22 @@ export const BUILD_SEARCH_INDEX: BuildSearchItem[] = [
   },
 ];
 
-export const AUTOMATION_SEARCH_INDEX: BuildSearchItem[] = [
-  {
-    slug: "n8n-workflows",
-    title: "n8n Workflows (Customer Support & Triage)",
-    description:
-      "Incoming Message → Webhook → Validate → Retrieve Context → Claude Draft → Human Approval → Send & Log.",
-    href: "/build/automation#n8n-workflows",
-    keywords: ["n8n", "customer support", "webhook", "triage", "slack", "crm"],
-    kind: "automation",
-  },
-  {
-    slug: "browser-automation",
-    title: "Browser Automation & Playwright QA",
-    description:
-      "Headless Playwright accessibility-tree verification, multi-viewport checks, and automated regression flows.",
-    href: "/build/automation#browser-automation",
-    keywords: ["browser", "playwright", "qa", "e2e", "scraping"],
-    kind: "automation",
-  },
-  {
-    slug: "webhooks-api-automation",
-    title: "Webhooks & API Automation",
-    description:
-      "HMAC-verified webhook ingestion, idempotency keys, and schema-validated API orchestration.",
-    href: "/build/automation#api-automation",
-    keywords: ["webhook", "api", "hmac", "idempotency"],
-    kind: "automation",
-  },
-  {
-    slug: "human-in-the-loop-automation",
-    title: "Human-in-the-Loop (HITL) Automation",
-    description:
-      "Checkpointed multi-agent automation that pauses for explicit moderator/human approval before side effects.",
-    href: "/build/automation#human-in-the-loop",
-    keywords: ["hitl", "human approval", "langgraph", "review queue"],
-    kind: "automation",
-  },
-];
+export const AUTOMATION_SEARCH_INDEX: BuildSearchItem[] = AUTOMATION_BLUEPRINTS.map((bp) => ({
+  slug: bp.slug,
+  title: bp.title,
+  description: bp.shortDescription,
+  href: `/build/automation/${bp.slug}`,
+  keywords: [
+    bp.slug.replace(/-/g, " "),
+    bp.category.toLowerCase(),
+    bp.difficulty,
+    ...bp.requiredTools.map((t) => t.name.toLowerCase()),
+    ...bp.videoTopics.map((v) => v.toLowerCase()),
+    "automation",
+    "blueprint",
+  ],
+  kind: "automation",
+}));
 
 function scoreTextMatch(qLower: string, title: string, body: string, bonus = 0): number {
   if (!qLower) return 10 + bonus;
