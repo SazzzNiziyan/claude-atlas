@@ -6,6 +6,7 @@ import { reviewQueues, submissions } from "@/db/schema";
 import { hasPermission, recordAuditLog } from "@/lib/rbac";
 import { slugify } from "@/lib/utils";
 import { errorResponse } from "@/lib/api-errors";
+import { limitUserAction } from "@/lib/rate-limit";
 
 const submissionSchema = z.object({
   submissionType: z.enum(["skill", "plugin", "mcp", "connector", "agent", "workflow"]),
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
+  const limited = await limitUserAction(session.user.id, "submission");
+  if (limited) return limited;
   if (!hasPermission(session.user.permissions, "tool:submit")) {
     return NextResponse.json({ error: "Missing tool:submit permission" }, { status: 403 });
   }

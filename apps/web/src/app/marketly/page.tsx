@@ -114,7 +114,10 @@ export default async function MarketlyHomepage({
 }) {
   const params = await searchParams;
   const hasFilters = Boolean(
-    params.q ||
+    params.section ||
+      params.group ||
+      params.category ||
+      params.q ||
       (params.type && params.type !== "all") ||
       (params.origin && params.origin !== "all") ||
       (params.difficulty && params.difficulty !== "all") ||

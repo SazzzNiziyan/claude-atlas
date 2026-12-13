@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { ratings, reviews, tools } from "@/db/schema";
 import { errorResponse } from "@/lib/api-errors";
+import { limitUserAction } from "@/lib/rate-limit";
 
 const reviewSchema = z.object({
   toolId: z.string().uuid(),
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
+  const limited = await limitUserAction(session.user.id, "review");
+  if (limited) return limited;
 
   const parsed = reviewSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

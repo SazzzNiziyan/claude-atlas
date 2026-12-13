@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { comments } from "@/db/schema";
 import { errorResponse } from "@/lib/api-errors";
 import { reportComment } from "@/lib/comment-reports";
+import { limitUserAction } from "@/lib/rate-limit";
 
 const commentSchema = z
   .object({
@@ -30,6 +31,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
+  const limited = await limitUserAction(session.user.id, "comment");
+  if (limited) return limited;
 
   const parsed = commentSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -88,6 +91,8 @@ export async function PATCH(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
+  const limited = await limitUserAction(session.user.id, "report");
+  if (limited) return limited;
 
   const parsed = reportSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

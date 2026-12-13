@@ -75,3 +75,25 @@ export async function rateLimit(
 export function resetRateLimitsForTests(): void {
   memory.clear();
 }
+
+/** Per-user write limits for user-generated content (spam/abuse control). */
+export const UGC_LIMITS = {
+  comment: { limit: 20, windowSeconds: 10 * 60 },
+  report: { limit: 20, windowSeconds: 10 * 60 },
+  review: { limit: 10, windowSeconds: 60 * 60 },
+  submission: { limit: 10, windowSeconds: 60 * 60 },
+} as const;
+
+/** Returns a 429 response when the user exceeded the action's limit, else null. */
+export async function limitUserAction(
+  userId: string,
+  action: keyof typeof UGC_LIMITS,
+): Promise<Response | null> {
+  const { limit, windowSeconds } = UGC_LIMITS[action];
+  const result = await rateLimit(`ugc:${action}:${userId}`, limit, windowSeconds);
+  if (result.allowed) return null;
+  return Response.json(
+    { error: "Too many requests. Please try again later." },
+    { status: 429, headers: { "Retry-After": String(result.retryAfterSeconds) } },
+  );
+}

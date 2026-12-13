@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { errorResponse } from "@/lib/api-errors";
 import { reportComment } from "@/lib/comment-reports";
+import { limitUserAction } from "@/lib/rate-limit";
 
 const reportSchema = z.object({
   commentId: z.string().uuid(),
@@ -14,6 +15,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
+  const limited = await limitUserAction(session.user.id, "report");
+  if (limited) return limited;
 
   const parsed = reportSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

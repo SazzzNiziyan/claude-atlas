@@ -72,9 +72,13 @@ import { clearMarketlyCache, queryDirectory } from "@/lib/marketly/directory";
 import { deriveMetrics } from "@/lib/marketly/metrics";
 import {
   buildMarketlyHref,
+  buildMarketplaceHref,
+  DEFAULT_STATE,
   headingFor,
+  parseDiscoverState,
   parseMarketlySearchParams,
   resolveMarketlyPath,
+  type MarketlyState,
 } from "@/lib/marketly/params";
 import { computeAtlasScore, RANKING_WEIGHTS } from "@/lib/marketly/ranking";
 import {
@@ -171,12 +175,15 @@ describe("Marketly URL model", () => {
   });
 
   it("parses search params defensively", () => {
-    expect(parseMarketlySearchParams({ sort: "DROP TABLE", origin: "x", page: "-4" })).toEqual({
+    expect(parseMarketlySearchParams({ sort: "DROP TABLE", origin: "x", page: "-4", surface: "<x>" })).toEqual({
       q: "",
       sort: "quality",
       origin: "all",
+      difficulty: "all",
+      surface: "all",
       page: 1,
     });
+    expect(parseMarketlySearchParams({ sort: "rating" }).sort).toBe("quality"); // legacy /discover value
     expect(parseMarketlySearchParams({ q: "a".repeat(500), page: "99999999" }).q).toHaveLength(200);
     expect(parseMarketlySearchParams({ page: "99999999" }).page).toBe(10_000);
   });
@@ -218,39 +225,121 @@ describe("Marketly metrics, trust and ranking", () => {
   });
 });
 
-describe("Marketly directory queries", () => {
+describe("Browse All (/discover) URL state", () => {
+  it("parses section, group and category query parameters", () => {
+    expect(parseDiscoverState({ section: "plugins" })).toMatchObject({ section: "plugins", group: null, category: null });
+    expect(parseDiscoverState({ section: "plugins", group: "code" })).toMatchObject({ group: "code", category: null });
+    expect(parseDiscoverState({ section: "plugins", group: "code", category: "frontend-ui" })).toMatchObject({
+      section: "plugins",
+      group: "code",
+      category: "frontend-ui",
+    });
+    // A category alone implies its group.
+    expect(parseDiscoverState({ section: "plugins", category: "frontend-ui" })).toMatchObject({ group: "code" });
+    expect(parseDiscoverState({})).toMatchObject({ section: null });
+  });
+
+  it("maps legacy ?type= links to the matching section", () => {
+    expect(parseDiscoverState({ type: "mcp" })).toMatchObject({ section: "mcp", category: null });
+    expect(parseDiscoverState({ type: "documentation" })).toMatchObject({
+      section: "others",
+      group: "learning",
+      category: "documentation",
+    });
+  });
+
+  it("rejects invalid or mismatched taxonomy parameters", () => {
+    expect(parseDiscoverState({ section: "nope" })).toBeNull();
+    expect(parseDiscoverState({ section: "plugins", group: "languages" })).toBeNull(); // Skills-only group
+    expect(parseDiscoverState({ section: "plugins", group: "code", category: "python" })).toBeNull();
+    expect(parseDiscoverState({ group: "code" })).toBeNull(); // group without section
+    expect(parseDiscoverState({ type: "bogus" })).toBeNull();
+  });
+
+  it("builds equivalent URLs for both entry points", () => {
+    const state = { section: "plugins" as const, group: "code", category: "frontend-ui", sort: "popular" as const };
+    expect(buildMarketplaceHref("discover", state)).toBe(
+      "/discover?section=plugins&group=code&category=frontend-ui&sort=popular",
+    );
+    expect(buildMarketplaceHref("marketly", state)).toBe("/marketly/plugins/code/frontend-ui?sort=popular");
+    expect(buildMarketplaceHref("discover", {})).toBe("/discover");
+    // Round trip: the /discover URL parses back to the same taxonomy state.
+    const url = new URL(buildMarketplaceHref("discover", state), "https://x.test");
+    expect(parseDiscoverState(Object.fromEntries(url.searchParams))).toMatchObject(state);
+  });
+});
+
+const query = (overrides: Partial<MarketlyState>): MarketlyState => ({ ...DEFAULT_STATE, ...overrides });
+
+describe("Marketly directory queries (shared by /marketly and /discover)", () => {
   beforeEach(() => clearMarketlyCache());
 
   it("returns only resources of the selected section", async () => {
-    const r = await queryDirectory({ section: "mcp", sort: "quality", origin: "all", page: 1 });
+    const r = await queryDirectory(query({ section: "mcp" }));
     expect(r.entries.map((e) => e.tool.toolType)).toEqual(["mcp", "mcp"]);
-    expect(r.sectionTotal).toBe(2);
+    expect(r.taxonomyCounts.mcp.total).toBe(2);
+  });
+
+  it("returns every section when no section is selected", async () => {
+    const r = await queryDirectory(query({ section: null }));
+    expect(r.totalCount).toBe(FIXTURES.length);
+    expect(r.catalogTotal).toBe(FIXTURES.length);
+    const sum = Object.values(r.taxonomyCounts).reduce((n, c) => n + c.total, 0);
+    expect(sum).toBe(FIXTURES.length);
   });
 
   it("filters by nested category and by group", async () => {
-    const cat = await queryDirectory({ section: "skills", group: "code", category: "databases", sort: "quality", origin: "all", page: 1 });
+    const cat = await queryDirectory(query({ section: "skills", group: "code", category: "databases" }));
     expect(cat.entries.map((e) => e.tool.slug)).toEqual(["pg-skill"]);
-    const grp = await queryDirectory({ section: "skills", group: "code", sort: "quality", origin: "all", page: 1 });
+    const grp = await queryDirectory(query({ section: "skills", group: "code" }));
     expect(grp.entries.map((e) => e.tool.slug).sort()).toEqual(["pg-skill", "react-skill"]);
+    expect(grp.totalCount).toBe(grp.taxonomyCounts.skills.groupCounts.code);
   });
 
-  it("searches and filters by publisher origin", async () => {
-    const q = await queryDirectory({ section: "skills", q: "postgres", sort: "quality", origin: "all", page: 1 });
+  it("never drops a resource from a category it matches", async () => {
+    const { listPublishedTools } = await import("@/lib/catalog");
+    const multi = makeTool({
+      slug: "multi",
+      name: "Everything",
+      toolType: "plugin",
+      description:
+        "React frontend, Postgres database, Docker deploy, Sentry monitoring, security scanning, Slack messaging, Stripe payments and Figma design.",
+    });
+    vi.mocked(listPublishedTools).mockImplementation(async (f?: { toolTypes?: string[] }) => {
+      const tools = [...FIXTURES, multi].filter((t) => !f?.toolTypes || f.toolTypes.includes(t.toolType));
+      return { tools, totalCount: tools.length, page: 1, totalPages: 1, dbConnected: true };
+    });
+    clearMarketlyCache();
+    const matched = classifyTool(multi).matches.map((m) => m.slug);
+    expect(matched.length).toBeGreaterThan(4);
+    for (const category of matched) {
+      const r = await queryDirectory(query({ section: "plugins", category, group: null }));
+      expect(r.entries.map((e) => e.tool.slug)).toContain("multi");
+      expect(r.totalCount).toBe(r.taxonomyCounts.plugins.categoryCounts[category]);
+    }
+  });
+
+  it("searches and filters by publisher, difficulty and surface", async () => {
+    const q = await queryDirectory(query({ section: "skills", q: "postgres" }));
     expect(q.entries.map((e) => e.tool.slug)).toEqual(["pg-skill"]);
-    const off = await queryDirectory({ section: "skills", sort: "quality", origin: "official", page: 1 });
+    const off = await queryDirectory(query({ section: "skills", origin: "official" }));
     expect(off.entries.every((e) => e.tool.isOfficial)).toBe(true);
+    const adv = await queryDirectory(query({ section: null, difficulty: "advanced" }));
+    expect(adv.totalCount).toBe(0);
+    const surf = await queryDirectory(query({ section: null, surface: "claude_code" }));
+    expect(surf.totalCount).toBe(0);
   });
 
   it("disables sorts without reliable data and falls back to quality", async () => {
-    const skills = await queryDirectory({ section: "skills", sort: "installed", origin: "all", page: 1 });
+    const skills = await queryDirectory(query({ section: "skills", sort: "installed" }));
     expect(skills.sortAvailability).toMatchObject({ installed: false, popular: false, updated: false, quality: true });
-    const mcp = await queryDirectory({ section: "mcp", sort: "installed", origin: "all", page: 1 });
+    const mcp = await queryDirectory(query({ section: "mcp", sort: "installed" }));
     expect(mcp.sortAvailability.installed).toBe(true);
     expect(mcp.entries[0].tool.slug).toBe("pg-mcp");
   });
 
   it("clamps out-of-range pages", async () => {
-    const r = await queryDirectory({ section: "others", sort: "quality", origin: "all", page: 999 });
+    const r = await queryDirectory(query({ section: "others", page: 999 }));
     expect(r.page).toBe(1);
     expect(r.totalCount).toBe(2);
   });

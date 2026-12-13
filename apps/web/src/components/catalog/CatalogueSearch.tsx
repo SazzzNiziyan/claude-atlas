@@ -4,34 +4,41 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, List, Loader2, Search, X } from "lucide-react";
 import { Select } from "@/components/ui/primitives";
+import {
+  buildMarketplaceHref,
+  MARKETLY_SORT_HINTS,
+  MARKETLY_SORT_LABELS,
+  MARKETLY_SORTS,
+  type MarketlySort,
+  type MarketlyState,
+  type MarketplaceMode,
+} from "@/lib/marketly/params";
 import { cn } from "@/lib/utils";
 
 const SUGGESTION_QUERIES = ["MCP", "Claude Code", "RAG", "GitHub", "Playwright", "n8n"];
 
 export interface CatalogueSearchProps {
-  initialQuery: string;
-  initialSort: string;
-  currentType: string;
-  currentOrigin: string;
-  currentDifficulty: string;
-  currentSurface: string;
+  mode: MarketplaceMode;
+  state: MarketlyState;
+  sortAvailability: Record<MarketlySort, boolean>;
+  placeholder?: string;
   viewMode: "grid" | "list";
   onViewModeChange: (mode: "grid" | "list") => void;
 }
 
 export function CatalogueSearch({
-  initialQuery,
-  initialSort,
-  currentType,
-  currentOrigin,
-  currentDifficulty,
-  currentSurface,
+  mode,
+  state,
+  sortAvailability,
+  placeholder = "Search Skills, Plugins, MCP servers, SDKs, or docs...",
   viewMode,
   onViewModeChange,
 }: CatalogueSearchProps) {
   const router = useRouter();
+  const initialQuery = state.q;
+  const initialSort = sortAvailability[state.sort] ? state.sort : "quality";
   const [query, setQuery] = useState(initialQuery);
-  const [sort, setSort] = useState(initialSort);
+  const [sort, setSort] = useState<string>(initialSort);
   const [isNavigating, setIsNavigating] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -45,6 +52,10 @@ export function CatalogueSearch({
     setSort(initialSort);
     setIsNavigating(false);
   }, [initialSort]);
+
+  useEffect(() => () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+  }, []);
 
   useEffect(() => {
     function handleSlashKey(e: KeyboardEvent) {
@@ -64,16 +75,10 @@ export function CatalogueSearch({
   }, []);
 
   function navigateWithParams(nextQ: string, nextSort: string) {
-    const sp = new URLSearchParams();
-    if (nextQ.trim()) sp.set("q", nextQ.trim());
-    if (currentType !== "all") sp.set("type", currentType);
-    if (currentOrigin !== "all") sp.set("origin", currentOrigin);
-    if (currentDifficulty !== "all") sp.set("difficulty", currentDifficulty);
-    if (currentSurface !== "all") sp.set("surface", currentSurface);
-    if (nextSort && nextSort !== "popular") sp.set("sort", nextSort);
-    const qs = sp.toString();
     setIsNavigating(true);
-    router.push(qs ? `/discover?${qs}` : "/discover");
+    router.push(
+      buildMarketplaceHref(mode, state, { q: nextQ, sort: nextSort as MarketlySort, page: 1 }),
+    );
   }
 
   function handleQueryChange(val: string) {
@@ -122,7 +127,8 @@ export function CatalogueSearch({
             type="search"
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
-            placeholder="Search Skills, Plugins, MCP servers, SDKs, or docs..."
+            maxLength={200}
+            placeholder={placeholder}
             aria-label="Search ecosystem resources"
             className="h-11 w-full rounded-xl border border-edge-strong bg-surface pr-20 pl-10 text-sm text-ink placeholder:text-ink-subtle transition-colors focus:border-accent focus:outline-none"
           />
@@ -156,11 +162,15 @@ export function CatalogueSearch({
             aria-label="Sort resources"
             value={sort}
             onChange={(e) => handleSortChange(e.target.value)}
-            className="h-11 min-w-[165px] rounded-xl border-edge-strong"
+            className="h-11 min-w-[180px] rounded-xl border-edge-strong"
+            title={MARKETLY_SORT_HINTS[(sortAvailability[sort as MarketlySort] ? sort : "quality") as MarketlySort]}
           >
-            <option value="popular">Popular / Featured</option>
-            <option value="rating">Highest Rated</option>
-            <option value="recent">Recently Verified</option>
+            {MARKETLY_SORTS.map((opt) => (
+              <option key={opt} value={opt} disabled={!sortAvailability[opt]}>
+                {MARKETLY_SORT_LABELS[opt]}
+                {!sortAvailability[opt] ? " (no reliable data yet)" : ""}
+              </option>
+            ))}
           </Select>
 
           <div
@@ -199,6 +209,8 @@ export function CatalogueSearch({
           </div>
         </div>
       </form>
+
+      <p className="text-[11px] text-ink-subtle">{MARKETLY_SORT_HINTS[(sortAvailability[sort as MarketlySort] ? sort : "quality") as MarketlySort]}</p>
 
       {/* Suggestion Chips when query is empty */}
       {!query && (

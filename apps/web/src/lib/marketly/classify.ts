@@ -3,8 +3,9 @@
  *
  * Topic sections (Skills, MCP Servers, Plugins) use keyword rules from
  * taxonomy.ts matched against a resource's name, tags, tagline and description.
- * Matches in the name or tags count double. A resource can belong to several
- * categories; only the strongest MAX_CATEGORIES are kept to limit noise. The
+ * Matches in the name or tags count double. A resource belongs to every category
+ * it matches (so category filters never drop it); UIs show the strongest
+ * DISPLAY_CATEGORIES. The
  * "Others" section is classified strictly by resource type.
  *
  * This is automated rule-based tagging, not editorial review; the UI says so.
@@ -19,7 +20,8 @@ import {
   type MarketlySectionId,
 } from "@/lib/marketly/taxonomy";
 
-export const MAX_CATEGORIES = 4;
+/** How many categories cards display; filtering always uses every match. */
+export const DISPLAY_CATEGORIES = 3;
 
 export type ClassifiableTool = Pick<CatalogTool, "name" | "tagline" | "description" | "tags" | "toolType">;
 
@@ -104,8 +106,7 @@ export function classifyTool(tool: ClassifiableTool): { section: MarketlySection
     .map((slug) => scoreCategory(slug, strong, weak, tags))
     .filter((m): m is CategoryMatch => m !== null)
     // Stable: higher score first, then taxonomy order.
-    .sort((a, b) => b.score - a.score || order.indexOf(a.slug) - order.indexOf(b.slug))
-    .slice(0, MAX_CATEGORIES);
+    .sort((a, b) => b.score - a.score || order.indexOf(a.slug) - order.indexOf(b.slug));
 
   if (matches.length === 0) {
     return { section: sectionId, matches: [{ slug: UNCATEGORIZED, score: 0, matchedTerms: [] }] };
