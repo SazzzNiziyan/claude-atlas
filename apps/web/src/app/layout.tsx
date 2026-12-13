@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
 import { auth } from "@/auth";
+import { FloatingAssistantWidget } from "@/components/assistant/FloatingAssistantWidget";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
@@ -96,6 +97,7 @@ export default async function RootLayout({
             {children}
           </main>
           <SiteFooter />
+          <FloatingAssistantWidget />
         </ThemeProvider>
       </body>
     </html>

@@ -11,6 +11,7 @@ import {
   Search,
   ShieldCheck,
 } from "lucide-react";
+import { DropletStarIcon } from "@/components/assistant/DropletStarIcon";
 import { ThemeSelector } from "@/components/theme/ThemeProvider";
 import {
   isPrimaryDestinationActive,
@@ -88,6 +89,24 @@ export function NavigationDrawer({
                 <span>Search tools, courses &amp; videos...</span>
               </button>
             </div>
+
+            <Link
+              href="/assistant"
+              onClick={onClose}
+              aria-current={pathname === "/assistant" || pathname.startsWith("/assistant/") ? "page" : undefined}
+              className={cn(
+                "group flex min-h-10 items-center justify-between gap-2 rounded-lg border px-3 text-sm font-semibold transition-colors duration-150",
+                pathname === "/assistant" || pathname.startsWith("/assistant/")
+                  ? "border-accent-border bg-accent-soft text-accent-text"
+                  : "border-edge bg-surface-secondary text-ink hover:border-edge-strong hover:bg-surface-hover",
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <DropletStarIcon size={17} className="text-accent-text" />
+                <span>AI Assistant</span>
+              </span>
+              <span className="text-[11px] font-normal text-ink-muted">RAG &amp; Citations</span>
+            </Link>
 
             <nav aria-label="Primary sections" className="space-y-1.5">
               {PRIMARY_NAV_ITEMS.map((item) => {

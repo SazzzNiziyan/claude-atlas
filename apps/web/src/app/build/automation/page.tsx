@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Clock, Layers, ShieldCheck, Wrench, Workflow } from "lucide-react";
 import { auth } from "@/auth";
+import { OpenAssistantButton } from "@/components/assistant/OpenAssistantButton";
 import { AUTOMATION_ICON_MAP } from "@/components/automation/AutomationIcons";
 import { WorkflowVisualizer } from "@/components/interactive/WorkflowVisualizer";
 import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
@@ -74,6 +75,10 @@ export default async function BuildAutomationStudioPage() {
             >
               Browse Automation Tools
             </Link>
+            <OpenAssistantButton
+              label="Ask AI Assistant"
+              prefillQuery="Which automation blueprint should I use for webhooks and human-in-the-loop approval?"
+            />
           </>
         }
         sectionNav="build"

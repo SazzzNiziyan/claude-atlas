@@ -12,6 +12,7 @@ __pycache__/
 
 # Next.js & Sanity
 apps/web/.next/
+apps/web/.next-dev/
 apps/web/out/
 apps/web/drizzle-generated/
 apps/sanity/dist/

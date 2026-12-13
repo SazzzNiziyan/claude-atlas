@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: buildCanonicalUrl("/"), lastModified: now, changeFrequency: "daily", priority: 1.0 },
     { url: buildCanonicalUrl("/marketly"), lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: buildCanonicalUrl("/assistant"), lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: buildCanonicalUrl("/discover"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: buildCanonicalUrl("/learn"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: buildCanonicalUrl("/build"), lastModified: now, changeFrequency: "weekly", priority: 0.9 },

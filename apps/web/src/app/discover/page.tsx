@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OpenAssistantButton } from "@/components/assistant/OpenAssistantButton";
 import { CatalogueRightRail } from "@/components/catalog/CatalogueLayout";
 import { CatalogueResultsShell } from "@/components/catalog/CatalogueResultsShell";
 import { TOOL_TYPE_META } from "@/components/catalog/tool-type-meta";
@@ -112,6 +113,11 @@ export default async function DiscoverPage({
             >
               Compare Tools
             </Link>
+            <OpenAssistantButton
+              label="Ask AI Assistant"
+              prefillQuery="Which MCP server or skill is best for my project?"
+              className="text-xs"
+            />
             {activeMeta && (
               <Link
                 href="/discover"

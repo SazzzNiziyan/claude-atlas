@@ -4,9 +4,26 @@ import { auth } from "@/auth";
 import { getClientIp } from "@/lib/client-ip";
 import { GENAI_TIMEOUT_MS, internalServiceToken } from "@/lib/internal-service";
 
+const VALID_SOURCE_FILTERS = new Set([
+  "tool_entry",
+  "sanity_tutorial",
+  "youtube_video",
+  "workflow",
+  "official_doc",
+]);
+
 const bodySchema = z.object({
-  query: z.string().min(2).max(8000),
-  source_type_filter: z.string().nullable().optional(),
+  query: z
+    .string()
+    .trim()
+    .min(2, "Please enter at least 2 characters for your question.")
+    .max(8000, "Query exceeds maximum length of 8000 characters."),
+  source_type_filter: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .transform((val) => (val && VALID_SOURCE_FILTERS.has(val) ? val : null)),
 });
 
 export async function POST(request: Request) {
@@ -14,8 +31,13 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0]?.message ?? "Invalid query payload.";
     return NextResponse.json(
-      { error: "Invalid query payload.", details: parsed.error.flatten() },
+      {
+        error: "INVALID_QUERY_PAYLOAD",
+        detail: { message: firstIssue },
+        details: parsed.error.flatten(),
+      },
       { status: 400 },
     );
   }

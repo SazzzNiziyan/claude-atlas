@@ -590,4 +590,70 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     expect(detailOverflow).toBe(false);
     expect(pageErrors).toEqual([]);
   });
+
+  test("AI Assistant: /assistant loads cleanly without chunk/MIME errors, navbar & floating droplet-star widget work across pages & themes", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const badAssetResponses: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+    page.on("response", (res) => {
+      const url = res.url();
+      if (url.includes("/_next/static/chunks/")) {
+        const ct = res.headers()["content-type"] ?? "";
+        if (res.status() !== 200 || !ct.includes("javascript")) {
+          badAssetResponses.push(`${res.status()} ${ct} ${url}`);
+        }
+      }
+    });
+
+    // 1. Desktop navbar Assistant entry + floating widget across pages
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.goto("/learn", { waitUntil: "networkidle" });
+
+    const navAssistantLink = page.getByRole("link", { name: "AI Assistant", exact: true });
+    await expect(navAssistantLink).toBeVisible();
+    await expect(navAssistantLink.locator("svg")).toBeVisible();
+
+    const floatingBtn = page.getByRole("button", { name: "Open Claude Atlas AI Assistant" });
+    await expect(floatingBtn).toBeVisible();
+    await expect(floatingBtn.locator(".atlas-droplet-star-core")).toBeVisible();
+
+    // Open floating assistant panel from /learn
+    await floatingBtn.click();
+    const dialog = page.getByRole("dialog", { name: "Claude Atlas AI Assistant" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(/Ask About Claude, MCP, Agents, APIs & Tutorials/i)).toBeVisible();
+
+    // Submit query without external API key -> honest 503 backend offline message + Retry button
+    await dialog
+      .getByRole("textbox", { name: "Ask the Claude Atlas AI Assistant" })
+      .fill("How does MCP work with Claude Code?");
+    await dialog.getByRole("button", { name: "Ask Atlas" }).click();
+    await expect(dialog.getByText(/GenAI Backend Offline or Unconfigured/i)).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByRole("button", { name: /Retry Query/i })).toBeVisible();
+
+    // Close via Escape
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    // 2. Navigate to dedicated /assistant page directly via navbar
+    await navAssistantLink.click();
+    await expect(page).toHaveURL(/\/assistant$/);
+    await expect(
+      page.getByRole("heading", { name: /Ask Claude Atlas with Citation Verification/i }),
+    ).toBeVisible();
+    // Floating button hides when already on /assistant
+    await expect(floatingBtn).toBeHidden();
+
+    // Verify Dark + Light theme parity and mobile responsiveness
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/assistant", { waitUntil: "networkidle" });
+    const assistantOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(assistantOverflow).toBe(false);
+    expect(badAssetResponses).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

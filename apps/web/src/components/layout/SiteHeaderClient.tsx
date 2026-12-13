@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { DropletStarIcon } from "@/components/assistant/DropletStarIcon";
 import { NavigationDrawer } from "@/components/layout/NavigationDrawer";
 import {
   isPrimaryDestinationActive,
@@ -137,7 +138,7 @@ export function SiteHeaderClient({
 
         <div
           className={cn(
-            "relative mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 transition-[height] duration-200 ease-out sm:px-6 lg:px-8",
+            "relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 transition-[height] duration-200 ease-out sm:px-6 lg:gap-3 lg:px-8",
             scrolled ? "h-12" : "h-14",
           )}
         >
@@ -171,7 +172,7 @@ export function SiteHeaderClient({
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative inline-flex h-9 items-center whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-2",
+                      "relative inline-flex h-9 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:active:scale-100 lg:px-3.5 focus-visible:outline-2",
                       active
                         ? "text-ink"
                         : "text-ink-muted hover:bg-surface-hover hover:text-ink",
@@ -202,7 +203,7 @@ export function SiteHeaderClient({
           </LayoutGroup>
 
           {/* Right: Global Search Overlay Trigger, Theme, Submit, Auth & Mobile Drawer Toggle */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 lg:gap-2">
             <button
               ref={searchTriggerRef}
               type="button"
@@ -210,7 +211,7 @@ export function SiteHeaderClient({
               aria-controls="global-search-dialog"
               aria-label="Search Claude Atlas"
               onClick={() => openSearch()}
-              className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-edge bg-surface px-2.5 text-xs font-medium text-ink-muted transition-[background-color,border-color,color,transform] duration-150 ease-out hover:border-edge-strong hover:bg-surface-hover hover:text-ink active:scale-[0.98] motion-reduce:active:scale-100 lg:px-3 cursor-pointer"
+              className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-edge bg-surface px-2 text-xs font-medium text-ink-muted transition-[background-color,border-color,color,transform] duration-150 ease-out hover:border-edge-strong hover:bg-surface-hover hover:text-ink active:scale-[0.98] motion-reduce:active:scale-100 lg:px-3 cursor-pointer"
             >
               <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden lg:inline">Search</span>
@@ -218,6 +219,21 @@ export function SiteHeaderClient({
                 Ctrl K
               </kbd>
             </button>
+
+            <Link
+              href="/assistant"
+              aria-label="AI Assistant"
+              aria-current={pathname === "/assistant" || pathname.startsWith("/assistant/") ? "page" : undefined}
+              className={cn(
+                "group hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:active:scale-100 md:inline-flex lg:px-3",
+                pathname === "/assistant" || pathname.startsWith("/assistant/")
+                  ? "border-accent-border bg-accent-soft text-accent-text"
+                  : "border-edge bg-surface text-ink-muted hover:border-edge-strong hover:bg-surface-hover hover:text-ink",
+              )}
+            >
+              <DropletStarIcon size={15} className="text-accent-text" />
+              <span className="hidden lg:inline">Assistant</span>
+            </Link>
 
             <div className="hidden sm:inline-flex">
               <ThemeSelector variant="compact" />

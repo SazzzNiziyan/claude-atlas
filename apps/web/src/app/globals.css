@@ -188,3 +188,116 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================================
+   Droplet-to-Star AI Assistant Icon Animation
+   ============================================================================ */
+
+@keyframes atlas-droplet-to-star-morph {
+  0%,
+  48% {
+    d: path("M 12 3.8 C 13.0 9.0 15.0 11.0 20.2 12.0 C 15.0 13.0 13.0 15.0 12.0 20.2 C 11.0 15.0 9.0 13.0 3.8 12.0 C 9.0 11.0 11.0 9.0 12 3.8 Z");
+    transform: translateY(0px) scale(1);
+    opacity: 1;
+  }
+  56% {
+    d: path("M 12 1.8 C 12.6 4.4 15.6 7.0 15.6 9.3 C 15.6 11.4 14.0 12.8 12 12.8 C 10.0 12.8 8.4 11.4 8.4 9.3 C 8.4 7.0 11.4 4.4 12 1.8 Z");
+    transform: translateY(-1.5px) scale(0.95);
+    opacity: 0.96;
+  }
+  68% {
+    d: path("M 12 6.8 C 12.9 9.2 16.2 11.4 16.2 13.6 C 16.2 15.6 14.3 17.0 12 17.0 C 9.7 17.0 7.8 15.6 7.8 13.6 C 7.8 11.4 11.1 9.2 12 6.8 Z");
+    transform: translateY(1px) scale(1.02, 0.92);
+    opacity: 1;
+  }
+  79% {
+    d: path("M 12 1.8 C 13.2 8.2 15.8 10.8 22.2 12.0 C 15.8 13.2 13.2 15.8 12.0 22.2 C 10.8 15.8 8.2 13.2 1.8 12.0 C 8.2 10.8 10.8 8.2 12 1.8 Z");
+    transform: translateY(0px) scale(1.04);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    d: path("M 12 3.8 C 13.0 9.0 15.0 11.0 20.2 12.0 C 15.0 13.0 13.0 15.0 12.0 20.2 C 11.0 15.0 9.0 13.0 3.8 12.0 C 9.0 11.0 11.0 9.0 12 3.8 Z");
+    transform: translateY(0px) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes atlas-droplet-ripple {
+  0%,
+  65% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  72% {
+    transform: scale(0.75);
+    opacity: 0.55;
+  }
+  88%,
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+@keyframes atlas-star-sparkle {
+  0%,
+  72% {
+    transform: scale(0.35) rotate(0deg);
+    opacity: 0;
+  }
+  81% {
+    transform: scale(1.1) rotate(20deg);
+    opacity: 0.95;
+  }
+  94%,
+  100% {
+    transform: scale(0.4) rotate(45deg);
+    opacity: 0;
+  }
+}
+
+.atlas-droplet-star-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: atlas-droplet-to-star-morph 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.atlas-droplet-star-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: atlas-droplet-ripple 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.atlas-droplet-star-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: atlas-star-sparkle 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.group:hover .atlas-droplet-star-core,
+.atlas-droplet-star-interactive:hover .atlas-droplet-star-core {
+  animation-duration: 3.2s;
+}
+
+.group:hover .atlas-droplet-star-ripple,
+.atlas-droplet-star-interactive:hover .atlas-droplet-star-ripple {
+  animation-duration: 3.2s;
+}
+
+.group:hover .atlas-droplet-star-sparkle,
+.atlas-droplet-star-interactive:hover .atlas-droplet-star-sparkle {
+  animation-duration: 3.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-droplet-star-core,
+  .atlas-droplet-star-ripple,
+  .atlas-droplet-star-sparkle {
+    animation: none !important;
+  }
+  .atlas-droplet-star-ripple,
+  .atlas-droplet-star-sparkle {
+    opacity: 0 !important;
+  }
+}

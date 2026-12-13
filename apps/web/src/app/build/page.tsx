@@ -16,6 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 import { auth } from "@/auth";
+import { OpenAssistantButton } from "@/components/assistant/OpenAssistantButton";
 import { BuildTopologyLazy } from "@/components/build/BuildTopologyLazy";
 import { NewToClaudeOnboarding } from "@/components/build/NewToClaudeOnboarding";
 import { SectionNav } from "@/components/layout/SectionNav";
@@ -71,6 +72,10 @@ export default async function BuildHubPage() {
               <Wrench className="h-4 w-4 text-terracotta" />
               Builder Utilities
             </Link>
+            <OpenAssistantButton
+              label="Ask AI Assistant"
+              prefillQuery="How do I connect Claude Code to an MCP server and build an AI agent?"
+            />
           </div>
         </div>
         <SectionNav section="build" />

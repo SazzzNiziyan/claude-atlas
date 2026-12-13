@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpen, Clock, ExternalLink, GraduationCap, Newspaper, PlayCircle, Sparkles } from "lucide-react";
 import { auth } from "@/auth";
+import { OpenAssistantButton } from "@/components/assistant/OpenAssistantButton";
 import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { LearnSearchClient } from "@/components/learn/LearnSearchClient";
 import { Badge, Card } from "@/components/ui/primitives";
@@ -68,6 +69,10 @@ export default async function LearnPage({
               <Sparkles className="h-4 w-4 text-accent-text" aria-hidden="true" />
               Prompt Mastery
             </Link>
+            <OpenAssistantButton
+              label="Ask AI Assistant"
+              prefillQuery="Recommend a learning path for Claude Code and MCP servers."
+            />
           </>
         }
         sectionNav="learn"
