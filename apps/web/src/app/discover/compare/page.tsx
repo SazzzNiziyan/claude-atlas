@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, Minus } from "lucide-react";
-import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
+import { Card } from "@/components/ui/primitives";
 import { listPublishedTools } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -33,25 +34,19 @@ export default async function CompareToolsPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
+      <SectionHeroBanner
+        breadcrumbs={[
           { label: "Home", href: "/" },
-          { label: "Marketly", href: "/discover" },
+          { label: "Marketly", href: "/marketly" },
+          { label: "Browse", href: "/discover" },
           { label: "Compare Tools" },
         ]}
+        backLink={{ label: "Back to Browse", href: "/discover" }}
+        badge="Side-by-Side Comparison"
+        title="Compare Capabilities & Surface Support"
+        description="Evaluate up to 3 ecosystem tools side by side across Claude Desktop, Claude Code, Web, Messages API, MCP, and n8n."
+        sectionNav="marketly"
       />
-
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-edge pb-6">
-        <div>
-          <Badge tone="terracotta">Side-by-Side Comparison</Badge>
-          <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
-            Compare Capabilities &amp; Surface Support
-          </h1>
-        </div>
-        <Link href="/discover" className="text-sm font-medium text-accent-text hover:underline">
-          &larr; Back to Marketly
-        </Link>
-      </div>
 
       <Card className="mt-6 p-4">
         <p className="text-xs font-medium text-ink-muted">Quick presets:</p>

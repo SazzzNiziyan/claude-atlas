@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
+import { Badge, Card } from "@/components/ui/primitives";
 import { listPublishedArticles } from "@/lib/blog";
 import { buildMetadata } from "@/lib/seo";
 
@@ -32,17 +33,19 @@ export default async function BlogTagPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
+      <SectionHeroBanner
+        breadcrumbs={[
           { label: "Home", href: "/" },
-          { label: "Blog", href: "/blog" },
+          { label: "Learn", href: "/learn" },
+          { label: "AI News & Blog", href: "/blog" },
           { label: `Tag: ${tag}` },
         ]}
+        backLink={{ label: "Back to AI News & Blog", href: "/blog" }}
+        badge="Blog Tag"
+        title={`#${tag}`}
+        description={`Articles and technical briefings tagged "${tag}" in the AI News & Blog section.`}
+        sectionNav="learn"
       />
-      <div className="border-b border-edge pb-6">
-        <Badge tone="terracotta">Tag</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">#{tag}</h1>
-      </div>
 
       {articles.length === 0 ? (
         <Card className="mt-8 p-8 text-center">

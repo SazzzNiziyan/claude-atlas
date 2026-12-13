@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { BookOpen, Clock, ExternalLink, GraduationCap } from "lucide-react";
+import { BookOpen, Clock, ExternalLink, GraduationCap, Newspaper, PlayCircle, Sparkles } from "lucide-react";
 import { auth } from "@/auth";
-import { SectionNav } from "@/components/layout/SectionNav";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { LearnSearchClient } from "@/components/learn/LearnSearchClient";
-import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { Badge, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
 import { getRelatedVideosForTopic } from "@/lib/videos";
@@ -28,19 +28,50 @@ export default async function LearnPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Learn" }]} />
-
-      <div className="border-b border-edge pb-8">
-        <Badge tone="terracotta">Education Hub</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
-          Tutorials, Courses, Learning Paths &amp; Technical Guides
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-          Editorial curriculum authored in Sanity CMS paired with PostgreSQL
-          step-by-step progress tracking and official Claude Academy course metadata.
-        </p>
-        <SectionNav section="learn" />
-      </div>
+      <SectionHeroBanner
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Learn" }]}
+        badge={
+          <>
+            <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+            Courses &amp; Academy
+          </>
+        }
+        title="Courses, Tutorials, Learning Paths & Technical Guides"
+        description="Structured AI engineering curriculum, official Claude Academy course tracks, interactive video workshops, and verified technical documentation."
+        actions={
+          <>
+            <Link
+              href="/videos/learning-paths"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              Explore Learning Paths
+            </Link>
+            <Link
+              href="/videos"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink transition-colors hover:bg-muted"
+            >
+              <PlayCircle className="h-4 w-4 text-accent-text" aria-hidden="true" />
+              YouTube Learning Hub
+            </Link>
+            <Link
+              href="/blog"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink transition-colors hover:bg-muted"
+            >
+              <Newspaper className="h-4 w-4 text-accent-text" aria-hidden="true" />
+              AI News &amp; Blog
+            </Link>
+            <Link
+              href="/mastery"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink transition-colors hover:bg-muted"
+            >
+              <Sparkles className="h-4 w-4 text-accent-text" aria-hidden="true" />
+              Prompt Mastery
+            </Link>
+          </>
+        }
+        sectionNav="learn"
+      />
 
       <LearnSearchClient />
 

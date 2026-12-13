@@ -15,14 +15,20 @@ export interface PrimaryNavDestination {
 }
 
 export const DISCOVER_SUB_ITEMS: ContextualNavItem[] = [
-  { label: "All Resources", href: "/discover", exact: true },
+  { label: "Discover", href: "/marketly", exact: true },
+  { label: "Browse All", href: "/discover", exact: true },
+  { label: "Categories", href: "/marketly#categories" },
+  { label: "Collections", href: "/products", matchPrefixes: ["/products"] },
   { label: "MCP Servers", href: "/discover?type=mcp" },
   { label: "Claude Skills", href: "/discover?type=skill" },
   { label: "Plugins", href: "/discover?type=plugin" },
-  { label: "Connectors", href: "/discover?type=connector" },
-  { label: "Agents", href: "/discover?type=agent" },
-  { label: "Claude Products", href: "/products", matchPrefixes: ["/products"] },
   { label: "Compare Tools", href: "/discover/compare", matchPrefixes: ["/discover/compare", "/marketly/compare"] },
+];
+
+export const MARKETLY_SUB_ITEMS: ContextualNavItem[] = [
+  { label: "Discover", href: "/marketly", exact: true },
+  { label: "Browse", href: "/discover", exact: true },
+  { label: "Collections", href: "/products", matchPrefixes: ["/products"] },
 ];
 
 export const LEARN_SUB_ITEMS: ContextualNavItem[] = [

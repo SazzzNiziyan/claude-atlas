@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, User } from "lucide-react";
-import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
+import { Badge, Card } from "@/components/ui/primitives";
 import { listPublishedArticles } from "@/lib/blog";
 import { buildMetadata } from "@/lib/seo";
 
@@ -34,20 +35,23 @@ export default async function BlogAuthorPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
+      <SectionHeroBanner
+        breadcrumbs={[
           { label: "Home", href: "/" },
-          { label: "Blog", href: "/blog" },
+          { label: "Learn", href: "/learn" },
+          { label: "AI News & Blog", href: "/blog" },
           { label: authorName },
         ]}
+        backLink={{ label: "Back to AI News & Blog", href: "/blog" }}
+        badge={
+          <>
+            <User className="mr-1 inline h-3 w-3" aria-hidden="true" /> Author Profile
+          </>
+        }
+        title={authorName}
+        description={authorRole}
+        sectionNav="learn"
       />
-      <div className="border-b border-edge pb-6">
-        <Badge tone="terracotta">
-          <User className="mr-1 inline h-3 w-3" /> Author Profile
-        </Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">{authorName}</h1>
-        <p className="mt-1 text-sm text-ink-muted">{authorRole}</p>
-      </div>
 
       <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {articles.map((art) => (

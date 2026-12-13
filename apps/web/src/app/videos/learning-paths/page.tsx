@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { eq } from "drizzle-orm";
+import { BookOpen, GraduationCap } from "lucide-react";
 import { auth } from "@/auth";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { LearningPathChecklist } from "@/components/videos/LearningPathChecklist";
-import { SectionNav } from "@/components/layout/SectionNav";
-import { Badge, Breadcrumbs } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { userLearningPathProgress } from "@/db/schema";
 import { listVideoLearningPaths } from "@/lib/videos";
@@ -32,25 +33,38 @@ export default async function VideoLearningPathsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <SectionHeroBanner
+        breadcrumbs={[
           { label: "Home", href: "/" },
-          { label: "Video Learning Hub", href: "/videos" },
+          { label: "Learn", href: "/learn" },
+          { label: "YouTube Learning Hub", href: "/videos" },
           { label: "Learning Paths" },
         ]}
+        backLink={{ label: "Back to YouTube Learning Hub", href: "/videos" }}
+        badge="Structured Multi-Format Curriculum"
+        title="Video-Based Learning Paths"
+        description="Combine official masterclasses, documentation, tool setup, written guides, and hands-on projects with persistent step tracking."
+        actions={
+          <>
+            <Link
+              href="/learn"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover"
+            >
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
+              Courses &amp; Academy
+            </Link>
+            <Link
+              href="/videos/topics"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
+            >
+              <BookOpen className="h-4 w-4 text-accent-text" aria-hidden="true" />
+              Browse Video Topics
+            </Link>
+          </>
+        }
+        sectionNav="learn"
       />
-
-      <div className="border-b border-edge pb-6">
-        <Badge tone="terracotta">Structured Multi-Format Curriculum</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
-          Video-Based Learning Paths
-        </h1>
-        <p className="mt-2 text-sm text-ink-muted">
-          Combine official masterclasses, documentation, tool setup, written guides, and hands-on projects.
-        </p>
-        <SectionNav section="learn" />
-      </div>
 
       <div className="mt-8 space-y-8">
         {paths.map((lp) => (

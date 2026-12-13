@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, ListVideo, PlayCircle, Search, ShieldCheck, Users } from "lucide-react";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { VideoCard } from "@/components/videos/VideoCard";
-import { SectionNav } from "@/components/layout/SectionNav";
-import { AlertBanner, Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { AlertBanner, Badge, Card } from "@/components/ui/primitives";
 import {
   listPublishedVideos,
   listVideoLearningPaths,
@@ -36,63 +36,63 @@ export default async function VideosHubPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Video Learning Hub" }]} />
-
-      {/* Editorial Header */}
-      <section className="rounded-2xl border border-edge bg-surface p-8 shadow-[var(--shadow-card)] sm:p-10">
-        <Badge tone="terracotta">Video Learning Hub</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink sm:text-5xl">
-          Curated YouTube Masterclasses, Technical Workshops &amp; Video Paths
-        </h1>
-        <p className="mt-3 max-w-3xl text-base leading-relaxed text-ink-muted">
-          Discover verified Anthropic, LangChain, n8n, and community engineering videos—cross-checked
-          against official documentation and paired with written tutorials and hands-on tools.
-        </p>
-
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href="/videos/search"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-            Search Videos &amp; Catalog
-          </Link>
-          <Link
-            href="/videos/learning-paths"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
-          >
-            <BookOpen className="h-4 w-4 text-accent-text" aria-hidden="true" />
-            Video Learning Paths
-          </Link>
-          <Link
-            href="/videos/topics"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
-          >
-            Browse Topics
-          </Link>
-          <Link
-            href="/videos/creators"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
-          >
-            <Users className="h-4 w-4 text-accent-text" aria-hidden="true" />
-            Creators
-          </Link>
-          <Link
-            href="/videos/playlists"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
-          >
-            <ListVideo className="h-4 w-4 text-accent-text" aria-hidden="true" />
-            Playlists
-          </Link>
-        </div>
-
-        {!dbConnected && (
-          <AlertBanner tone="warning" className="mt-5">
-            Database offline: displaying verified oEmbed/Atom RSS reference video catalog.
-          </AlertBanner>
-        )}
-        <SectionNav section="learn" />
-      </section>
+      <SectionHeroBanner
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Learn", href: "/learn" },
+          { label: "YouTube Learning Hub" },
+        ]}
+        backLink={{ label: "Back to Learn", href: "/learn" }}
+        badge="Video Learning Hub"
+        title="Curated YouTube Masterclasses, Technical Workshops & Video Paths"
+        description="Discover verified Anthropic, LangChain, n8n, and community engineering videos—cross-checked against official documentation and paired with written tutorials and hands-on tools."
+        actions={
+          <>
+            <Link
+              href="/videos/search"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              Search Videos &amp; Catalog
+            </Link>
+            <Link
+              href="/videos/learning-paths"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
+            >
+              <BookOpen className="h-4 w-4 text-accent-text" aria-hidden="true" />
+              Video Learning Paths
+            </Link>
+            <Link
+              href="/videos/topics"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
+            >
+              Browse Topics
+            </Link>
+            <Link
+              href="/videos/creators"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
+            >
+              <Users className="h-4 w-4 text-accent-text" aria-hidden="true" />
+              Creators
+            </Link>
+            <Link
+              href="/videos/playlists"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
+            >
+              <ListVideo className="h-4 w-4 text-accent-text" aria-hidden="true" />
+              Playlists
+            </Link>
+          </>
+        }
+        belowActions={
+          !dbConnected ? (
+            <AlertBanner tone="warning">
+              Database offline: displaying verified oEmbed/Atom RSS reference video catalog.
+            </AlertBanner>
+          ) : undefined
+        }
+        sectionNav="learn"
+      />
 
       {/* 1. Featured Videos */}
       <section className="mt-12">

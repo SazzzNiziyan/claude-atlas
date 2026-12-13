@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { PortableText } from "@portabletext/react";
+import { ArrowLeft } from "lucide-react";
 import { auth } from "@/auth";
 import { KnowledgeQuiz, type QuizQuestion } from "@/components/interactive/KnowledgeQuiz";
 import { TutorialProgressTracker } from "@/components/learn/TutorialProgressTracker";
@@ -116,13 +118,23 @@ export default async function TutorialDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "Home", href: "/" },
-          { label: "Education Hub", href: "/learn" },
-          { label: sanityDoc?.title ?? tutorial.title },
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 [&>nav]:mb-0">
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Learn", href: "/learn" },
+            { label: sanityDoc?.title ?? tutorial.title },
+          ]}
+        />
+        <Link
+          href="/learn"
+          aria-label="Back to Learn"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-edge-strong hover:bg-surface-hover hover:text-ink"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+          Back to Learn
+        </Link>
+      </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Badge tone="terracotta">{tutorial.contentType.replace("_", " ")}</Badge>
@@ -144,7 +156,7 @@ export default async function TutorialDetailPage({
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
         {/* Comfortable 65ch Reading Column */}
-        <div className="space-y-6 lg:col-span-8">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
           <Card id="overview" className="p-6 sm:p-8">
             <h2 className="font-editorial text-2xl font-semibold text-ink">
               Editorial Brief &amp; Architecture Notes

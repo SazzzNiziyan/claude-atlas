@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
+import { Badge, Card } from "@/components/ui/primitives";
 import { BLOG_CATEGORIES, listPublishedArticles } from "@/lib/blog";
 import { buildMetadata } from "@/lib/seo";
 
@@ -43,18 +44,19 @@ export default async function BlogCategoryPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
+      <SectionHeroBanner
+        breadcrumbs={[
           { label: "Home", href: "/" },
-          { label: "Blog", href: "/blog" },
+          { label: "Learn", href: "/learn" },
+          { label: "AI News & Blog", href: "/blog" },
           { label: cat.name },
         ]}
+        backLink={{ label: "Back to AI News & Blog", href: "/blog" }}
+        badge="Blog Category"
+        title={cat.name}
+        description={cat.description}
+        sectionNav="learn"
       />
-      <div className="border-b border-edge pb-6">
-        <Badge tone="terracotta">Blog Category</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">{cat.name}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-muted">{cat.description}</p>
-      </div>
 
       {articles.length === 0 ? (
         <Card className="mt-8 p-8 text-center">

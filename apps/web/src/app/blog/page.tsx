@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, Calendar, Newspaper, Search, Tag } from "lucide-react";
+import { ArrowRight, Calendar, Newspaper, PlayCircle, Search, Tag } from "lucide-react";
 import { auth } from "@/auth";
 import { RelatedContentSection } from "@/components/discovery/RelatedContentSection";
-import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
+import { Badge, Card } from "@/components/ui/primitives";
 import { BLOG_CATEGORIES, listPublishedArticles } from "@/lib/blog";
 import { listPublishedTools } from "@/lib/catalog";
 import { buildMetadata } from "@/lib/seo";
@@ -36,59 +37,75 @@ export default async function BlogHomePage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "AI News & Blog" }]} />
+      <SectionHeroBanner
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Learn", href: "/learn" },
+          { label: "AI News & Blog" },
+        ]}
+        backLink={{ label: "Back to Learn", href: "/learn" }}
+        badge={
+          <>
+            <Newspaper className="mr-1 inline h-3 w-3" aria-hidden="true" />
+            Learn · Editorial &amp; AI Newsroom
+          </>
+        }
+        title="AI News, Engineering Briefings & Analysis"
+        description="Original technical explanations, architecture deep dives, and verified industry updates with transparent source attribution."
+        actions={
+          <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <form method="GET" role="search" className="flex w-full max-w-md items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+                <input
+                  type="search"
+                  name="q"
+                  defaultValue={q}
+                  placeholder="Search articles, MCP, RAG, security..."
+                  aria-label="Search blog articles"
+                  className="h-10 w-full rounded-xl border border-edge-strong bg-elevated pr-3 pl-9 text-sm text-ink placeholder:text-ink-subtle focus:border-terracotta focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="inline-flex h-10 items-center rounded-xl bg-terracotta px-4 text-xs font-semibold text-accent-on-solid hover:bg-terracotta-dark cursor-pointer"
+              >
+                Search
+              </button>
+            </form>
 
-      <div className="border-b border-edge pb-8">
-        <Badge tone="terracotta">
-          <Newspaper className="mr-1 inline h-3 w-3" /> Editorial &amp; AI Newsroom
-        </Badge>
-        <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="font-editorial text-4xl font-semibold text-ink sm:text-5xl">
-              AI News, Engineering Briefings &amp; Analysis
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
-              Original technical explanations, architecture deep dives, and verified industry
-              updates with transparent source attribution.
-            </p>
-          </div>
-          <form method="GET" role="search" className="flex w-full max-w-sm items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-              <input
-                type="search"
-                name="q"
-                defaultValue={q}
-                placeholder="Search articles, MCP, RAG, security..."
-                aria-label="Search blog articles"
-                className="h-10 w-full rounded-xl border border-edge-strong bg-surface pr-3 pl-9 text-sm text-ink placeholder:text-ink-subtle focus:border-terracotta focus:outline-none"
-              />
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/learn"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-xs font-medium text-ink hover:bg-muted"
+              >
+                Courses &amp; Academy
+              </Link>
+              <Link
+                href="/videos"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-xs font-medium text-ink hover:bg-muted"
+              >
+                <PlayCircle className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+                YouTube Learning Hub
+              </Link>
             </div>
-            <button
-              type="submit"
-              className="inline-flex h-10 items-center rounded-xl bg-terracotta px-4 text-xs font-semibold text-accent-on-solid hover:bg-terracotta-dark cursor-pointer"
-            >
-              Search
-            </button>
-          </form>
-        </div>
-
-        {/* 12 Category Navigation */}
-        <nav
-          aria-label="Blog categories"
-          className="mt-6 flex flex-wrap gap-2"
-        >
-          {BLOG_CATEGORIES.map((cat) => (
-            <Link
-              key={cat.slug}
-              href={`/blog/category/${cat.slug}`}
-              className="rounded-full border border-edge bg-surface px-3 py-1 text-xs font-medium text-ink-muted transition hover:border-terracotta hover:text-ink"
-            >
-              {cat.name}
-            </Link>
-          ))}
-        </nav>
-      </div>
+          </div>
+        }
+        belowActions={
+          <nav aria-label="Blog categories" className="flex flex-wrap gap-2">
+            {BLOG_CATEGORIES.map((cat) => (
+              <Link
+                key={cat.slug}
+                href={`/blog/category/${cat.slug}`}
+                className="rounded-full border border-edge bg-elevated px-3 py-1 text-xs font-medium text-ink-muted transition hover:border-terracotta hover:text-ink"
+              >
+                {cat.name}
+              </Link>
+            ))}
+          </nav>
+        }
+        sectionNav="learn"
+      />
 
       {/* Featured Stories */}
       {!q.trim() && featured.length > 0 && (

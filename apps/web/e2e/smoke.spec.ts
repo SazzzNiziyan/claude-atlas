@@ -46,7 +46,7 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await primaryNav.getByRole("link", { name: "Marketly" }).click();
     await expect(page).toHaveURL(/\/marketly$/, { timeout: 15000 });
     await expect(
-      page.getByRole("heading", { name: /Discover the Tools That Power AI/i }),
+      page.getByRole("heading", { name: /Discover the Tools, Resources & Technologies Shaping AI/i }),
     ).toBeVisible();
 
     await primaryNav.getByRole("link", { name: "Learn" }).click();
@@ -360,13 +360,20 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.goto("/marketly", { waitUntil: "networkidle" });
 
-    // Hero, supporting text & 3 supporting sections
+    // Hero, supporting text, sub-navigation & 3 supporting sections
     await expect(
-      page.getByRole("heading", { name: /Discover the Tools That Power AI/i }),
+      page.getByRole("heading", { name: /Discover the Tools, Resources & Technologies Shaping AI/i }),
     ).toBeVisible();
     await expect(
-      page.getByText(/Explore powerful Skills, MCP servers, plugins, connectors and AI agents/i),
+      page.getByText(/Explore curated AI tools, Skills, MCP servers, plugins, connectors/i),
     ).toBeVisible();
+    const marketlySubNav = page.getByRole("navigation", { name: /Marketly sections/i });
+    await expect(marketlySubNav).toBeVisible();
+    for (const label of ["Discover", "Browse", "Collections"]) {
+      await expect(marketlySubNav.getByRole("link", { name: label, exact: true })).toBeVisible();
+    }
+    const marketlyBreadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+    await expect(marketlyBreadcrumb).toContainText(/Home.*Marketly.*Discover/);
     await expect(page.getByText(/Discover AI Tools/i).first()).toBeVisible();
     await expect(page.getByText(/Build with Claude/i).first()).toBeVisible();
     await expect(page.getByText(/Explore What's Trending/i).first()).toBeVisible();
@@ -432,11 +439,16 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
       page.getByRole("heading", { name: /Plugins, Skills, MCP, Docs/i }),
     ).toBeVisible();
 
-    // 2. Blog homepage, category & article detail with TOC + JSON-LD
+    // 2. Blog homepage (nested under Learn), category & article detail with TOC + JSON-LD
     await page.goto("/blog", { waitUntil: "networkidle" });
     await expect(
       page.getByRole("heading", { name: /AI News, Engineering Briefings/i }),
     ).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(
+      /Home.*Learn.*AI News & Blog/,
+    );
+    await expect(page.getByRole("link", { name: "Back to Learn" })).toHaveAttribute("href", "/learn");
+    await expect(page.getByRole("navigation", { name: /Learning Hub sections/i })).toBeVisible();
 
     await page.goto("/blog/how-mcp-standardizes-ai-tool-integrations", {
       waitUntil: "networkidle",

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CatalogueRightRail } from "@/components/catalog/CatalogueLayout";
 import { CatalogueResultsShell } from "@/components/catalog/CatalogueResultsShell";
 import { TOOL_TYPE_META } from "@/components/catalog/tool-type-meta";
-import { AlertBanner, Badge, Breadcrumbs } from "@/components/ui/primitives";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
+import { AlertBanner } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import {
   getPublishedToolCountsByType,
@@ -66,49 +67,64 @@ export default async function DiscoverPage({
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={
+      <SectionHeroBanner
+        breadcrumbs={
           activeMeta
             ? [
                 { label: "Home", href: "/" },
-                { label: "Marketly", href: "/discover" },
+                { label: "Marketly", href: "/marketly" },
+                { label: "Categories", href: "/marketly#categories" },
                 { label: activeMeta.pluralLabel },
               ]
-            : [{ label: "Home", href: "/" }, { label: "Marketly" }]
+            : [
+                { label: "Home", href: "/" },
+                { label: "Marketly", href: "/marketly" },
+                { label: "Browse" },
+              ]
         }
+        backLink={
+          activeMeta
+            ? { label: "Back to Browse All", href: "/discover" }
+            : { label: "Back to Marketly", href: "/marketly" }
+        }
+        badge={`${counts.total} Verified Ecosystem Resources`}
+        title={
+          activeMeta
+            ? `Marketly · ${activeMeta.pluralLabel}`
+            : "Browse All Claude Ecosystem Resources"
+        }
+        description={
+          activeMeta
+            ? activeMeta.description
+            : "Browse verified Skills, Plugins, MCP servers, Connectors, Agents, SDKs, and official Claude Academy resources sourced across 14 public registries."
+        }
+        actions={
+          <>
+            <Link
+              href="/products"
+              className="inline-flex h-10 items-center rounded-lg border border-edge-strong bg-elevated px-4 text-xs font-medium text-ink transition-colors hover:bg-muted"
+            >
+              Claude Products
+            </Link>
+            <Link
+              href="/discover/compare"
+              className="inline-flex h-10 items-center rounded-lg border border-edge-strong bg-elevated px-4 text-xs font-medium text-ink transition-colors hover:bg-muted"
+            >
+              Compare Tools
+            </Link>
+            {activeMeta && (
+              <Link
+                href="/discover"
+                className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover"
+              >
+                Browse All Resources
+              </Link>
+            )}
+          </>
+        }
+        sectionNav="marketly"
+        sectionNavActiveHref={activeMeta ? "/marketly#categories" : "/discover"}
       />
-
-      {/* Marketplace Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-edge pb-6">
-        <div className="max-w-3xl">
-          <Badge tone="terracotta">
-            {counts.total} Verified Ecosystem Resources
-          </Badge>
-          <h1 className="font-editorial mt-2.5 text-3xl font-semibold text-ink sm:text-4xl">
-            {activeMeta ? `Marketly · ${activeMeta.pluralLabel}` : "Marketly — Claude Ecosystem Marketplace"}
-          </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-            {activeMeta
-              ? activeMeta.description
-              : "Browse verified Skills, Plugins, MCP servers, Connectors, Agents, SDKs, and official Claude Academy resources sourced across 14 public registries."}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/products"
-            className="inline-flex h-9 items-center rounded-lg border border-edge bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:border-edge-strong hover:bg-surface-hover"
-          >
-            Claude Products
-          </Link>
-          <Link
-            href="/discover/compare"
-            className="inline-flex h-9 items-center rounded-lg border border-edge bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:border-edge-strong hover:bg-surface-hover"
-          >
-            Compare Tools
-          </Link>
-        </div>
-      </div>
 
       {!dbConnected && (
         <AlertBanner tone="warning" className="mt-5">

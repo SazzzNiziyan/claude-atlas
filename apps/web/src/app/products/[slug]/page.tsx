@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, ExternalLink, GraduationCap } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink, GraduationCap } from "lucide-react";
 import { auth } from "@/auth";
 import { ToolCard } from "@/components/catalog/ToolCard";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
@@ -45,13 +45,24 @@ export default async function ProductDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "Home", href: "/" },
-          { label: "Claude Ecosystem", href: "/products" },
-          { label: product.name },
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 [&>nav]:mb-0">
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Marketly", href: "/marketly" },
+            { label: "Collections", href: "/products" },
+            { label: product.name },
+          ]}
+        />
+        <Link
+          href="/products"
+          aria-label="Back to Collections"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-edge-strong hover:bg-surface-hover hover:text-ink"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+          Back to Collections
+        </Link>
+      </div>
 
       <div className="mt-4 border-b border-edge pb-8">
         <div className="flex flex-wrap items-center gap-2">

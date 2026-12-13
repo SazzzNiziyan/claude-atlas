@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BookOpen, Wrench } from "lucide-react";
 import { auth } from "@/auth";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { TokenCostCalculator } from "@/components/mastery/TokenCostCalculator";
-import { SectionNav } from "@/components/layout/SectionNav";
-import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listTutorialsMetadata } from "@/lib/catalog";
 import { getRelatedVideosForTopic } from "@/lib/videos";
@@ -42,28 +42,36 @@ export default async function MasteryPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Mastery" }]} />
-
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-edge pb-8">
-        <div>
-          <Badge tone="terracotta">Mastery &amp; Cost Engineering</Badge>
-          <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
-            Prompt Engineering, Context Hygiene, Caching &amp; Security
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-            Optimize latency, token budgets, model routing, and deterministic safety boundaries.
-          </p>
-        </div>
-        <Link
-          href="/build"
-          className="inline-flex h-10 items-center rounded-lg border border-edge-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-elevated"
-        >
-          Open API &amp; SKILL.md Builder &rarr;
-        </Link>
-        <div className="w-full">
-          <SectionNav section="learn" />
-        </div>
-      </div>
+      <SectionHeroBanner
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Learn", href: "/learn" },
+          { label: "Prompt & Context Mastery" },
+        ]}
+        backLink={{ label: "Back to Learn", href: "/learn" }}
+        badge="Mastery & Cost Engineering"
+        title="Prompt Engineering, Context Hygiene, Caching & Security"
+        description="Optimize latency, token budgets, model routing, and deterministic safety boundaries across production Claude systems."
+        actions={
+          <>
+            <Link
+              href="/build"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover"
+            >
+              <Wrench className="h-4 w-4" aria-hidden="true" />
+              Open API &amp; SKILL.md Builder
+            </Link>
+            <Link
+              href="/learn/context-engineering-and-prompt-caching"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
+            >
+              <BookOpen className="h-4 w-4 text-accent-text" aria-hidden="true" />
+              Context Caching Guide
+            </Link>
+          </>
+        }
+        sectionNav="learn"
+      />
 
       <div className="mt-8 grid gap-5 md:grid-cols-2">
         {MASTERY_TOPICS.map((item) => (

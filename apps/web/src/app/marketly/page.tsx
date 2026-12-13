@@ -158,9 +158,9 @@ export default async function MarketlyHomepage({
       />
 
       <div className="mx-auto max-w-7xl space-y-14 px-4 py-12 sm:px-6 lg:px-8">
-        {/* A. Featured Resources */}
+        {/* A. Featured Resources / Collections */}
         {featuredResources.length > 0 && (
-          <section aria-labelledby="featured-heading">
+          <section id="collections" className="scroll-mt-24" aria-labelledby="featured-heading">
             <div className="flex items-end justify-between gap-4">
               <div>
                 <h2 id="featured-heading" className="font-editorial text-2xl font-semibold text-ink">
@@ -216,7 +216,7 @@ export default async function MarketlyHomepage({
         </section>
 
         {/* D. Popular Categories */}
-        <section aria-labelledby="categories-heading">
+        <section id="categories" className="scroll-mt-24" aria-labelledby="categories-heading">
           <div className="flex items-end justify-between gap-4">
             <div>
               <h2 id="categories-heading" className="font-editorial text-2xl font-semibold text-ink">

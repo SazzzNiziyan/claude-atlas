@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Boxes, ExternalLink, Layers, ShieldCheck } from "lucide-react";
-import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
+import { Badge, Card } from "@/components/ui/primitives";
 import {
   CLAUDE_PRODUCTS,
   OFFICIAL_EXTERNAL_RESOURCES,
@@ -16,21 +17,34 @@ const GROUPS: ClaudeProductEntry["group"][] = [
 export default function ProductsDirectoryPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Claude Ecosystem" }]} />
-
-      <div className="border-b border-edge pb-8">
-        <Badge tone="terracotta">
-          Independent Ecosystem Guide · Links Directly to Official Anthropic Docs
-        </Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
-          Explore Claude Products, Agent Primitives &amp; Official Resources
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
-          Understand every layer of the Claude ecosystem—from Claude Web/Desktop and Claude Cowork
-          to Claude Code, Managed Agents, Agent SDK, Skills, Plugins, Hooks, and MCP—paired directly
-          with verified Anthropic documentation and real companion tools.
-        </p>
-      </div>
+      <SectionHeroBanner
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Marketly", href: "/marketly" },
+          { label: "Collections" },
+        ]}
+        backLink={{ label: "Back to Marketly", href: "/marketly" }}
+        badge="Curated Collections · Official Ecosystem Guide"
+        title="Explore Claude Products, Agent Primitives & Curated Collections"
+        description="Understand every layer of the Claude ecosystem—from Claude Web/Desktop and Claude Cowork to Claude Code, Managed Agents, Agent SDK, Skills, Plugins, Hooks, and MCP—paired directly with verified Anthropic documentation and real companion tools."
+        actions={
+          <>
+            <Link
+              href="/discover"
+              className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-xs font-medium text-on-accent hover:bg-accent-hover"
+            >
+              Browse All Directory Resources
+            </Link>
+            <a
+              href="#official-resources"
+              className="inline-flex h-10 items-center rounded-lg border border-edge-strong bg-elevated px-4 text-xs font-medium text-ink hover:bg-muted"
+            >
+              Official Anthropic Links
+            </a>
+          </>
+        }
+        sectionNav="marketly"
+      />
 
       {GROUPS.map((group) => {
         const items = CLAUDE_PRODUCTS.filter((p) => p.group === group);

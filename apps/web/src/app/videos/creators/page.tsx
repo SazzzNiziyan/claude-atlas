@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ExternalLink, ShieldCheck } from "lucide-react";
-import { SectionNav } from "@/components/layout/SectionNav";
-import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { ExternalLink, ListVideo, Search, ShieldCheck } from "lucide-react";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
+import { Badge, Card } from "@/components/ui/primitives";
 import { listPublishedVideos, listVideoChannels } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
@@ -14,24 +14,37 @@ export default async function VideoCreatorsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
+      <SectionHeroBanner
+        breadcrumbs={[
           { label: "Home", href: "/" },
-          { label: "Video Learning Hub", href: "/videos" },
+          { label: "Learn", href: "/learn" },
+          { label: "YouTube Learning Hub", href: "/videos" },
           { label: "Creators" },
         ]}
+        backLink={{ label: "Back to YouTube Learning Hub", href: "/videos" }}
+        badge="Creator & Channel Directory"
+        title="Verified Creators & Official Channels"
+        description="Official vendor channels and vetted engineering educators. Only verified metadata is displayed; no unverified subscriber metrics are fabricated."
+        actions={
+          <>
+            <Link
+              href="/videos/playlists"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover"
+            >
+              <ListVideo className="h-4 w-4" aria-hidden="true" />
+              Browse Playlists
+            </Link>
+            <Link
+              href="/videos/search"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-edge-strong bg-elevated px-4 text-sm font-medium text-ink hover:bg-muted"
+            >
+              <Search className="h-4 w-4 text-accent-text" aria-hidden="true" />
+              Search Videos
+            </Link>
+          </>
+        }
+        sectionNav="learn"
       />
-
-      <div className="border-b border-edge pb-6">
-        <Badge tone="terracotta">Creator &amp; Channel Directory</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
-          Verified Creators &amp; Official Channels
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-          Official vendor channels and vetted engineering educators. Only verified metadata is displayed; no unverified subscriber metrics are fabricated.
-        </p>
-        <SectionNav section="learn" />
-      </div>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         {channels.map((ch) => {

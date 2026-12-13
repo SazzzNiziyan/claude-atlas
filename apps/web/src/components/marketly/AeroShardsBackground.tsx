@@ -1,37 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
-import { useReducedMotion } from "motion/react";
-
-const AeroShards = dynamic(
-  () => import("@/components/marketly/AeroShards/AeroShards"),
-  { ssr: false },
-);
+import { useEffect, useState, type ComponentType } from "react";
+import type { AeroShardsProps } from "@/components/marketly/AeroShards/AeroShards";
 
 export function AeroShardsBackground() {
-  const prefersReduced = useReducedMotion();
-  const [webGpuReady, setWebGpuReady] = useState(false);
+  const [AeroShardsComponent, setAeroShardsComponent] =
+    useState<ComponentType<AeroShardsProps> | null>(null);
   const [gpuFailed, setGpuFailed] = useState(false);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [prefersReduced, setPrefersReduced] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    const checkAdapter = async () => {
-      if (typeof navigator === "undefined" || !("gpu" in navigator)) return;
-      try {
-        const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } })
-          .gpu;
-        const adapter = await gpu?.requestAdapter();
-        if (!cancelled && adapter) {
-          setWebGpuReady(true);
-        }
-      } catch {
-        if (!cancelled) setWebGpuReady(false);
-      }
+
+    const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => {
+      setPrefersReduced(Boolean(motionQuery?.matches));
     };
-    void checkAdapter();
+    updateMotion();
+    motionQuery?.addEventListener?.("change", updateMotion);
 
     const updateTheme = () => {
       setIsDark(document.documentElement.classList.contains("dark"));
@@ -49,19 +38,47 @@ export function AeroShardsBackground() {
       attributeFilter: ["class"],
     });
     window.addEventListener("resize", updateViewport, { passive: true });
+
+    const initWebGpuBackground = async () => {
+      if (typeof navigator === "undefined" || !("gpu" in navigator)) return;
+      try {
+        const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } })
+          .gpu;
+        const adapter = await gpu?.requestAdapter();
+        if (cancelled || !adapter) return;
+
+        // Dynamically load AeroShards + vgpu only when WebGPU is actually supported,
+        // without React.lazy so React never throws internal SuspenseException (#460).
+        const mod = await import("@/components/marketly/AeroShards/AeroShards");
+        if (!cancelled) {
+          setAeroShardsComponent(() => mod.default);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          const message = err instanceof Error ? err.message : String(err);
+          console.warn("[AeroShardsBackground] Falling back to static grid:", message);
+          setErrorDetail(message);
+          setGpuFailed(true);
+        }
+      }
+    };
+    void initWebGpuBackground();
+
     return () => {
       cancelled = true;
+      motionQuery?.removeEventListener?.("change", updateMotion);
       observer.disconnect();
       window.removeEventListener("resize", updateViewport);
     };
   }, []);
 
-  const showWebGpu = webGpuReady && !gpuFailed;
+  const showWebGpu = Boolean(AeroShardsComponent) && !gpuFailed;
 
   return (
     <div
       aria-hidden="true"
       data-webgpu-ready={showWebGpu ? "true" : "false"}
+      data-webgpu-error={errorDetail ?? undefined}
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       {/* Consistent theme-aware static dotted-grid + radial glow fallback */}
@@ -74,8 +91,9 @@ export function AeroShardsBackground() {
         }}
       />
 
-      {showWebGpu && (
-        <AeroShards
+      {showWebGpu && AeroShardsComponent && (
+        <AeroShardsComponent
+          className="h-full w-full"
           shardColor={isDark ? "#4A3B35" : "#C9B4AA"}
           accentColor={isDark ? "#D97757" : "#B95032"}
           backgroundColor="transparent"
@@ -91,10 +109,15 @@ export function AeroShardsBackground() {
           mouseInteraction={!prefersReduced}
           pulseOnClick={false}
           holdToGather={false}
-          paused={Boolean(prefersReduced)}
+          paused={prefersReduced}
           intro={!prefersReduced}
           dpr={isMobile ? 1.25 : 1.75}
-          onError={() => setGpuFailed(true)}
+          onError={(err) => {
+            const message = err instanceof Error ? err.message : String(err);
+            console.warn("[AeroShards] WebGPU initialization failed, using fallback:", message);
+            setErrorDetail(message);
+            setGpuFailed(true);
+          }}
         />
       )}
 

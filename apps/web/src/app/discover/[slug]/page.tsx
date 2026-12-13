@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
+import { ArrowLeft } from "lucide-react";
 import { auth } from "@/auth";
+import { TOOL_TYPE_META } from "@/components/catalog/tool-type-meta";
 import {
   ArchitectureSection,
   CapabilityList,
@@ -110,15 +112,29 @@ export default async function ToolDetailPage({
   const compatibilityRows = buildCompatibilityMatrix(tool);
   const isEducational = tool.toolType === "course" || tool.toolType === "documentation";
 
+  const typeMeta = TOOL_TYPE_META[tool.toolType];
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "Home", href: "/" },
-          { label: "Marketly", href: "/discover" },
-          { label: tool.name },
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 [&>nav]:mb-0">
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Marketly", href: "/marketly" },
+            { label: "Categories", href: "/marketly#categories" },
+            { label: typeMeta?.pluralLabel ?? tool.toolType, href: `/discover?type=${tool.toolType}` },
+            { label: tool.name },
+          ]}
+        />
+        <Link
+          href="/discover"
+          aria-label="Back to Browse All"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-edge-strong hover:bg-surface-hover hover:text-ink"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+          Back to Browse
+        </Link>
+      </div>
 
       <script
         type="application/ld+json"

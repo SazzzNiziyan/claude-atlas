@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
-import { Calendar, Clock, ExternalLink, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, ExternalLink, ShieldCheck } from "lucide-react";
 import { auth } from "@/auth";
 import { VideoCard } from "@/components/videos/VideoCard";
 import { VideoDetailInteractions } from "@/components/videos/VideoDetailInteractions";
@@ -85,13 +85,24 @@ export default async function VideoDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "Home", href: "/" },
-          { label: "Video Learning Hub", href: "/videos" },
-          { label: video.title },
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 [&>nav]:mb-0">
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Learn", href: "/learn" },
+            { label: "YouTube Learning Hub", href: "/videos" },
+            { label: video.title },
+          ]}
+        />
+        <Link
+          href="/videos"
+          aria-label="Back to YouTube Learning Hub"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-edge-strong hover:bg-surface-hover hover:text-ink"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+          Back to YouTube Learning Hub
+        </Link>
+      </div>
 
       <script
         type="application/ld+json"

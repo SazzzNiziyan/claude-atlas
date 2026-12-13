@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { ToolCard } from "@/components/catalog/ToolCard";
 import { RelatedContentSection } from "@/components/discovery/RelatedContentSection";
 import { VideoCard } from "@/components/videos/VideoCard";
-import { Badge, Breadcrumbs, Card, Input, Select } from "@/components/ui/primitives";
+import { Badge, Card, Input, Select } from "@/components/ui/primitives";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
 import {
   listPublishedVideos,
@@ -74,14 +75,19 @@ export default async function VideoAndGlobalSearchPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Unified Search" }]} />
-
-      <div className="border-b border-edge pb-6">
-        <Badge tone="terracotta">Unified Search</Badge>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-ink">
-          Search Videos, Tools, MCP Servers, Tutorials &amp; Learning Paths
-        </h1>
-      </div>
+      <SectionHeroBanner
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Learn", href: "/learn" },
+          { label: "YouTube Learning Hub", href: "/videos" },
+          { label: "Unified Search" },
+        ]}
+        backLink={{ label: "Back to YouTube Learning Hub", href: "/videos" }}
+        badge="Unified Learning Search"
+        title="Search Videos, Tools, MCP Servers, Tutorials & Learning Paths"
+        description="Query across verified YouTube masterclasses, tutorials, Skills, MCP servers, and structured learning paths in one place."
+        sectionNav="learn"
+      />
 
       <Card className="mt-6 p-5">
         <form className="grid gap-3 md:grid-cols-6" method="GET" role="search">

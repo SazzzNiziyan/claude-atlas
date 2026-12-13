@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Calendar, ExternalLink, Share2, Tag, User } from "lucide-react";
+import { ArrowLeft, Calendar, ExternalLink, Share2, Tag, User } from "lucide-react";
 import { auth } from "@/auth";
 import { RelatedContentSection } from "@/components/discovery/RelatedContentSection";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
@@ -87,7 +87,8 @@ export default async function BlogArticleDetailPage({
   });
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Home", path: "/" },
-    { name: "Blog", path: "/blog" },
+    { name: "Learn", path: "/learn" },
+    { name: "AI News & Blog", path: "/blog" },
     { name: article.categoryName, path: `/blog/category/${article.categorySlug}` },
     { name: article.title },
   ]);
@@ -108,14 +109,25 @@ export default async function BlogArticleDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <Breadcrumbs
-        items={[
-          { label: "Home", href: "/" },
-          { label: "Blog", href: "/blog" },
-          { label: article.categoryName, href: `/blog/category/${article.categorySlug}` },
-          { label: article.title },
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 [&>nav]:mb-0">
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Learn", href: "/learn" },
+            { label: "AI News & Blog", href: "/blog" },
+            { label: article.categoryName, href: `/blog/category/${article.categorySlug}` },
+            { label: article.title },
+          ]}
+        />
+        <Link
+          href="/blog"
+          aria-label="Back to AI News & Blog"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-edge-strong hover:bg-surface-hover hover:text-ink"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+          Back to AI News &amp; Blog
+        </Link>
+      </div>
 
       <article className="mt-4">
         <header className="border-b border-edge pb-8">

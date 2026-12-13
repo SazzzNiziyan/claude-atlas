@@ -67,12 +67,14 @@ export function PixelBlastBackground() {
 
       {webGl2Supported && (
         <PixelBlast
+          className="absolute inset-0 h-full w-full"
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
           variant="square"
           pixelSize={isMobile ? 4 : 3}
-          color={isDark ? "#9D7CD8" : "#7E57C2"}
-          accentColor={isDark ? "#A855F7" : "#9333EA"}
+          color={isDark ? "#9D7CD8" : "#545454"}
+          accentColor={isDark ? "#A855F7" : "#211c25"}
           patternScale={2}
-          patternDensity={0.85}
+          patternDensity={0.5}
           enableRipples={!prefersReduced}
           rippleIntensityScale={0.85}
           speed={prefersReduced ? 0 : 0.45}
@@ -80,7 +82,7 @@ export function PixelBlastBackground() {
           twinkle={prefersReduced ? 0 : 0.2}
           drift={prefersReduced ? 0 : 0.15}
           hoverEffect={prefersReduced ? "none" : "reveal"}
-          edgeFade={0.45}
+          edgeFade={0.04}
           lightMode={!isDark}
           dpr={isMobile ? 1.25 : 1.75}
           intro={!prefersReduced}
