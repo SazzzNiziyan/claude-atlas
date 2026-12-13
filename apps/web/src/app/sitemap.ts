@@ -5,6 +5,8 @@ import { BUILD_DISCIPLINES } from "@/lib/build-disciplines";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
 import { CREATIVE_CATEGORIES } from "@/lib/creative-studio";
 import { listAllCreativeWorkflowPaths } from "@/lib/creative-workflows";
+import { buildMarketlyHref } from "@/lib/marketly/params";
+import { MARKETLY_SECTIONS, MARKETLY_SECTION_ORDER } from "@/lib/marketly/taxonomy";
 import { CLAUDE_PRODUCTS } from "@/lib/products";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { listPublishedVideos, listVideoLearningPaths } from "@/lib/videos";
@@ -36,6 +38,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: buildCanonicalUrl("/verification-policy"), lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: buildCanonicalUrl("/contact"), lastModified: now, changeFrequency: "monthly", priority: 0.5 },
   ];
+
+  // Marketly sections, category groups and categories (static taxonomy).
+  const marketlyEntries: MetadataRoute.Sitemap = MARKETLY_SECTION_ORDER.flatMap((sectionId) => {
+    const section = MARKETLY_SECTIONS[sectionId];
+    return [
+      { url: buildCanonicalUrl(`/marketly/${sectionId}`), lastModified: now, changeFrequency: "daily" as const, priority: 0.9 },
+      ...section.groups.flatMap((g) => [
+        { url: buildCanonicalUrl(buildMarketlyHref({ section: sectionId, group: g.slug })), lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
+        ...g.categories
+          .filter((c) => c !== "uncategorized")
+          .map((c) => ({
+            url: buildCanonicalUrl(buildMarketlyHref({ section: sectionId, group: g.slug, category: c })),
+            lastModified: now,
+            changeFrequency: "weekly" as const,
+            priority: 0.7,
+          })),
+      ]),
+    ];
+  });
 
   const [{ tools }, { tutorials }, { videos }, paths, articles] = await Promise.all([
     listPublishedTools({ limit: 500 }),
@@ -124,6 +145,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticRoutes,
+    ...marketlyEntries,
     ...buildEntries,
     ...automationBlueprintEntries,
     ...creativeEntries,

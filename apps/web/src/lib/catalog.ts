@@ -4,6 +4,10 @@ import verifiedCatalogRaw from "@/db/data/verified_ecosystem_catalog.json";
 import {
   categories,
   comments,
+  compatibilitySurfaceEnum,
+  difficultyEnum,
+  pricingModelEnum,
+  toolTypeEnum,
   reviews,
   sources,
   tags,
@@ -58,6 +62,8 @@ export interface CatalogTool {
   sourceName: string | null;
   sourceBaseUrl: string | null;
   verifiedAt: string | null;
+  /** When the resource was first added to Claude Atlas (discovery/import time). */
+  addedAt: string | null;
   installCommand: string | null;
   configSnippet: Record<string, unknown> | null;
   averageRating: string;
@@ -280,6 +286,7 @@ const VERIFIED_ECOSYSTEM_TOOLS: CatalogTool[] = verifiedCatalogData.resources.ma
     sourceName: r.source_name,
     sourceBaseUrl: r.source_base_url,
     verifiedAt: verifiedCatalogData.harvestedAt,
+    addedAt: verifiedCatalogData.harvestedAt,
     installCommand: r.install_command,
     configSnippet: null,
     averageRating: "0.00",
@@ -304,9 +311,46 @@ export function escapeLikePattern(input: string): string {
   return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
+function isEnumValue<T extends string>(values: readonly T[], v: string | undefined): v is T {
+  return v !== undefined && (values as readonly string[]).includes(v);
+}
+
+/** True when a filter value is set (not "all") but is not a valid enum member. */
+function invalidFilter(values: readonly string[], v: string | undefined): boolean {
+  return Boolean(v && v !== "all" && !values.includes(v));
+}
+
+function emptyResult(page: number, dbConnected: boolean) {
+  return { tools: [] as CatalogTool[], totalCount: 0, page, totalPages: 1, dbConnected };
+}
+
+/** Errors that mean "the database is unreachable", as opposed to a bug or bad query. */
+function isConnectionError(err: unknown): boolean {
+  for (let e: unknown = err, depth = 0; e && depth < 4; depth++) {
+    const code = (e as { code?: unknown }).code;
+    if (typeof code === "string") {
+      if (["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "CONNECT_TIMEOUT", "EAI_AGAIN"].includes(code)) return true;
+      if (code.startsWith("08") || code === "28P01" || code === "3D000" || code === "57P03") return true;
+    }
+    e = (e as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/** Log non-connection failures instead of silently serving the snapshot. */
+function logCatalogFallback(context: string, err: unknown): void {
+  if (!isConnectionError(err)) {
+    console.error(`[catalog] ${context} failed; serving verified JSON snapshot`, err);
+  }
+}
+
 export async function listPublishedTools(filters?: {
   q?: string;
   toolType?: string;
+  /** Restrict to any of these tool types (used by Marketly sections). */
+  toolTypes?: string[];
+  /** Restrict to these slugs (used by Compare). */
+  slugs?: string[];
   pricing?: string;
   surface?: string;
   origin?: string;
@@ -325,10 +369,36 @@ export async function listPublishedTools(filters?: {
   const page = Math.max(1, filters?.page ?? 1);
   const limit = filters?.limit ?? 0;
 
+  // Validate enum-typed filters up front. Passing an unknown value to Postgres
+  // raises an enum cast error, which previously made every bad URL parameter
+  // fall back to the JSON snapshot and show a false "database unavailable" banner.
+  if (
+    invalidFilter(toolTypeEnum.enumValues, filters?.toolType) ||
+    invalidFilter(pricingModelEnum.enumValues, filters?.pricing) ||
+    invalidFilter(difficultyEnum.enumValues, filters?.difficulty) ||
+    invalidFilter(compatibilitySurfaceEnum.enumValues, filters?.surface)
+  ) {
+    return emptyResult(page, true);
+  }
+  const toolTypes = filters?.toolTypes?.filter((t) => isEnumValue(toolTypeEnum.enumValues, t));
+  if (filters?.toolTypes && (!toolTypes || toolTypes.length === 0)) {
+    return emptyResult(page, true);
+  }
+  const slugs = filters?.slugs?.map((s) => s.trim()).filter(Boolean).slice(0, 50);
+  if (filters?.slugs && (!slugs || slugs.length === 0)) {
+    return emptyResult(page, true);
+  }
+
   try {
     const conditions = [eq(tools.publicationStatus, "published")];
     if (filters?.toolType && filters.toolType !== "all") {
       conditions.push(eq(tools.toolType, filters.toolType as CatalogTool["toolType"]));
+    }
+    if (toolTypes && toolTypes.length > 0) {
+      conditions.push(inArray(tools.toolType, toolTypes as CatalogTool["toolType"][]));
+    }
+    if (slugs && slugs.length > 0) {
+      conditions.push(inArray(tools.slug, slugs));
     }
     if (filters?.pricing && filters.pricing !== "all") {
       conditions.push(eq(tools.pricingModel, filters.pricing as CatalogTool["pricingModel"]));
@@ -413,6 +483,8 @@ export async function listPublishedTools(filters?: {
         sourceName: sources.name,
         sourceBaseUrl: sources.baseUrl,
         verifiedAt: tools.verifiedAt,
+        discoveredAt: tools.discoveredAt,
+        createdAt: tools.createdAt,
         installCommand: tools.installCommand,
         configSnippet: tools.configSnippet,
         averageRating: tools.averageRating,
@@ -440,8 +512,10 @@ export async function listPublishedTools(filters?: {
           )[0].n
         : rows.length;
 
-    if (rows.length === 0 && !filters?.q && !filters?.toolType) {
-      return { tools: [], totalCount: 0, page: 1, totalPages: 1, dbConnected: true };
+    if (rows.length === 0) {
+      // Keep the real total so an out-of-range page still reports the catalogue size.
+      const emptyPages = limit > 0 ? Math.max(1, Math.ceil(totalCount / limit)) : 1;
+      return { tools: [], totalCount, page, totalPages: emptyPages, dbConnected: true };
     }
 
     const toolIds = rows.map((r) => r.id);
@@ -479,9 +553,10 @@ export async function listPublishedTools(filters?: {
       tagsByTool.set(t.toolId, list);
     }
 
-    const hydrated: CatalogTool[] = rows.map((r) => ({
+    const hydrated: CatalogTool[] = rows.map(({ discoveredAt, createdAt, ...r }) => ({
       ...r,
       verifiedAt: r.verifiedAt ? r.verifiedAt.toISOString() : null,
+      addedAt: (discoveredAt ?? createdAt)?.toISOString() ?? null,
       latestVersion: latestVersionByTool.get(r.id) ?? null,
       compatibility: compatByTool.get(r.id) ?? [],
       tags: tagsByTool.get(r.id) ?? [],
@@ -489,10 +564,17 @@ export async function listPublishedTools(filters?: {
 
     const totalPages = limit > 0 ? Math.max(1, Math.ceil(totalCount / limit)) : 1;
     return { tools: hydrated, totalCount, page, totalPages, dbConnected: true };
-  } catch {
+  } catch (err) {
+    logCatalogFallback("listPublishedTools", err);
     let items = VERIFIED_ECOSYSTEM_TOOLS;
     if (filters?.toolType && filters.toolType !== "all") {
       items = items.filter((t) => t.toolType === filters.toolType);
+    }
+    if (toolTypes && toolTypes.length > 0) {
+      items = items.filter((t) => toolTypes.includes(t.toolType));
+    }
+    if (slugs && slugs.length > 0) {
+      items = items.filter((t) => slugs.includes(t.slug));
     }
     if (filters?.pricing && filters.pricing !== "all") {
       items = items.filter((t) => t.pricingModel === filters.pricing);
@@ -588,7 +670,8 @@ export async function getPublishedToolCountsByType(): Promise<{
     }
 
     return { total, byType, officialCount, communityCount };
-  } catch {
+  } catch (err) {
+    logCatalogFallback("getPublishedToolCountsByType", err);
     const byType: Record<string, number> = {};
     let officialCount = 0;
     let communityCount = 0;
@@ -714,6 +797,8 @@ export async function getToolDetailBySlug(slug: string): Promise<{
         sourceName: sources.name,
         sourceBaseUrl: sources.baseUrl,
         verifiedAt: tools.verifiedAt,
+        discoveredAt: tools.discoveredAt,
+        createdAt: tools.createdAt,
         installCommand: tools.installCommand,
         configSnippet: tools.configSnippet,
         averageRating: tools.averageRating,
@@ -775,10 +860,12 @@ export async function getToolDetailBySlug(slug: string): Promise<{
     const sameCat = await listPublishedTools({ category: row.categorySlug, limit: 6 });
     const relatedTools = sameCat.tools.filter((t) => t.slug !== row.slug).slice(0, 3);
 
+    const { discoveredAt, createdAt, ...rowRest } = row;
     return {
       tool: {
-        ...row,
+        ...rowRest,
         verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
+        addedAt: (discoveredAt ?? createdAt)?.toISOString() ?? null,
         latestVersion: versions.find((v) => v.isLatest)?.version ?? versions[0]?.version ?? null,
         compatibility: compat.map((c) => ({ surface: c.surface, status: c.status, notes: c.notes })),
         tags: tagRows.map((t) => t.slug),
@@ -795,7 +882,8 @@ export async function getToolDetailBySlug(slug: string): Promise<{
       commentsList: commentsList.map((c) => ({ ...c, createdAt: c.createdAt.toISOString() })),
       dbConnected: true,
     };
-  } catch {
+  } catch (err) {
+    logCatalogFallback("getToolDetailBySlug", err);
     const ref = VERIFIED_ECOSYSTEM_TOOLS.find((t) => t.slug === slug) ?? null;
     const relatedTools = ref
       ? VERIFIED_ECOSYSTEM_TOOLS.filter(

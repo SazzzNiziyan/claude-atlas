@@ -21,16 +21,28 @@ export default async function CompareToolsPage({
   searchParams: Promise<{ tools?: string }>;
 }) {
   const params = await searchParams;
-  const { tools: allTools } = await listPublishedTools();
   const requestedSlugs = (params.tools ?? "")
     .split(",")
     .map((s) => s.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .slice(0, 3);
+
+  // Bounded queries: 12 presets plus at most 3 requested slugs (previously every
+  // published tool was loaded on each request).
+  const [{ tools: presets }, { tools: requested }] = await Promise.all([
+    listPublishedTools({ sort: "popular", limit: 12 }),
+    requestedSlugs.length > 0
+      ? listPublishedTools({ slugs: requestedSlugs })
+      : Promise.resolve({ tools: [] as Awaited<ReturnType<typeof listPublishedTools>>["tools"] }),
+  ]);
+  const allTools = presets;
 
   const selected =
     requestedSlugs.length > 0
-      ? allTools.filter((t) => requestedSlugs.includes(t.slug)).slice(0, 3)
-      : allTools.slice(0, 3);
+      ? requestedSlugs
+          .map((slug) => requested.find((t) => t.slug === slug))
+          .filter((t): t is (typeof requested)[number] => Boolean(t))
+      : presets.slice(0, 3);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

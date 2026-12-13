@@ -16,6 +16,7 @@ import {
   buildBreadcrumbJsonLd,
   buildCanonicalUrl,
   buildMetadata,
+  serializeJsonLd,
 } from "@/lib/seo";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
@@ -102,11 +103,11 @@ export default async function BlogArticleDetailPage({
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 [&>nav]:mb-0">

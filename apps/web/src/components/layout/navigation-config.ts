@@ -19,9 +19,10 @@ export const DISCOVER_SUB_ITEMS: ContextualNavItem[] = [
   { label: "Browse All", href: "/discover", exact: true },
   { label: "Categories", href: "/marketly#categories" },
   { label: "Collections", href: "/products", matchPrefixes: ["/products"] },
-  { label: "MCP Servers", href: "/discover?type=mcp" },
-  { label: "Claude Skills", href: "/discover?type=skill" },
-  { label: "Plugins", href: "/discover?type=plugin" },
+  { label: "Skills", href: "/marketly/skills", matchPrefixes: ["/marketly/skills"] },
+  { label: "MCP Servers", href: "/marketly/mcp", matchPrefixes: ["/marketly/mcp"] },
+  { label: "Plugins", href: "/marketly/plugins", matchPrefixes: ["/marketly/plugins"] },
+  { label: "Others", href: "/marketly/others", matchPrefixes: ["/marketly/others"] },
   { label: "Compare Tools", href: "/discover/compare", matchPrefixes: ["/discover/compare", "/marketly/compare"] },
 ];
 

@@ -116,3 +116,21 @@ export function getOriginBadgeLabel(
   if (originKind === "educational") return "Educational";
   return "Community";
 }
+
+/**
+ * Return `raw` only if it is an absolute https:// URL, else null.
+ *
+ * Resource URLs come from third-party registries and member submissions. Rendering
+ * them in href attributes without this check would allow `javascript:` or `data:`
+ * URLs (stored XSS) if a malicious value ever reached the database or snapshot.
+ */
+export function safeExternalHref(raw?: string | null): string | null {
+  if (!raw || typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  try {
+    const u = new URL(trimmed);
+    return u.protocol === "https:" && u.hostname ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}

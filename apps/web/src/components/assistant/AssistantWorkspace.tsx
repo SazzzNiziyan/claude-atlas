@@ -18,6 +18,7 @@ import {
 import { DropletStarIcon } from "@/components/assistant/DropletStarIcon";
 import { Button } from "@/components/ui/button";
 import { AlertBanner, Badge, Card, Input, Select } from "@/components/ui/primitives";
+import { safeExternalHref } from "@/lib/resource-links";
 import { cn } from "@/lib/utils";
 
 export interface Citation {
@@ -428,14 +429,16 @@ export function AssistantWorkspace({
                       </span>
                     </div>
                     <p className="mt-1.5 text-ink-muted">{c.snippet}...</p>
-                    <a
-                      href={c.source_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-2 inline-block font-medium text-accent-text hover:underline"
-                    >
-                      View Source &rarr;
-                    </a>
+                    {safeExternalHref(c.source_url) && (
+                      <a
+                        href={safeExternalHref(c.source_url) ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="mt-2 inline-block font-medium text-accent-text hover:underline"
+                      >
+                        View Source &rarr;
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -472,9 +475,9 @@ export function AssistantWorkspace({
                               : "Metadata-based"}
                           </Badge>
                           <a
-                            href={v.canonical_url}
+                            href={safeExternalHref(v.canonical_url) ?? undefined}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer nofollow"
                             className="font-medium text-accent-text hover:underline"
                           >
                             YouTube &rarr;

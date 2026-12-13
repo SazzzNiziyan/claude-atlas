@@ -10,7 +10,11 @@ import { YouTubePlayer } from "@/components/videos/YouTubePlayer";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { userVideoBookmarks, userVideoProgress } from "@/db/schema";
-import { buildMetadata, buildVideoObjectJsonLd } from "@/lib/seo";
+import {
+  buildMetadata,
+  buildVideoObjectJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 import { getVideoDetailBySlug } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
@@ -107,7 +111,7 @@ export default async function VideoDetailPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
+          __html: serializeJsonLd(
             buildVideoObjectJsonLd({
               title: video.title,
               description: video.whyUseful || video.description,

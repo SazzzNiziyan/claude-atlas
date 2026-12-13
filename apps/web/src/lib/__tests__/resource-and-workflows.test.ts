@@ -39,6 +39,7 @@ const SAMPLE_MCP: CatalogTool = {
   sourceName: "GitHub",
   sourceBaseUrl: "https://github.com",
   verifiedAt: "2026-12-01T00:00:00Z",
+  addedAt: "2026-12-01T00:00:00Z",
   installCommand: "uvx blender-mcp",
   configSnippet: { mcpServers: { blender: { command: "uvx", args: ["blender-mcp"] } } },
   averageRating: "4.80",

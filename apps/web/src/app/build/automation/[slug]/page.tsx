@@ -33,7 +33,11 @@ import {
   resolveBlueprintToolsWithMarketly,
 } from "@/lib/automation-blueprints";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
-import { buildBreadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildMetadata,
+  serializeJsonLd,
+} from "@/lib/seo";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
@@ -122,7 +126,7 @@ export default async function AutomationBlueprintDetailPage({
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
 
       {/* A. Automation Hero Section */}

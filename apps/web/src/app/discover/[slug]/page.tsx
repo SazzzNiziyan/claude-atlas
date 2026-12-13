@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { ArrowLeft } from "lucide-react";
 import { auth } from "@/auth";
-import { TOOL_TYPE_META } from "@/components/catalog/tool-type-meta";
 import {
   ArchitectureSection,
   CapabilityList,
@@ -19,6 +18,7 @@ import { ResourceCard } from "@/components/catalog/ResourceCard";
 import { ResourceDetailHeader } from "@/components/catalog/ResourceDetailHeader";
 import { ResourceMetadata } from "@/components/catalog/ResourceMetadata";
 import { ToolDetailInteractions } from "@/components/catalog/ToolDetailInteractions";
+import { MarketlyResourceInsights } from "@/components/marketly/MarketlyResourceInsights";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { db } from "@/db";
@@ -28,8 +28,15 @@ import {
   buildCompatibilityMatrix,
   buildStructuredDocumentation,
 } from "@/lib/resource-documentation";
-import { buildBreadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildMetadata,
+  serializeJsonLd,
+} from "@/lib/seo";
 import { getRelatedVideosForTopic } from "@/lib/videos";
+import { classifyTool } from "@/lib/marketly/classify";
+import { buildMarketlyHref } from "@/lib/marketly/params";
+import { findGroupForCategory, getCategoryInfo, MARKETLY_SECTIONS } from "@/lib/marketly/taxonomy";
 
 export const dynamic = "force-dynamic";
 
@@ -112,37 +119,51 @@ export default async function ToolDetailPage({
   const compatibilityRows = buildCompatibilityMatrix(tool);
   const isEducational = tool.toolType === "course" || tool.toolType === "documentation";
 
-  const typeMeta = TOOL_TYPE_META[tool.toolType];
+
+  // Marketly breadcrumb: Marketly / Section / Group / Category / Resource (primary category).
+  const { section: sectionId, matches } = classifyTool(tool);
+  const marketlySection = MARKETLY_SECTIONS[sectionId];
+  const primary = matches[0];
+  const primaryGroup = primary ? findGroupForCategory(marketlySection, primary.slug) : null;
+  const primaryInfo = primary ? getCategoryInfo(marketlySection, primary.slug) : null;
+  const breadcrumbItems: Array<{ label: string; href?: string }> = [
+    { label: "Home", href: "/" },
+    { label: "Marketly", href: "/marketly" },
+    { label: marketlySection.label, href: `/marketly/${sectionId}` },
+  ];
+  if (primaryGroup && primaryInfo) {
+    breadcrumbItems.push(
+      { label: primaryGroup.label, href: buildMarketlyHref({ section: sectionId, group: primaryGroup.slug }) },
+      {
+        label: primaryInfo.label,
+        href: buildMarketlyHref({ section: sectionId, group: primaryGroup.slug, category: primaryInfo.slug }),
+      },
+    );
+  }
+  breadcrumbItems.push({ label: tool.name });
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 [&>nav]:mb-0">
-        <Breadcrumbs
-          items={[
-            { label: "Home", href: "/" },
-            { label: "Marketly", href: "/marketly" },
-            { label: "Categories", href: "/marketly#categories" },
-            { label: typeMeta?.pluralLabel ?? tool.toolType, href: `/discover?type=${tool.toolType}` },
-            { label: tool.name },
-          ]}
-        />
+        <Breadcrumbs items={breadcrumbItems} />
         <Link
-          href="/discover"
-          aria-label="Back to Browse All"
+          href={`/marketly/${sectionId}`}
+          aria-label={`Back to ${marketlySection.label}`}
           className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-edge-strong hover:bg-surface-hover hover:text-ink"
         >
           <ArrowLeft className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
-          Back to Browse
+          Back to {marketlySection.label}
         </Link>
       </div>
 
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
+          __html: serializeJsonLd(
             buildBreadcrumbJsonLd([
               { name: "Home", path: "/" },
               { name: "Marketly", path: "/marketly" },
+              { name: marketlySection.label, path: `/marketly/${sectionId}` },
               { name: tool.name },
             ]),
           ),
@@ -159,6 +180,8 @@ export default async function ToolDetailPage({
             description={tool.description}
             evidenceSummary={tool.evidenceSummary}
           />
+
+          <MarketlyResourceInsights tool={tool} />
 
           <CapabilityList capabilities={structuredDoc.capabilities} />
 

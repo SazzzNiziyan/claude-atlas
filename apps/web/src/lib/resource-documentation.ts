@@ -150,7 +150,7 @@ export function buildStructuredDocumentation(tool: CatalogTool): ResourceDocumen
 
   const problemSolved =
     tool.tagline && tool.tagline !== tool.description
-      ? `${tool.tagline} Helps developers and builders integrate ${tool.categoryName.toLowerCase()} capabilities without writing custom boilerplate from scratch.`
+      ? tool.tagline
       : `Provides ${tool.toolType} capabilities in the ${tool.categoryName} domain.`;
 
   const whoShouldUse =
@@ -160,8 +160,12 @@ export function buildStructuredDocumentation(tool: CatalogTool): ResourceDocumen
         ? "Best suited for experienced engineers configuring production tooling, security boundaries, or multi-step pipelines."
         : "Designed for developers and practitioners comfortable with CLI or configuration-based setup.";
 
+  const typeNote = TYPE_ARCHITECTURE_NOTES[tool.toolType];
+  const generalTypeNote = typeNote
+    ? `General ${tool.toolType.toUpperCase()} pattern (not verified for this listing): ${typeNote}`
+    : undefined;
   const howItWorks =
-    TYPE_ARCHITECTURE_NOTES[tool.toolType] ??
+    generalTypeNote ??
     `Integrates into Claude workflows via ${tool.installCommand ? "local CLI setup" : "documented configuration"}.`;
 
   const capabilities: string[] = [];
@@ -208,7 +212,7 @@ export function buildStructuredDocumentation(tool: CatalogTool): ResourceDocumen
       howItWorks,
     },
     capabilities,
-    architecture: TYPE_ARCHITECTURE_NOTES[tool.toolType],
+    architecture: generalTypeNote,
     technicalDetails: {
       runtime: dependencies[0] ?? "See upstream documentation",
       dependencies,
@@ -237,11 +241,11 @@ export function buildStructuredDocumentation(tool: CatalogTool): ResourceDocumen
           : "Not specified in current metadata.",
       networkAccess:
         tool.toolType === "connector" || tool.toolType === "mcp" || tool.toolType === "sdk"
-          ? "May make outbound HTTPS requests to configured upstream APIs; enforce SSRF allowlists."
+          ? "Not specified by the source. Resources of this type commonly make outbound requests to upstream APIs; check the upstream documentation."
           : "Not specified in current metadata.",
       apiAccess:
         tool.toolType === "connector" || tool.toolType === "sdk" || tool.toolType === "mcp"
-          ? "Requires scoped API tokens or OAuth credentials when connecting to external services."
+          ? "Not specified by the source. Resources of this type often need API tokens or OAuth credentials; check the upstream documentation."
           : "Not specified in current metadata.",
       shellExecution: isMcpOrCli
         ? "Local stdio servers or CLI tools run in your user process; inspect source code before execution."

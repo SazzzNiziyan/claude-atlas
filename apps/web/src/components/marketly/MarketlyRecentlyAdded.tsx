@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ExternalLink, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/primitives";
 import type { CatalogTool } from "@/lib/catalog";
+import { safeExternalHref } from "@/lib/resource-links";
 import { cn } from "@/lib/utils";
 
 const TYPE_FILTERS = [
@@ -73,7 +74,7 @@ export function MarketlyRecentlyAdded({ tools }: { tools: CatalogTool[] }) {
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((tool) => {
             const publisher = tool.isOfficial ? "Anthropic" : tool.sourceName ?? "Community";
-            const ext = tool.websiteUrl ?? tool.repoUrl ?? tool.docsUrl;
+            const ext = safeExternalHref(tool.websiteUrl ?? tool.repoUrl ?? tool.docsUrl);
             return (
               <div
                 key={tool.slug}
@@ -113,7 +114,7 @@ export function MarketlyRecentlyAdded({ tools }: { tools: CatalogTool[] }) {
                     <a
                       href={ext}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer nofollow"
                       className="text-ink-subtle hover:text-ink"
                       aria-label={`External source for ${tool.name}`}
                     >

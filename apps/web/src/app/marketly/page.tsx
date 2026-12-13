@@ -21,7 +21,9 @@ import {
 } from "@/components/marketly/MarketlyHero";
 import { MarketlyRecentlyAdded } from "@/components/marketly/MarketlyRecentlyAdded";
 import { MarketlyResourceRow } from "@/components/marketly/MarketlyResourceRow";
+import { MarketlySectionTabs } from "@/components/marketly/MarketlySectionTabs";
 import { Card } from "@/components/ui/primitives";
+import { MARKETLY_SECTIONS, MARKETLY_SECTION_ORDER, type MarketlySectionId } from "@/lib/marketly/taxonomy";
 import { buildMetadata } from "@/lib/seo";
 import {
   getPublishedToolCountsByType,
@@ -49,16 +51,16 @@ const PLATFORM_CANDIDATES: Array<{ id: string; name: string; needle: string; que
 ];
 
 const POPULAR_CATEGORIES = [
-  { label: "MCP Servers", href: "/discover?type=mcp", icon: Plug, hint: "Model Context Protocol" },
-  { label: "Agent Skills", href: "/discover?type=skill", icon: Terminal, hint: "SKILL.md playbooks" },
-  { label: "Plugins", href: "/discover?type=plugin", icon: Layers, hint: "Claude Code extensions" },
-  { label: "Connectors", href: "/discover?type=connector", icon: Compass, hint: "SaaS & API bridges" },
-  { label: "AI Agents", href: "/discover?type=agent", icon: Bot, hint: "Autonomous workflows" },
-  { label: "Frontend & Web", href: "/discover?q=frontend", icon: Code2, hint: "React, Next.js & UI" },
-  { label: "Backend & APIs", href: "/discover?q=api", icon: Database, hint: "FastAPI, DB & Postgres" },
-  { label: "Automation", href: "/discover?q=n8n", icon: Workflow, hint: "n8n & webhooks" },
-  { label: "Security & Auth", href: "/discover?q=security", icon: ShieldCheck, hint: "Guardrails & RBAC" },
-  { label: "Design & Creative", href: "/discover?q=blender", icon: Film, hint: "Blender, Figma & media" },
+  { label: "MCP Servers", href: "/marketly/mcp", icon: Plug, hint: "Model Context Protocol" },
+  { label: "Agent Skills", href: "/marketly/skills", icon: Terminal, hint: "SKILL.md playbooks" },
+  { label: "Plugins", href: "/marketly/plugins", icon: Layers, hint: "Claude Code extensions" },
+  { label: "Connectors", href: "/marketly/others/integrations/connectors", icon: Compass, hint: "SaaS & API bridges" },
+  { label: "AI Agents", href: "/marketly/others/agents-automation/agents", icon: Bot, hint: "Autonomous workflows" },
+  { label: "Frontend & UI Code", href: "/marketly/plugins/code/frontend-ui", icon: Code2, hint: "React, Next.js & UI" },
+  { label: "Databases", href: "/marketly/mcp/code/databases", icon: Database, hint: "Postgres, SQL & data stores" },
+  { label: "Workflow Automation", href: "/marketly/plugins/productivity/workflow-automation", icon: Workflow, hint: "n8n & webhooks" },
+  { label: "Security", href: "/marketly/plugins/quality/security", icon: ShieldCheck, hint: "Scanning & secure dev" },
+  { label: "Design & UI/UX", href: "/marketly/skills/creative-media/design-ui-ux", icon: Film, hint: "Figma, diagrams & media" },
 ];
 
 const CONTINUE_EXPLORING = [
@@ -133,6 +135,12 @@ export default async function MarketlyHomepage({
   ]);
 
   const platforms = computeSupportedPlatforms(popularTools);
+  const sectionCounts = Object.fromEntries(
+    MARKETLY_SECTION_ORDER.map((id) => [
+      id,
+      MARKETLY_SECTIONS[id].toolTypes.reduce((sum, t) => sum + (counts.byType[t] ?? 0), 0),
+    ]),
+  ) as Record<MarketlySectionId, number>;
   const featuredResources = popularTools.filter((t) => t.isFeatured).slice(0, 6);
   const popularResources = popularTools.slice(0, 6);
 
@@ -156,6 +164,11 @@ export default async function MarketlyHomepage({
         suggestions={dynamicSuggestions}
         totalResources={counts.total || totalCount}
       />
+
+      {/* Primary Marketly submenu: Skills / MCP Servers / Plugins / Others */}
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        <MarketlySectionTabs counts={sectionCounts} />
+      </div>
 
       <div className="mx-auto max-w-7xl space-y-14 px-4 py-12 sm:px-6 lg:px-8">
         {/* A. Featured Resources / Collections */}

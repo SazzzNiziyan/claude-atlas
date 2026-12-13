@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/primitives";
 import type { CatalogTool } from "@/lib/catalog";
-import { resolveResourceLinks } from "@/lib/resource-links";
+import { resolveResourceLinks, safeExternalHref } from "@/lib/resource-links";
 
 function CopyActionButton({
   value,
@@ -63,13 +63,13 @@ export function InstallationPanel({ tool }: { tool: CatalogTool }) {
     : null;
   const links = resolveResourceLinks(tool);
   const educationalHref =
-    links.documentation ?? links.officialResource ?? links.projectWebsite ?? tool.officialUrl;
+    links.documentation ?? links.officialResource ?? links.projectWebsite ?? safeExternalHref(tool.officialUrl);
   const fallbackUpstreamHref =
     links.documentation ??
     links.sourceRepository ??
     links.projectWebsite ??
     links.officialResource ??
-    tool.officialUrl;
+    safeExternalHref(tool.officialUrl);
 
   return (
     <aside className="space-y-4 lg:sticky lg:top-24">
@@ -94,14 +94,14 @@ export function InstallationPanel({ tool }: { tool: CatalogTool }) {
         </div>
 
         {/* Educational Primary Action */}
-        {isEducational && (
+        {isEducational && educationalHref && (
           <div className="mt-4 space-y-3">
             <p className="text-xs leading-relaxed text-ink-muted">
               Access the original material directly on the official host while tracking
               concepts inside Claude Atlas.
             </p>
             <a
-              href={educationalHref}
+              href={educationalHref ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
@@ -139,14 +139,14 @@ export function InstallationPanel({ tool }: { tool: CatalogTool }) {
         )}
 
         {/* Fallback Direct Source CTA when developer tool has neither CLI nor JSON */}
-        {!isEducational && !tool.installCommand && !configText && (
+        {!isEducational && !tool.installCommand && !configText && fallbackUpstreamHref && (
           <div className="mt-4 space-y-3">
             <p className="text-xs leading-relaxed text-ink-muted">
               Installation and configuration instructions are hosted in the upstream
               repository and official documentation.
             </p>
             <a
-              href={fallbackUpstreamHref}
+              href={fallbackUpstreamHref ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"

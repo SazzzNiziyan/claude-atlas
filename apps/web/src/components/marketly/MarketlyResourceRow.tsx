@@ -2,10 +2,11 @@ import Link from "next/link";
 import { ArrowUpRight, ExternalLink, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/primitives";
 import type { CatalogTool } from "@/lib/catalog";
+import { safeExternalHref } from "@/lib/resource-links";
 
 export function MarketlyResourceRow({ tool }: { tool: CatalogTool }) {
   const publisher = tool.isOfficial ? "Anthropic" : tool.sourceName ?? "Community";
-  const primaryExternal = tool.websiteUrl ?? tool.repoUrl ?? tool.docsUrl;
+  const primaryExternal = safeExternalHref(tool.websiteUrl ?? tool.repoUrl ?? tool.docsUrl);
   const platforms = Array.from(
     new Set(
       tool.compatibility
@@ -71,11 +72,11 @@ export function MarketlyResourceRow({ tool }: { tool: CatalogTool }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {primaryExternal && primaryExternal !== `/discover/${tool.slug}` && (
+          {primaryExternal && (
             <a
               href={primaryExternal}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer nofollow"
               aria-label={`External link for ${tool.name}`}
               className="text-ink-subtle transition-colors hover:text-ink"
             >

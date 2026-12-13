@@ -9,6 +9,7 @@ import {
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
   getSiteUrl,
+  serializeJsonLd,
 } from "@/lib/seo";
 import "./globals.css";
 
@@ -77,11 +78,11 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(buildOrganizationJsonLd()) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildOrganizationJsonLd()) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(buildWebSiteJsonLd()) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildWebSiteJsonLd()) }}
         />
       </head>
       <body className="min-h-screen flex flex-col bg-canvas text-ink antialiased overflow-x-hidden">
