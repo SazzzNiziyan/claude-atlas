@@ -70,7 +70,9 @@ class CatalogStore:
     def __init__(self, database_url: str) -> None:
         if not database_url:
             raise RuntimeError("DATABASE_URL is required for catalogue sync.")
-        self.conn = psycopg.connect(database_url, row_factory=dict_row, autocommit=False)
+        # prepare_threshold=None: no server-side prepared statements, so transaction-mode
+        # poolers (Supabase :6543, Neon -pooler, PgBouncer) work too.
+        self.conn = psycopg.connect(database_url, row_factory=dict_row, autocommit=False, prepare_threshold=None)
         self._categories: dict[str, str] = {}
 
     def close(self) -> None:

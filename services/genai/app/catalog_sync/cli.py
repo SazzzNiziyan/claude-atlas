@@ -3,6 +3,7 @@
     python -m app.catalog_sync.cli run <source> [--max-items N] [--reset]
     python -m app.catalog_sync.cli stats
     python -m app.catalog_sync.cli maintain     # collapse verbatim plugin copies
+    python -m app.catalog_sync.cli export-curated --target-url URL [--skill N --mcp N --plugin N] [--dry-run]
 
 Sources: mcp-registry, smithery, skills-sh, plugin-marketplaces, github-enrich, all
 Runs are resumable: an interrupted run continues from its checkpoint unless --reset.
@@ -20,6 +21,7 @@ from app.catalog_sync.connectors.github_enrich import sync_github_enrichment
 from app.catalog_sync.connectors.mcp_sources import sync_mcp_registry, sync_smithery
 from app.catalog_sync.connectors.plugin_marketplaces import sync_plugin_marketplaces
 from app.catalog_sync.connectors.skills_sh import sync_skills_sh
+from app.catalog_sync.export_curated import DEFAULT_QUOTAS, export, plan
 from app.catalog_sync.http import PoliteClient, redact
 from app.catalog_sync.maintenance import collapse_plugin_copies
 from app.catalog_sync.store import CatalogStore
@@ -98,6 +100,29 @@ def stats() -> None:
     store.close()
 
 
+def export_curated_cmd(args: argparse.Namespace) -> int:
+    source = os.environ.get("DATABASE_URL", "")
+    quotas = {t: getattr(args, t) for t in DEFAULT_QUOTAS}
+    total = 0
+    for p in plan(source, quotas):
+        total += p.estimated_bytes
+        print(f"{p.tool_type:7} eligible={p.eligible:>7,} selected={p.selected:>7,} est={p.estimated_bytes / 1e6:7.1f} MB")
+    print(f"estimated catalogue footprint: {total / 1e6:.1f} MB (plus ~15 MB base schema/seed)")
+    if args.dry_run:
+        return 0
+    if not args.target_url:
+        print("--target-url (or TARGET_DATABASE_URL) is required")
+        return 2
+    if args.target_url.split("?")[0] == source.split("?")[0]:
+        print("refusing to export into the source database")
+        return 2
+    for t, c in export(source, args.target_url, quotas).items():
+        print(f"{t}: discovered={c.discovered} inserted={c.inserted} updated={c.updated} "
+              f"unchanged={c.unchanged} duplicate={c.duplicate} failed={c.failed}")
+    print("Next: run `pnpm db:reindex-marketly` with DATABASE_URL set to the target.")
+    return 0
+
+
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     load_env()
@@ -109,10 +134,17 @@ def main() -> int:
     p_run.add_argument("--reset", action="store_true")
     sub.add_parser("stats")
     sub.add_parser("maintain")
+    p_exp = sub.add_parser("export-curated", help="copy a curated subset into a (production) database")
+    p_exp.add_argument("--target-url", default=os.environ.get("TARGET_DATABASE_URL", ""))
+    for t, q in DEFAULT_QUOTAS.items():
+        p_exp.add_argument(f"--{t}", type=int, default=q, help=f"max {t} resources (default {q})")
+    p_exp.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if args.cmd == "stats":
         stats()
         return 0
+    if args.cmd == "export-curated":
+        return export_curated_cmd(args)
     if args.cmd == "maintain":
         store = CatalogStore(os.environ.get("DATABASE_URL", ""))
         try:

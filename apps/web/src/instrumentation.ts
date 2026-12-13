@@ -1,0 +1,16 @@
+/**
+ * Runs once when the Next.js server starts (not during `next build`).
+ * In production, refuse to start with missing or placeholder configuration.
+ */
+export async function register() {
+  if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.NODE_ENV !== "production") return;
+  if (process.env.SKIP_ENV_CHECK === "1") return; // escape hatch for local production smoke tests
+
+  const { checkProductionEnv } = await import("@/lib/env-check");
+  const problems = checkProductionEnv();
+  if (problems.length > 0) {
+    const detail = problems.map((p) => `  - ${p.variable} ${p.problem}`).join("\n");
+    // Values are never printed, only variable names.
+    throw new Error(`[startup] Refusing to start: invalid production configuration\n${detail}`);
+  }
+}
