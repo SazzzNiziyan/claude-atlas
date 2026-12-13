@@ -6,7 +6,7 @@ import {
   resolveBlueprintToolsWithMarketly,
 } from "@/lib/automation-blueprints";
 import { AUTOMATION_DISCIPLINES } from "@/lib/build-disciplines";
-import { listPublishedTools } from "@/lib/catalog";
+import { listPublishedToolsIncluding } from "@/lib/catalog";
 
 describe("Automated Studio Blueprints & Builder", () => {
   it("provides dedicated blueprints for all 11 existing automation disciplines", async () => {
@@ -45,7 +45,8 @@ describe("Automated Studio Blueprints & Builder", () => {
   });
 
   it("resolves every required tool marketlySlug to a verified Marketly catalog entry", async () => {
-    const { tools } = await listPublishedTools({});
+    const referenced = AUTOMATION_BLUEPRINTS.flatMap((bp) => bp.requiredTools.map((t) => t.marketlySlug ?? ""));
+    const { tools } = await listPublishedToolsIncluding(referenced);
     expect(tools.length).toBeGreaterThan(100);
 
     for (const bp of AUTOMATION_BLUEPRINTS) {

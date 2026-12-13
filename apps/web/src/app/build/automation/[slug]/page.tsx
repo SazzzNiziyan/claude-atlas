@@ -32,7 +32,7 @@ import {
   listAutomationBlueprints,
   resolveBlueprintToolsWithMarketly,
 } from "@/lib/automation-blueprints";
-import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
+import { listPublishedToolsIncluding, listTutorialsMetadata } from "@/lib/catalog";
 import {
   buildBreadcrumbJsonLd,
   buildMetadata,
@@ -98,7 +98,9 @@ export default async function AutomationBlueprintDetailPage({
   const [session, { tools }, { tutorials }, { blueprints: allBlueprints }, relatedVideos] =
     await Promise.all([
       auth().catch(() => null),
-      listPublishedTools({}),
+      listPublishedToolsIncluding(
+        blueprint.requiredTools.map((t) => t.marketlySlug ?? "").filter(Boolean),
+      ),
       listTutorialsMetadata(),
       listAutomationBlueprints(),
       getRelatedVideosForTopic(blueprint.videoTopics, { limit: 3 }),

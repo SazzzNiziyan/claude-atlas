@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import shlex
 from typing import Any
 from urllib.parse import quote
 
@@ -22,12 +24,19 @@ REGISTRY = "https://registry.modelcontextprotocol.io"
 OFFICIAL_META = "io.modelcontextprotocol.registry/official"
 
 
+# Users copy these commands into a shell, and every segment comes from untrusted
+# registry data: allow only characters that cannot change shell semantics.
+SAFE_TOKEN = re.compile(r"^[A-Za-z0-9@/._:+-]{1,214}$")
+SAFE_URL = re.compile(r"^https://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[A-Za-z0-9._~/%@:+-]*)?(?:\?[A-Za-z0-9._~%=&+-]*)?$")
+
+
 def _install_command(server: dict[str, Any], short: str) -> str | None:
     """Derive a documented install/registration command. Never executed by Atlas."""
+    short = re.sub(r"[^A-Za-z0-9._-]", "-", short)[:40].strip("-.") or "server"
     for pkg in server.get("packages") or []:
         ident = pkg.get("identifier")
         kind = (pkg.get("registryType") or pkg.get("registry_type") or "").lower()
-        if not ident:
+        if not isinstance(ident, str) or not SAFE_TOKEN.match(ident) or ident.startswith("-"):
             continue
         if kind == "npm":
             return f"claude mcp add {short} -- npx -y {ident}"
@@ -37,9 +46,10 @@ def _install_command(server: dict[str, Any], short: str) -> str | None:
             return f"claude mcp add {short} -- docker run -i --rm {ident}"
     for remote in server.get("remotes") or []:
         url = https_or_none(remote.get("url"))
-        if url and "{" not in url:
+        if url and SAFE_URL.match(url):
             transport = "sse" if remote.get("type") == "sse" else "http"
-            return f"claude mcp add --transport {transport} {short} {url}"
+            # Validated above; quoted so query separators such as '&' stay literal in a shell.
+            return f"claude mcp add --transport {transport} {short} {shlex.quote(url)}"
     return None
 
 

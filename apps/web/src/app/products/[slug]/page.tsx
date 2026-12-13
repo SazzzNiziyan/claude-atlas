@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { ToolCard } from "@/components/catalog/ToolCard";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
-import { listPublishedTools } from "@/lib/catalog";
+import { listPublishedToolsIncluding } from "@/lib/catalog";
 import { CLAUDE_PRODUCTS, getClaudeProductBySlug } from "@/lib/products";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
@@ -24,7 +24,7 @@ export default async function ProductDetailPage({
 
   const [session, { tools: allTools }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
-    listPublishedTools({ sort: "popular" }),
+    listPublishedToolsIncluding(product.academyCourseSlug ? [product.academyCourseSlug] : [], { sort: "popular" }),
     getRelatedVideosForTopic(product.videoKeywords, { limit: 3 }),
   ]);
 

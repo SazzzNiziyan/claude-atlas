@@ -417,7 +417,7 @@ test.describe("Claude Atlas UI/UX, 4-Link Navigation, Near-Black Theme & Catalog
     // Default popular groups + right-side preview panel visible
     const cmdInput = searchDialog.getByRole("searchbox");
     await expect(cmdInput).toBeFocused();
-    await expect(searchDialog.getByRole("button", { name: /Open /i })).toBeVisible({ timeout: 10000 });
+    await expect(searchDialog.getByRole("button", { name: /^Open /i })).toBeVisible({ timeout: 10000 });
 
     // Keyboard navigation updates selection & Escape closes cleanly + restores scroll
     await page.keyboard.press("ArrowDown");

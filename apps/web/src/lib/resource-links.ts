@@ -134,3 +134,15 @@ export function safeExternalHref(raw?: string | null): string | null {
     return null;
   }
 }
+
+/**
+ * Install commands come from third-party registries and are copied into shells.
+ * Return the command only if, outside single-quoted segments, it contains no shell
+ * control characters (; | & $ ` < > ( ) { } \ or double quotes); otherwise null.
+ */
+export function safeInstallCommand(raw?: string | null): string | null {
+  if (!raw || typeof raw !== "string") return null;
+  // Allow plain " && " sequencing (e.g. git clone ... && cp -r ...); block every other control character.
+  const unquoted = raw.replace(/'[^'\n]*'/g, "").replace(/ && /g, " ");
+  return /[;|&$`<>(){}\\"]/.test(unquoted) ? null : raw;
+}

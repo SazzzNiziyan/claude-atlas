@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/primitives";
 import type { CatalogTool } from "@/lib/catalog";
-import { resolveResourceLinks, safeExternalHref } from "@/lib/resource-links";
+import { resolveResourceLinks, safeExternalHref, safeInstallCommand } from "@/lib/resource-links";
 
 function CopyActionButton({
   value,
@@ -56,6 +56,7 @@ function CopyActionButton({
 }
 
 export function InstallationPanel({ tool }: { tool: CatalogTool }) {
+  const installCommand = safeInstallCommand(tool.installCommand);
   const isEducational =
     tool.toolType === "course" || tool.toolType === "documentation";
   const configText = tool.configSnippet
@@ -113,14 +114,14 @@ export function InstallationPanel({ tool }: { tool: CatalogTool }) {
         )}
 
         {/* Developer Install Command */}
-        {tool.installCommand && (
+        {installCommand && (
           <div className="mt-4 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-ink-muted">Install Command</span>
-              <CopyActionButton value={tool.installCommand} label="Copy install command" />
+              <CopyActionButton value={installCommand} label="Copy install command" />
             </div>
             <pre className="overflow-x-auto rounded-lg border border-edge bg-code p-3 font-mono-code text-xs text-code-ink">
-              <code>{tool.installCommand}</code>
+              <code>{installCommand}</code>
             </pre>
           </div>
         )}
@@ -139,7 +140,7 @@ export function InstallationPanel({ tool }: { tool: CatalogTool }) {
         )}
 
         {/* Fallback Direct Source CTA when developer tool has neither CLI nor JSON */}
-        {!isEducational && !tool.installCommand && !configText && fallbackUpstreamHref && (
+        {!isEducational && !installCommand && !configText && fallbackUpstreamHref && (
           <div className="mt-4 space-y-3">
             <p className="text-xs leading-relaxed text-ink-muted">
               Installation and configuration instructions are hosted in the upstream

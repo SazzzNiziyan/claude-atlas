@@ -15,6 +15,7 @@ import logging
 import posixpath
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from app.catalog_sync.base import SyncContext
@@ -26,6 +27,8 @@ logger = logging.getLogger("claude_atlas.catalog_sync.plugins")
 SEARCH = "https://api.github.com/search/code"
 QUERY = "filename:marketplace.json path:.claude-plugin"
 MAX_SIZE = 400_000
+FETCH_WORKERS = 4
+PARSE_CHUNK = 40
 SAFE_NAME = re.compile(r"^[A-Za-z0-9_.-]+$")
 
 
@@ -210,38 +213,46 @@ def sync_plugin_marketplaces(ctx: SyncContext) -> None:
     seen: set[str] = set(ctx.checkpoint.get("seen", []))
     start = int(ctx.checkpoint.get("index", 0))
     ctx.estimate = None
-    for i in range(start, len(manifests)):
-        m = manifests[i]
+    def fetch(m: dict[str, str]) -> tuple[dict[str, str], int, str]:
         try:
             status, text = fetch_manifest(ctx, m["repo"], m["branch"], m["path"])
+            return m, status, text
         except FetchError:
-            ctx.counts.fail("manifest_fetch")
-            continue
-        if status != 200:
-            ctx.counts.reject(f"manifest_http_{status}")
-            continue
-        try:
-            manifest = json.loads(text.lstrip("\ufeff"))
-        except json.JSONDecodeError:
-            ctx.counts.reject("invalid_json")
-            continue
-        records, err = parse_manifest(m["repo"], m["path"], manifest)
-        if err:
-            ctx.counts.reject(err)
-            continue
-        fresh: list[CatalogRecord] = []
-        for rec in records:
-            ctx.counts.discovered += 1
-            if rec.canonical_key in seen:
-                ctx.counts.duplicate += 1  # same plugin source listed by another marketplace
-                ctx.store.upsert_provenance_only(rec, source_id)
-                continue
-            seen.add(rec.canonical_key)
-            fresh.append(rec)
-        ctx.store.upsert(fresh, source_id, ctx.counts)
-        if i % 25 == 0 or i == len(manifests) - 1:
-            ctx.save_checkpoint({**ctx.checkpoint, "index": i + 1, "seen": sorted(seen), "notes": ctx.notes})
-        if ctx.limit_reached():
-            break
+            return m, -1, ""
+
+    with ThreadPoolExecutor(max_workers=FETCH_WORKERS) as pool:
+        for i in range(start, len(manifests), PARSE_CHUNK):
+            chunk = manifests[i : i + PARSE_CHUNK]
+            for m, status, text in pool.map(fetch, chunk):
+                if status == -1:
+                    ctx.counts.fail("manifest_fetch")
+                    continue
+                if status != 200:
+                    ctx.counts.reject(f"manifest_http_{status}")
+                    continue
+                try:
+                    manifest = json.loads(text.lstrip("\ufeff"))
+                except json.JSONDecodeError:
+                    ctx.counts.reject("invalid_json")
+                    continue
+                records, err = parse_manifest(m["repo"], m["path"], manifest)
+                if err:
+                    ctx.counts.reject(err)
+                    continue
+                fresh: list[CatalogRecord] = []
+                for rec in records:
+                    ctx.counts.discovered += 1
+                    if rec.canonical_key in seen:
+                        ctx.counts.duplicate += 1  # same plugin source listed by another marketplace
+                        ctx.store.upsert_provenance_only(rec, source_id)
+                        continue
+                    seen.add(rec.canonical_key)
+                    fresh.append(rec)
+                ctx.store.upsert(fresh, source_id, ctx.counts)
+            ctx.save_checkpoint({**ctx.checkpoint, "index": i + len(chunk), "seen": sorted(seen), "notes": ctx.notes})
+            if (i // PARSE_CHUNK) % 20 == 0:
+                logger.info("plugin manifests parsed %d/%d", i + len(chunk), len(manifests))
+            if ctx.limit_reached():
+                break
     ctx.notes["marketplaces_parsed"] = len(manifests)
     ctx.finish(source_id, key_prefix="plugin:" if not ctx.partial else None)

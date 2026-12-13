@@ -119,8 +119,13 @@ test.describe("Marketplace: /marketly and /discover share one IA", () => {
 
   test("sorting only offers metrics that exist, and pagination works", async ({ page }) => {
     await page.goto("/marketly/skills");
-    await expect(page.getByRole("option", { name: /Most Installed \(no reliable data yet\)/ })).toBeDisabled();
-    await expect(page.getByRole("option", { name: /Recently Updated \(no reliable data yet\)/ })).toBeDisabled();
+    // An option is disabled exactly when no listed source provides that metric.
+    for (const label of ["Most Installed", "Most Popular", "Recently Updated"]) {
+      const option = page.getByRole("combobox", { name: "Sort resources" }).locator("option", { hasText: label });
+      const text = await option.innerText();
+      if (text.includes("no reliable data yet")) await expect(option).toBeDisabled();
+      else await expect(option).toBeEnabled();
+    }
 
     await page.goto("/marketly/mcp");
     await page.getByRole("combobox", { name: "Sort resources" }).selectOption("installed");

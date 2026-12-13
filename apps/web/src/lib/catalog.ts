@@ -336,6 +336,18 @@ const VERIFIED_ECOSYSTEM_TOOLS: CatalogTool[] = verifiedCatalogData.resources.ma
   }),
 );
 
+/** Default row cap when a caller does not pass `limit`. */
+export const DEFAULT_LIST_CAP = 500;
+const HYDRATION_CHUNK = 2_000;
+
+async function inChunks<T>(ids: string[], run: (chunk: string[]) => Promise<T[]>): Promise<T[]> {
+  const out: T[] = [];
+  for (let i = 0; i < ids.length; i += HYDRATION_CHUNK) {
+    out.push(...(await run(ids.slice(i, i + HYDRATION_CHUNK))));
+  }
+  return out;
+}
+
 /** Maximum accepted search-term length; longer input is truncated. */
 export const MAX_SEARCH_QUERY_LENGTH = 200;
 
@@ -400,7 +412,9 @@ export async function listPublishedTools(filters?: {
   dbConnected: boolean;
 }> {
   const page = Math.max(1, filters?.page ?? 1);
-  const limit = filters?.limit ?? 0;
+  // Callers that omit a limit get the best-ranked DEFAULT_LIST_CAP rows: the catalogue
+  // holds tens of thousands of resources, so "all rows" is never returned.
+  const limit = filters?.limit && filters.limit > 0 ? filters.limit : DEFAULT_LIST_CAP;
 
   // Validate enum-typed filters up front. Passing an unknown value to Postgres
   // raises an enum cast error, which previously made every bad URL parameter
@@ -483,7 +497,7 @@ export async function listPublishedTools(filters?: {
         ? [desc(tools.verifiedAt), desc(tools.createdAt)]
         : filters?.sort === "rating"
           ? [desc(tools.averageRating), desc(tools.popularityScore)]
-          : [desc(tools.isFeatured), desc(tools.popularityScore), desc(tools.averageRating)];
+          : [desc(tools.isFeatured), desc(tools.atlasScore), desc(tools.popularityScore), desc(tools.averageRating)];
 
     const whereClause = and(...conditions);
     const rowsQuery = db
@@ -564,25 +578,23 @@ export async function listPublishedTools(filters?: {
     }
 
     const toolIds = rows.map((r) => r.id);
-    const compatRows =
-      toolIds.length > 0
-        ? await db.select().from(toolCompatibility).where(inArray(toolCompatibility.toolId, toolIds))
-        : [];
-    const verRows =
-      toolIds.length > 0
-        ? await db
-            .select()
-            .from(toolVersions)
-            .where(and(inArray(toolVersions.toolId, toolIds), eq(toolVersions.isLatest, true)))
-        : [];
-    const tagRows =
-      toolIds.length > 0
-        ? await db
-            .select({ toolId: toolTags.toolId, slug: tags.slug })
-            .from(toolTags)
-            .innerJoin(tags, eq(toolTags.tagId, tags.id))
-            .where(inArray(toolTags.toolId, toolIds))
-        : [];
+    // Hydrate in chunks so no query approaches PostgreSQL's 65,535 bind-parameter limit.
+    const compatRows = await inChunks(toolIds, (ids) =>
+      db.select().from(toolCompatibility).where(inArray(toolCompatibility.toolId, ids)),
+    );
+    const verRows = await inChunks(toolIds, (ids) =>
+      db
+        .select()
+        .from(toolVersions)
+        .where(and(inArray(toolVersions.toolId, ids), eq(toolVersions.isLatest, true))),
+    );
+    const tagRows = await inChunks(toolIds, (ids) =>
+      db
+        .select({ toolId: toolTags.toolId, slug: tags.slug })
+        .from(toolTags)
+        .innerJoin(tags, eq(toolTags.tagId, tags.id))
+        .where(inArray(toolTags.toolId, ids)),
+    );
 
     const latestVersionByTool = new Map(verRows.map((v) => [v.toolId, v.version]));
     const compatByTool = new Map<string, CatalogTool["compatibility"]>();
@@ -1044,4 +1056,32 @@ export async function getTutorialMetadataBySlug(slug: string): Promise<{
       dbConnected: false,
     };
   }
+}
+
+/**
+ * Ranked pool (DEFAULT_LIST_CAP rows) plus every explicitly referenced slug, so
+ * pages that resolve specific tools never lose them to the default cap.
+ */
+export async function listPublishedToolsIncluding(
+  slugs: string[],
+  filters: Parameters<typeof listPublishedTools>[0] = {},
+): Promise<Awaited<ReturnType<typeof listPublishedTools>>> {
+  const wanted = Array.from(new Set(slugs.filter(Boolean)));
+  const chunks: string[][] = [];
+  for (let i = 0; i < wanted.length; i += 50) chunks.push(wanted.slice(i, i + 50));
+  const [pool, ...extra] = await Promise.all([
+    listPublishedTools(filters),
+    ...chunks.map((c) => listPublishedTools({ slugs: c, limit: c.length })),
+  ]);
+  const seen = new Set(pool.tools.map((t) => t.slug));
+  const merged = [...pool.tools];
+  for (const r of extra) {
+    for (const t of r.tools) {
+      if (!seen.has(t.slug)) {
+        seen.add(t.slug);
+        merged.push(t);
+      }
+    }
+  }
+  return { ...pool, tools: merged };
 }
