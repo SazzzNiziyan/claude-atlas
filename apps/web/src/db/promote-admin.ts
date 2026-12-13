@@ -10,7 +10,7 @@ import { cleanConnectionUrl, connectionOptions } from "./connection-options";
 
 async function main() {
   const email = process.argv[2]?.trim().toLowerCase();
-  const url = process.env.DATABASE_MIGRATION_URL || process.env.DATABASE_URL;
+  const url = process.env.DATABASE_MIGRATION_URL || process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!email || !url) {
     throw new Error("Usage: DATABASE_URL=... pnpm db:promote-admin <email>");
   }
