@@ -8,6 +8,8 @@ import { buildMarketlyHref } from "@/lib/marketly/params";
 import { computeAtlasScore } from "@/lib/marketly/ranking";
 import { getCategoryInfo, MARKETLY_SECTIONS, findGroupForCategory } from "@/lib/marketly/taxonomy";
 import { getTrustInfo } from "@/lib/marketly/trust";
+import { ResourceImage } from "@/components/catalog/ResourceImage";
+import { safeExternalHref } from "@/lib/resource-links";
 
 function formatDate(iso: string | null): string | null {
   if (!iso) return null;
@@ -90,6 +92,41 @@ function UsageGuidance({ tool }: { tool: CatalogTool }) {
   }
 }
 
+/** Human-readable facts from the source record (secret values are never stored). */
+function sourceFacts(toolType: CatalogTool["toolType"], meta: Record<string, unknown>): Array<[string, string]> {
+  const facts: Array<[string, string]> = [];
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+  if (toolType === "mcp") {
+    if (str(meta.registry_name)) facts.push(["Registry name", String(meta.registry_name)]);
+    if (str(meta.qualified_name)) facts.push(["Smithery name", String(meta.qualified_name)]);
+    if (str(meta.version)) facts.push(["Version", String(meta.version)]);
+    const remotes = Array.isArray(meta.remotes) ? (meta.remotes as Array<{ type?: string }>) : [];
+    const packages = Array.isArray(meta.packages) ? (meta.packages as Array<{ registryType?: string; transport?: string }>) : [];
+    const transports = [
+      ...remotes.map((r) => `${r.type ?? "remote"} (remote)`),
+      ...packages.map((p) => `${p.transport ?? "stdio"} via ${p.registryType ?? "package"}`),
+    ];
+    if (transports.length) facts.push(["Transports", Array.from(new Set(transports)).join(", ")]);
+    const env = Array.isArray(meta.environment_variables)
+      ? (meta.environment_variables as Array<{ name?: string; isSecret?: boolean }>)
+      : [];
+    if (env.length) {
+      facts.push(["Environment variables", env.map((e) => `${e.name}${e.isSecret ? " (secret)" : ""}`).join(", ")]);
+    }
+  }
+  if (toolType === "plugin") {
+    if (str(meta.marketplace)) facts.push(["Marketplace", String(meta.marketplace)]);
+    if (str(meta.marketplace_repo)) facts.push(["Marketplace repository", String(meta.marketplace_repo)]);
+    if (str(meta.version)) facts.push(["Version", String(meta.version)]);
+    const comps = meta.components && typeof meta.components === "object" ? Object.keys(meta.components as object) : [];
+    facts.push(["Declared components", comps.length ? comps.join(", ") : "Not declared in the marketplace manifest"]);
+    const also = Array.isArray(meta.also_listed_in) ? meta.also_listed_in.length : 0;
+    if (also) facts.push(["Also listed in", `${also} other marketplace${also === 1 ? "" : "s"}`]);
+  }
+  if (toolType === "skill" && str(meta.repository)) facts.push(["Repository", String(meta.repository)]);
+  return facts;
+}
+
 export function MarketlyResourceInsights({ tool }: { tool: CatalogTool }) {
   const { section: sectionId, matches } = classifyTool(tool);
   const section = MARKETLY_SECTIONS[sectionId];
@@ -98,13 +135,52 @@ export function MarketlyResourceInsights({ tool }: { tool: CatalogTool }) {
   const trust = getTrustInfo(tool);
   const added = formatDate(tool.addedAt);
   const synced = formatDate(tool.verifiedAt);
+  const upstream = formatDate(tool.upstreamUpdatedAt);
+  const meta = (tool.sourceMetadata ?? {}) as Record<string, unknown>;
+  const facts = sourceFacts(tool.toolType, meta);
 
   return (
     <Card className="space-y-5 p-5 text-sm text-ink-muted">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={trust.tone}>{trust.label}</Badge>
-        <span className="text-xs">{trust.explanation}</span>
-      </div>
+      <section aria-labelledby="mk-publisher" className="space-y-3">
+        <h2 id="mk-publisher" className="sr-only">Publisher and verification</h2>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-edge bg-surface-secondary">
+            <ResourceImage
+              sources={[tool.publisherAvatarUrl, tool.imageUrl]}
+              alt=""
+              fallback={<span className="text-xs font-semibold">{(tool.publisherName ?? tool.name).slice(0, 2).toUpperCase()}</span>}
+              className="h-full w-full"
+            />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">
+              {safeExternalHref(tool.publisherUrl) ? (
+                <a href={safeExternalHref(tool.publisherUrl) ?? undefined} target="_blank" rel="noopener noreferrer nofollow" className="hover:text-accent-text">
+                  {tool.publisherName ?? tool.sourceName ?? "Unknown publisher"}
+                </a>
+              ) : (
+                (tool.publisherName ?? tool.sourceName ?? "Unknown publisher")
+              )}
+            </p>
+            <Badge tone={trust.tone} className="mt-0.5">{trust.label}</Badge>
+          </div>
+        </div>
+        <p className="text-xs">{trust.explanation}</p>
+        {tool.verificationEvidence.length > 0 && (
+          <ul className="space-y-1 text-[11px] text-ink-subtle">
+            {tool.verificationEvidence.map((e, i) => (
+              <li key={`${e.type}-${i}`}>
+                <span className="font-mono-code">{e.type}</span>: {e.detail}{" "}
+                {safeExternalHref(e.url) && (
+                  <a href={safeExternalHref(e.url) ?? undefined} target="_blank" rel="noopener noreferrer nofollow" className="text-accent-text hover:underline">
+                    source
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section aria-labelledby="mk-categories">
         <h2 id="mk-categories" className="font-editorial text-lg font-semibold text-ink">
@@ -159,9 +235,19 @@ export function MarketlyResourceInsights({ tool }: { tool: CatalogTool }) {
           </div>
           <div className="flex justify-between gap-2">
             <dt>Upstream last updated</dt>
-            <dd className="font-medium text-ink">Not synced yet</dd>
+            <dd className="font-medium text-ink">{upstream ?? "Not provided by the source"}</dd>
           </div>
         </dl>
+        {facts.length > 0 && (
+          <dl className="mt-3 space-y-1 border-t border-edge pt-3 text-xs">
+            {facts.map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3">
+                <dt className="shrink-0">{k}</dt>
+                <dd className="min-w-0 break-words text-right font-medium text-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {metrics.provenance && (
           <p className="mt-2 flex items-start gap-1.5 text-[11px] text-ink-subtle">
             <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />

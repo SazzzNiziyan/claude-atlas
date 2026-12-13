@@ -3,10 +3,12 @@ import { desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { AdminConsoleClient } from "@/components/admin/AdminConsoleClient";
 import { AdminEditorialPanel } from "@/components/admin/AdminEditorialPanel";
+import { CatalogSyncControls } from "@/components/admin/CatalogSyncControls";
 import { db } from "@/db";
 import {
   aiUsage,
   auditLogs,
+  catalogSyncRuns,
   evaluations,
   guardrailEvents,
   reviewQueues,
@@ -106,6 +108,21 @@ export default async function AdminPage() {
     duplicateCount: number;
   }> = [];
   let sourcesList: CatalogSource[] = [];
+  let catalogRuns: Array<{
+    id: string;
+    sourceKey: string;
+    status: string;
+    startedAt: Date;
+    finishedAt: Date | null;
+    discoveredCount: number;
+    insertedCount: number;
+    updatedCount: number;
+    unchangedCount: number;
+    duplicateCount: number;
+    rejectedCount: number;
+    failedCount: number;
+    notes: Record<string, unknown>;
+  }> = [];
   let sourceLogs: Array<{
     id: string;
     sourceName: string;
@@ -234,6 +251,26 @@ export default async function AdminPage() {
 
     const [{ sources: fetchedSources }] = await Promise.all([listEcosystemSources()]);
     sourcesList = fetchedSources;
+
+    catalogRuns = await db
+      .select({
+        id: catalogSyncRuns.id,
+        sourceKey: catalogSyncRuns.sourceKey,
+        status: catalogSyncRuns.status,
+        startedAt: catalogSyncRuns.startedAt,
+        finishedAt: catalogSyncRuns.finishedAt,
+        discoveredCount: catalogSyncRuns.discoveredCount,
+        insertedCount: catalogSyncRuns.insertedCount,
+        updatedCount: catalogSyncRuns.updatedCount,
+        unchangedCount: catalogSyncRuns.unchangedCount,
+        duplicateCount: catalogSyncRuns.duplicateCount,
+        rejectedCount: catalogSyncRuns.rejectedCount,
+        failedCount: catalogSyncRuns.failedCount,
+        notes: catalogSyncRuns.notes,
+      })
+      .from(catalogSyncRuns)
+      .orderBy(desc(catalogSyncRuns.startedAt))
+      .limit(15);
 
     const rawSourceLogs = await db
       .select({
@@ -432,6 +469,46 @@ export default async function AdminPage() {
               </li>
             ))}
           </ul>
+        </Card>
+      )}
+
+      {(catalogRuns.length > 0 || hasAnyRole(session.user.roles, ["admin"])) && (
+        <Card className="mt-8 p-6">
+          <h2 className="font-editorial text-xl font-semibold text-ink">Catalogue Synchronisation</h2>
+          <p className="mt-1 text-xs text-ink-muted">
+            Recent connector runs (MCP Registry, Smithery, skills.sh, GitHub plugin marketplaces, GitHub enrichment).
+            Run with <code className="font-mono-code">python -m app.catalog_sync.cli run &lt;source&gt;</code>; runs resume from checkpoints.
+          </p>
+          {hasAnyRole(session.user.roles, ["admin"]) && <CatalogSyncControls />}
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-ink-subtle">
+                <tr>
+                  {["Source", "Status", "Started", "Discovered", "Inserted", "Updated", "Unchanged", "Duplicates", "Rejected", "Failed"].map((h) => (
+                    <th key={h} className="py-1.5 pr-3 font-medium">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {catalogRuns.map((r) => {
+                  const gaps = Array.isArray(r.notes?.coverage_gaps) ? (r.notes.coverage_gaps as string[]) : [];
+                  return (
+                    <tr key={r.id} className="border-t border-edge align-top text-ink-muted" title={gaps.join("\n") || undefined}>
+                      <td className="py-1.5 pr-3 font-medium text-ink">{r.sourceKey}</td>
+                      <td className="py-1.5 pr-3">
+                        <Badge tone={r.status === "completed" ? "verified" : r.status === "failed" ? "danger" : "warning"}>{r.status}</Badge>
+                        {gaps.length > 0 && <span className="ml-1 text-[10px] text-warning">{gaps.length} gap{gaps.length === 1 ? "" : "s"}</span>}
+                      </td>
+                      <td className="py-1.5 pr-3">{r.startedAt.toISOString().slice(0, 16).replace("T", " ")}</td>
+                      {[r.discoveredCount, r.insertedCount, r.updatedCount, r.unchangedCount, r.duplicateCount, r.rejectedCount, r.failedCount].map((n, i) => (
+                        <td key={i} className="py-1.5 pr-3 font-mono-code">{n.toLocaleString()}</td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
 

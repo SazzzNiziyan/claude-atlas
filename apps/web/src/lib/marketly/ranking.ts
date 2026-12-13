@@ -35,7 +35,7 @@ export const RANKING_WEIGHTS: Record<RankingSignalKey, RankingSignalConfig> = {
   publisher: {
     label: "Publisher authenticity",
     weight: 20,
-    description: "Official Anthropic / MCP-org listings score highest; community directory listings and moderator-approved submissions score lower.",
+    description: "Evidence-based publisher verification: Official 1.0, Community 0.6, Unverified 0.3 (see Publisher verification).",
   },
   sourceVerification: {
     label: "Source verification",
@@ -123,11 +123,14 @@ export type RankableTool = Pick<
   | "ratingCount"
   | "bookmarkCount"
   | "licenseSpdx"
->;
+> &
+  Partial<Pick<CatalogTool, "githubStars" | "installCount" | "installCountSource" | "publisherVerification">>;
 
 export function computeSignals(tool: RankableTool): Record<RankingSignalKey, { signal: number; available: boolean }> {
   const metrics = deriveMetrics(tool);
-  const publisher = tool.isOfficial ? 1 : tool.originKind === "user_submitted" ? 0.4 : 0.5;
+  const verification =
+    tool.publisherVerification ?? (tool.isOfficial ? "official" : tool.originKind === "user_submitted" ? "unverified" : "community");
+  const publisher = verification === "official" ? 1 : verification === "community" ? 0.6 : 0.3;
   const documentation =
     (tool.docsUrl ? 0.5 : 0) + (tool.repoUrl ? 0.3 : 0) + (tool.description.trim().length >= 120 ? 0.2 : 0);
   const surfaces = tool.compatibility.filter((c) => c.status !== "unsupported").length;

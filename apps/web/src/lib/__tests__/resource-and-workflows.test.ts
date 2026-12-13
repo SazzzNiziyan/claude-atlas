@@ -49,6 +49,18 @@ const SAMPLE_MCP: CatalogTool = {
   latestVersion: "1.2.0",
   compatibility: [{ surface: "claude_desktop", status: "supported", notes: "Tested via uvx" }],
   tags: ["blender", "mcp", "3d"],
+    imageUrl: null,
+    publisherName: null,
+    publisherUrl: null,
+    publisherAvatarUrl: null,
+    githubStars: null,
+    installCount: null,
+    installCountSource: null,
+    upstreamUpdatedAt: null,
+    publisherVerification: "community",
+    verificationEvidence: [],
+    marketlyCategories: [],
+    atlasScore: 0,
 };
 
 describe("Phase 2 & 3: Rich Resource Documentation & Compatibility Matrix", () => {

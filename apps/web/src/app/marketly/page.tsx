@@ -23,7 +23,7 @@ import { MarketlyRecentlyAdded } from "@/components/marketly/MarketlyRecentlyAdd
 import { MarketlyResourceRow } from "@/components/marketly/MarketlyResourceRow";
 import { MarketlySectionTabs } from "@/components/marketly/MarketlySectionTabs";
 import { Card } from "@/components/ui/primitives";
-import { MARKETLY_SECTIONS, MARKETLY_SECTION_ORDER, type MarketlySectionId } from "@/lib/marketly/taxonomy";
+import { getMarketplaceCounts } from "@/lib/marketly/directory";
 import { buildMetadata } from "@/lib/seo";
 import {
   getPublishedToolCountsByType,
@@ -131,19 +131,15 @@ export default async function MarketlyHomepage({
     return <DiscoverPage searchParams={searchParams} />;
   }
 
-  const [{ tools: popularTools, totalCount }, { tools: recentTools }, counts] = await Promise.all([
+  const [{ tools: popularTools, totalCount }, { tools: recentTools }, counts, marketCounts] = await Promise.all([
     listPublishedTools({ sort: "popular", limit: 200 }),
     listPublishedTools({ sort: "recent", limit: 36 }),
     getPublishedToolCountsByType(),
+    getMarketplaceCounts(),
   ]);
 
   const platforms = computeSupportedPlatforms(popularTools);
-  const sectionCounts = Object.fromEntries(
-    MARKETLY_SECTION_ORDER.map((id) => [
-      id,
-      MARKETLY_SECTIONS[id].toolTypes.reduce((sum, t) => sum + (counts.byType[t] ?? 0), 0),
-    ]),
-  ) as Record<MarketlySectionId, number>;
+  const sectionCounts = marketCounts.bySection;
   const featuredResources = popularTools.filter((t) => t.isFeatured).slice(0, 6);
   const popularResources = popularTools.slice(0, 6);
 
@@ -165,12 +161,35 @@ export default async function MarketlyHomepage({
       <MarketlyHero
         platforms={platforms}
         suggestions={dynamicSuggestions}
-        totalResources={counts.total || totalCount}
+        totalResources={marketCounts.total || counts.total || totalCount}
       />
 
       {/* Primary Marketly submenu: Skills / MCP Servers / Plugins / Others */}
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
         <MarketlySectionTabs counts={sectionCounts} />
+        <dl
+          aria-label="Catalogue counts"
+          className="mt-4 grid grid-cols-2 gap-3 text-center sm:grid-cols-3 lg:grid-cols-6"
+        >
+          {[
+            ["Skills", sectionCounts.skills],
+            ["MCP Servers", sectionCounts.mcp],
+            ["Plugins", sectionCounts.plugins],
+            ["Official", marketCounts.official],
+            ["Community", marketCounts.community],
+            ["Unverified", marketCounts.unverified],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-edge bg-surface px-3 py-2.5">
+              <dt className="text-[11px] uppercase tracking-wider text-ink-subtle">{label}</dt>
+              <dd className="font-mono-code text-lg font-semibold text-ink">{Number(value).toLocaleString()}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2 text-[11px] text-ink-subtle">
+          Live counts from the Claude Atlas catalogue
+          {marketCounts.dbConnected ? "" : " (database unavailable: showing the bundled snapshot)"}. Official, Community
+          and Unverified reflect evidence of publisher identity, not quality or safety.
+        </p>
       </div>
 
       <div className="mx-auto max-w-7xl space-y-14 px-4 py-12 sm:px-6 lg:px-8">

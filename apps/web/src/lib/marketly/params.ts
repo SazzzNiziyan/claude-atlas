@@ -45,20 +45,20 @@ export const MARKETLY_SORT_HINTS: Record<MarketlySort, string> = {
   installed: "Registry-reported usage (currently Smithery uses for MCP servers).",
   popular: "GitHub stars where the source reports them, then registry usage and bookmarks.",
   recent: "Date the resource was added to Claude Atlas.",
-  updated: "Unavailable: upstream update dates are not synced yet.",
+  updated: "Date the source (repository or registry entry) was last updated.",
 };
 
 /** Sort values used by older /discover links. */
 const LEGACY_SORTS: Record<string, MarketlySort> = { rating: "quality" };
 
-export const MARKETLY_ORIGINS = ["all", "official", "community", "submitted"] as const;
+export const MARKETLY_ORIGINS = ["all", "official", "community", "unverified"] as const;
 export type MarketlyOrigin = (typeof MARKETLY_ORIGINS)[number];
 
 export const MARKETLY_ORIGIN_LABELS: Record<MarketlyOrigin, string> = {
   all: "All publishers",
   official: "Official",
-  community: "Community listings",
-  submitted: "Member submissions",
+  community: "Community",
+  unverified: "Unverified",
 };
 
 export const DIFFICULTIES = ["all", "beginner", "intermediate", "advanced"] as const;

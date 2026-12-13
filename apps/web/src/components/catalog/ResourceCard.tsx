@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, Download, Gauge, Star, Terminal } from "lucide-react";
+import { ResourceImage } from "@/components/catalog/ResourceImage";
 import { TOOL_TYPE_META } from "@/components/catalog/tool-type-meta";
 import { Badge, Card } from "@/components/ui/primitives";
 import type { CatalogTool } from "@/lib/catalog";
@@ -70,15 +71,20 @@ export function ResourceCard({
         {/* Top Row: Icon + Metadata Badges */}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-edge bg-surface-secondary text-accent-text transition-colors group-hover:border-edge-strong group-hover:bg-elevated">
-              <TypeIcon className="h-4 w-4" aria-hidden="true" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-edge bg-surface-secondary transition-colors group-hover:border-edge-strong group-hover:bg-elevated">
+              <ResourceImage
+                sources={[tool.imageUrl, tool.publisherAvatarUrl]}
+                alt=""
+                fallback={<TypeIcon className="h-4 w-4" />}
+                className="h-full w-full"
+              />
             </div>
             <div className="min-w-0 flex-1">
               <span className="block truncate text-[11px] font-medium uppercase tracking-wider text-ink-subtle">
                 {meta.label}
               </span>
-              {tool.sourceName && (
-                <p className="truncate text-[11px] text-ink-muted">{tool.sourceName}</p>
+              {(tool.publisherName ?? tool.sourceName) && (
+                <p className="truncate text-[11px] text-ink-muted">{tool.publisherName ?? tool.sourceName}</p>
               )}
             </div>
           </div>
@@ -190,8 +196,13 @@ export function ResourceListRow({
       className="group flex min-w-0 flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center"
     >
       <div className="flex min-w-0 items-start gap-3.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-edge bg-surface-secondary text-accent-text transition-colors group-hover:border-edge-strong group-hover:bg-elevated">
-          <TypeIcon className="h-4 w-4" aria-hidden="true" />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-edge bg-surface-secondary transition-colors group-hover:border-edge-strong group-hover:bg-elevated">
+          <ResourceImage
+            sources={[tool.imageUrl, tool.publisherAvatarUrl]}
+            alt=""
+            fallback={<TypeIcon className="h-4 w-4" />}
+            className="h-full w-full"
+          />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

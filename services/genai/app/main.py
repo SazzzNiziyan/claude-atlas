@@ -151,6 +151,12 @@ class VerifyLinksRequest(BaseModel):
     stale_days: int = Field(default=30, ge=1, le=365)
 
 
+class CatalogSyncRequest(BaseModel):
+    source: Literal["mcp-registry", "smithery", "skills-sh", "plugin-marketplaces", "github-enrich", "all"] = "all"
+    max_items: int | None = Field(default=None, ge=1, le=100000)
+    triggered_by_id: str | None = None
+
+
 class RefreshSourcesRequest(BaseModel):
     force: bool = False
     triggered_by_id: str | None = None
@@ -383,6 +389,23 @@ class CourseRecommendRequest(BaseModel):
     query: str = Field(..., min_length=2, max_length=400)
     experience_hint: str | None = None
     candidates: list[dict[str, Any]] = Field(default_factory=list, max_length=30)
+
+
+@app.post("/v1/catalog/sync", dependencies=[Depends(require_internal_auth)], status_code=202)
+def catalog_sync(req: CatalogSyncRequest) -> dict[str, Any]:
+    """Queue a resumable catalogue sync on the worker (long-running; never run in-request)."""
+    from app.workers.runner import enqueue_job
+
+    client = _get_redis_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail="Job queue (Redis) unavailable; catalogue sync not queued.")
+    job_id = f"catalog-sync-{uuid.uuid4()}"
+    enqueue_job(
+        {"job_type": "catalog_sync", "job_id": job_id, "source": req.source, "max_items": req.max_items,
+         "triggered_by_id": req.triggered_by_id},
+        redis_client=client,
+    )
+    return {"queued": True, "job_id": job_id, "source": req.source}
 
 
 @app.post("/v1/learn/recommend", dependencies=[Depends(require_internal_auth)])

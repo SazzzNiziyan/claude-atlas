@@ -1,218 +1,317 @@
 /**
- * Shared marketplace query layer for /marketly/{section} and /discover.
+ * Marketplace query layer shared by /marketly/{section} and /discover.
  *
- * Each section is loaded once (bounded by SECTION_ROW_CAP), classified and ranked
- * in memory, and cached for CACHE_TTL_MS. Both entry points call queryDirectory(),
- * so categories, counts, filters and ordering are identical across them.
- * Scale note: past a few thousand rows per section, persist the classification
- * and score in the database and filter/sort in SQL instead.
+ * Primary engine: PostgreSQL. Search (tsvector + ILIKE), category/group filters
+ * (GIN on tools.marketly_categories), publisher/difficulty/surface filters,
+ * every sort order and LIMIT/OFFSET pagination run in SQL, so the catalogue can
+ * hold tens of thousands of rows and the database is the source of truth for
+ * every count. Categories and the Atlas Score are persisted by the reindex job
+ * (src/db/marketly-reindex.ts) using the same taxonomy/classifier/ranking code.
+ *
+ * Fallback: if the database is unreachable, the in-memory engine serves the
+ * bundled JSON snapshot (directory-memory.ts) with a visible banner.
  */
-import { listPublishedTools, MAX_SEARCH_QUERY_LENGTH, type CatalogTool } from "@/lib/catalog";
-import { classifyTool, type CategoryMatch } from "@/lib/marketly/classify";
-import { deriveMetrics, type ResourceMetrics } from "@/lib/marketly/metrics";
-import type { MarketlyState, MarketlySort } from "@/lib/marketly/params";
-import { computeAtlasScore } from "@/lib/marketly/ranking";
+import { sql, type SQL } from "drizzle-orm";
+import { db } from "@/db";
+import { listPublishedTools, MAX_SEARCH_QUERY_LENGTH, escapeLikePattern, type CatalogTool } from "@/lib/catalog";
+import { deriveMetrics } from "@/lib/marketly/metrics";
+import type { MarketlySort } from "@/lib/marketly/params";
 import {
   MARKETLY_SECTIONS,
   MARKETLY_SECTION_ORDER,
+  sectionForToolType,
   type MarketlySectionId,
 } from "@/lib/marketly/taxonomy";
+import {
+  clearMarketlyCache as clearMemoryCache,
+  MARKETLY_PAGE_SIZE,
+  queryDirectoryInMemory,
+  type DirectoryQuery,
+  type DirectoryResult,
+  type MarketlyEntry,
+  type SectionCounts,
+} from "@/lib/marketly/directory-memory";
 
-export const MARKETLY_PAGE_SIZE = 24;
-export const SECTION_ROW_CAP = 5_000;
-const CACHE_TTL_MS = 60_000;
-/** Snapshot (DB-unavailable) reads are cached briefly so a recovered database is picked up quickly. */
-const FALLBACK_CACHE_TTL_MS = 15_000;
+export { MARKETLY_PAGE_SIZE, queryDirectoryInMemory };
+export type { DirectoryQuery, DirectoryResult, MarketlyEntry, SectionCounts };
 
-export interface MarketlyEntry {
-  tool: CatalogTool;
-  section: MarketlySectionId;
-  categories: CategoryMatch[];
-  metrics: ResourceMetrics;
-  score: number;
-}
+const FACET_TTL_MS = 60_000;
 
-interface SectionSnapshot {
-  entries: MarketlyEntry[];
-  dbConnected: boolean;
-  loadedAt: number;
-  truncated: boolean;
-}
-
-export interface SectionCounts {
-  total: number;
-  groupCounts: Record<string, number>;
-  categoryCounts: Record<string, number>;
-}
-
-const cache = new Map<MarketlySectionId, SectionSnapshot>();
-
-export function toMarketlyEntry(tool: CatalogTool): MarketlyEntry {
-  const { section, matches } = classifyTool(tool);
-  return {
-    tool,
-    section,
-    categories: matches,
-    metrics: deriveMetrics(tool),
-    score: computeAtlasScore(tool).score,
-  };
-}
-
-export async function loadSection(sectionId: MarketlySectionId): Promise<SectionSnapshot> {
-  const hit = cache.get(sectionId);
-  if (hit && Date.now() - hit.loadedAt < (hit.dbConnected ? CACHE_TTL_MS : FALLBACK_CACHE_TTL_MS)) return hit;
-
-  const { tools, dbConnected } = await listPublishedTools({
-    toolTypes: MARKETLY_SECTIONS[sectionId].toolTypes,
-    sort: "popular",
-    limit: SECTION_ROW_CAP,
-  });
-  const truncated = tools.length >= SECTION_ROW_CAP;
-  if (truncated) {
-    console.warn(`[marketly] section "${sectionId}" reached the ${SECTION_ROW_CAP}-row cap; results are incomplete.`);
-  }
-  const snapshot: SectionSnapshot = { entries: tools.map(toMarketlyEntry), dbConnected, loadedAt: Date.now(), truncated };
-  cache.set(sectionId, snapshot);
-  return snapshot;
-}
-
-/** Test helper. */
-export function clearMarketlyCache(): void {
-  cache.clear();
-}
-
-function countSection(sectionId: MarketlySectionId, entries: MarketlyEntry[]): SectionCounts {
-  const section = MARKETLY_SECTIONS[sectionId];
-  const categoryCounts: Record<string, number> = {};
-  for (const e of entries) {
-    for (const c of e.categories) categoryCounts[c.slug] = (categoryCounts[c.slug] ?? 0) + 1;
-  }
-  const groupCounts: Record<string, number> = {};
-  for (const g of section.groups) {
-    groupCounts[g.slug] = entries.filter((e) => e.categories.some((c) => g.categories.includes(c.slug))).length;
-  }
-  return { total: entries.length, groupCounts, categoryCounts };
-}
-
-export type DirectoryQuery = Omit<MarketlyState, "page"> & { page: number };
-
-export interface DirectoryResult {
-  entries: MarketlyEntry[];
-  totalCount: number;
-  page: number;
-  totalPages: number;
-  /** Unfiltered taxonomy counts for every section (sidebar). */
+interface Facets {
   taxonomyCounts: Record<MarketlySectionId, SectionCounts>;
   catalogTotal: number;
   officialCount: number;
   communityCount: number;
-  sortAvailability: Record<MarketlySort, boolean>;
-  dbConnected: boolean;
-  truncated: boolean;
+  unverifiedCount: number;
+  /** Per tool type: how many rows have each optional metric (drives sort availability). */
+  metricCoverage: Record<string, { installs: number; stars: number; updated: number }>;
+  loadedAt: number;
 }
 
-function matchesQuery(entry: MarketlyEntry, q: string): boolean {
-  const t = entry.tool;
-  return (
-    t.name.toLowerCase().includes(q) ||
-    t.tagline.toLowerCase().includes(q) ||
-    t.description.toLowerCase().includes(q) ||
-    (t.sourceName?.toLowerCase().includes(q) ?? false) ||
-    t.tags.some((tag) => tag.toLowerCase().includes(q))
-  );
+let facetCache: Facets | null = null;
+
+export function clearMarketlyCache(): void {
+  facetCache = null;
+  clearMemoryCache();
 }
 
-function matchesOrigin(entry: MarketlyEntry, origin: MarketlyState["origin"]): boolean {
-  if (origin === "official") return entry.tool.isOfficial;
-  if (origin === "submitted") return entry.tool.originKind === "user_submitted";
-  if (origin === "community") return !entry.tool.isOfficial && entry.tool.originKind !== "user_submitted";
-  return true;
+const PUBLISHED = sql`publication_status = 'published'`;
+
+function textArray(values: string[]): SQL {
+  return sql`ARRAY[${sql.join(values.map((v) => sql`${v}`), sql`, `)}]::text[]`;
 }
 
-const byName = (a: MarketlyEntry, b: MarketlyEntry) => a.tool.name.localeCompare(b.tool.name);
+function typeArray(values: string[]): SQL {
+  return sql`ARRAY[${sql.join(values.map((v) => sql`${v}`), sql`, `)}]::tool_type[]`;
+}
 
-export function sortEntries(entries: MarketlyEntry[], sort: MarketlySort): MarketlyEntry[] {
-  const list = [...entries];
-  switch (sort) {
-    case "installed":
-      return list.sort(
-        (a, b) => (b.metrics.installs ?? -1) - (a.metrics.installs ?? -1) || b.score - a.score || byName(a, b),
+async function loadFacets(): Promise<Facets> {
+  if (facetCache && Date.now() - facetCache.loadedAt < FACET_TTL_MS) return facetCache;
+
+  const typeRows = (await db.execute(sql`
+    SELECT tool_type::text AS t, count(*)::int AS total,
+      count(*) FILTER (WHERE publisher_verification = 'official')::int AS official,
+      count(*) FILTER (WHERE publisher_verification = 'community')::int AS community,
+      count(*) FILTER (WHERE publisher_verification = 'unverified')::int AS unverified,
+      count(install_count)::int AS installs, count(github_stars)::int AS stars,
+      count(upstream_updated_at)::int AS updated
+    FROM tools WHERE ${PUBLISHED} GROUP BY 1
+  `)) as unknown as Array<Record<string, number | string>>;
+
+  const catRows = (await db.execute(sql`
+    SELECT tool_type::text AS t, c, count(*)::int AS n
+    FROM tools, unnest(marketly_categories) AS c WHERE ${PUBLISHED} GROUP BY 1, 2
+  `)) as unknown as Array<{ t: string; c: string; n: number }>;
+
+  // Distinct tools per category group (a tool in two categories of a group counts once).
+  const groupExprs: SQL[] = [];
+  const groupKeys: Array<[MarketlySectionId, string]> = [];
+  for (const id of MARKETLY_SECTION_ORDER) {
+    const section = MARKETLY_SECTIONS[id];
+    for (const g of section.groups) {
+      groupKeys.push([id, g.slug]);
+      groupExprs.push(
+        sql`count(*) FILTER (WHERE tool_type = ANY(${typeArray(section.toolTypes)}) AND marketly_categories && ${textArray(g.categories)})::int`,
       );
-    case "popular":
-      return list.sort(
-        (a, b) =>
-          (b.metrics.githubStars ?? -1) - (a.metrics.githubStars ?? -1) ||
-          (b.metrics.installs ?? -1) - (a.metrics.installs ?? -1) ||
-          b.tool.bookmarkCount - a.tool.bookmarkCount ||
-          b.score - a.score ||
-          byName(a, b),
-      );
-    case "recent":
-      return list.sort(
-        (a, b) => (b.tool.addedAt ?? "").localeCompare(a.tool.addedAt ?? "") || b.score - a.score || byName(a, b),
-      );
-    case "quality":
-    case "updated": // No upstream update dates are synced yet; the UI disables this option.
-    default:
-      return list.sort((a, b) => b.score - a.score || byName(a, b));
+    }
   }
-}
-
-export async function queryDirectory(query: DirectoryQuery): Promise<DirectoryResult> {
-  const snapshots = await Promise.all(MARKETLY_SECTION_ORDER.map((id) => loadSection(id)));
-  const bySection = Object.fromEntries(
-    MARKETLY_SECTION_ORDER.map((id, i) => [id, snapshots[i]]),
-  ) as Record<MarketlySectionId, SectionSnapshot>;
+  const [groupRow] = (await db.execute(
+    sql`SELECT ${sql.join(groupExprs.map((e, i) => sql`${e} AS ${sql.raw(`g${i}`)}`), sql`, `)} FROM tools WHERE ${PUBLISHED}`,
+  )) as unknown as Array<Record<string, number>>;
 
   const taxonomyCounts = Object.fromEntries(
-    MARKETLY_SECTION_ORDER.map((id) => [id, countSection(id, bySection[id].entries)]),
+    MARKETLY_SECTION_ORDER.map((id) => [id, { total: 0, groupCounts: {}, categoryCounts: {} } as SectionCounts]),
   ) as Record<MarketlySectionId, SectionCounts>;
+  const metricCoverage: Facets["metricCoverage"] = {};
+  let official = 0;
+  let community = 0;
+  let unverified = 0;
+  let total = 0;
+  for (const r of typeRows) {
+    const t = String(r.t);
+    const section = sectionForToolType(t as CatalogTool["toolType"]);
+    taxonomyCounts[section].total += Number(r.total);
+    total += Number(r.total);
+    official += Number(r.official);
+    community += Number(r.community);
+    unverified += Number(r.unverified);
+    metricCoverage[t] = { installs: Number(r.installs), stars: Number(r.stars), updated: Number(r.updated) };
+  }
+  for (const r of catRows) {
+    const section = sectionForToolType(r.t as CatalogTool["toolType"]);
+    const counts = taxonomyCounts[section].categoryCounts;
+    counts[r.c] = (counts[r.c] ?? 0) + Number(r.n);
+  }
+  groupKeys.forEach(([id, slug], i) => {
+    taxonomyCounts[id].groupCounts[slug] = Number(groupRow?.[`g${i}`] ?? 0);
+  });
 
-  const scope = query.section ? bySection[query.section].entries : snapshots.flatMap((s) => s.entries);
+  facetCache = {
+    taxonomyCounts,
+    catalogTotal: total,
+    officialCount: official,
+    communityCount: community,
+    unverifiedCount: unverified,
+    metricCoverage,
+    loadedAt: Date.now(),
+  };
+  return facetCache;
+}
 
-  let filtered = scope;
+function buildWhere(query: DirectoryQuery): SQL {
+  const conditions: SQL[] = [PUBLISHED];
+  const types = query.section
+    ? MARKETLY_SECTIONS[query.section].toolTypes
+    : MARKETLY_SECTION_ORDER.flatMap((id) => MARKETLY_SECTIONS[id].toolTypes);
+  conditions.push(sql`tool_type = ANY(${typeArray(types)})`);
+
   if (query.section && query.category) {
-    filtered = filtered.filter((e) => e.categories.some((c) => c.slug === query.category));
+    conditions.push(sql`marketly_categories @> ${textArray([query.category])}`);
   } else if (query.section && query.group) {
     const g = MARKETLY_SECTIONS[query.section].groups.find((x) => x.slug === query.group);
-    filtered = g ? filtered.filter((e) => e.categories.some((c) => g.categories.includes(c.slug))) : [];
+    conditions.push(g ? sql`marketly_categories && ${textArray(g.categories)}` : sql`false`);
   }
-  const q = query.q?.trim().toLowerCase().slice(0, MAX_SEARCH_QUERY_LENGTH);
-  if (q) filtered = filtered.filter((e) => matchesQuery(e, q));
-  filtered = filtered.filter((e) => matchesOrigin(e, query.origin));
-  if (query.difficulty !== "all") filtered = filtered.filter((e) => e.tool.difficulty === query.difficulty);
+  const q = query.q?.trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
+  if (q) {
+    const like = `%${escapeLikePattern(q)}%`;
+    conditions.push(sql`(
+      search_vector @@ websearch_to_tsquery('english', ${q})
+      OR name ILIKE ${like} OR tagline ILIKE ${like} OR coalesce(publisher_name, '') ILIKE ${like}
+    )`);
+  }
+  if (query.origin !== "all") conditions.push(sql`publisher_verification = ${query.origin}`);
+  if (query.difficulty !== "all") conditions.push(sql`difficulty = ${query.difficulty}::difficulty_level`);
   if (query.surface !== "all") {
-    filtered = filtered.filter((e) =>
-      e.tool.compatibility.some((c) => c.surface === query.surface && c.status === "supported"),
-    );
+    conditions.push(sql`EXISTS (
+      SELECT 1 FROM tool_compatibility tc
+      WHERE tc.tool_id = tools.id AND tc.surface = ${query.surface}::compatibility_surface AND tc.status = 'supported'
+    )`);
   }
+  return sql.join(conditions, sql` AND `);
+}
 
+const ORDER_BY: Record<MarketlySort, SQL> = {
+  quality: sql`atlas_score DESC, name ASC, id ASC`,
+  installed: sql`install_count DESC NULLS LAST, atlas_score DESC, name ASC, id ASC`,
+  popular: sql`github_stars DESC NULLS LAST, install_count DESC NULLS LAST, bookmark_count DESC, atlas_score DESC, name ASC, id ASC`,
+  recent: sql`coalesce(discovered_at, created_at) DESC, atlas_score DESC, name ASC, id ASC`,
+  updated: sql`upstream_updated_at DESC NULLS LAST, atlas_score DESC, name ASC, id ASC`,
+};
+
+export async function queryDirectorySql(query: DirectoryQuery): Promise<DirectoryResult> {
+  const facets = await loadFacets();
+  const types = query.section
+    ? MARKETLY_SECTIONS[query.section].toolTypes
+    : MARKETLY_SECTION_ORDER.flatMap((id) => MARKETLY_SECTIONS[id].toolTypes);
+  const coverage = types.reduce(
+    (acc, t) => {
+      const c = facets.metricCoverage[t];
+      if (c) {
+        acc.installs += c.installs;
+        acc.stars += c.stars;
+        acc.updated += c.updated;
+      }
+      return acc;
+    },
+    { installs: 0, stars: 0, updated: 0 },
+  );
   const sortAvailability: Record<MarketlySort, boolean> = {
     quality: true,
-    installed: scope.some((e) => e.metrics.installs !== null),
-    popular: scope.some((e) => e.metrics.githubStars !== null || e.metrics.installs !== null),
+    installed: coverage.installs > 0,
+    popular: coverage.stars > 0 || coverage.installs > 0,
     recent: true,
-    updated: false,
+    updated: coverage.updated > 0,
   };
-  const effectiveSort = sortAvailability[query.sort] ? query.sort : "quality";
-  const sorted = sortEntries(filtered, effectiveSort);
+  const sort = sortAvailability[query.sort] ? query.sort : "quality";
 
-  const totalCount = sorted.length;
+  const where = buildWhere(query);
+  const [{ n: totalCount }] = (await db.execute(
+    sql`SELECT count(*)::int AS n FROM tools WHERE ${where}`,
+  )) as unknown as Array<{ n: number }>;
   const totalPages = Math.max(1, Math.ceil(totalCount / MARKETLY_PAGE_SIZE));
   const page = Math.min(Math.max(1, query.page), totalPages);
-  const start = (page - 1) * MARKETLY_PAGE_SIZE;
+
+  const idRows = (await db.execute(sql`
+    SELECT slug FROM tools WHERE ${where}
+    ORDER BY ${ORDER_BY[sort]}
+    LIMIT ${MARKETLY_PAGE_SIZE} OFFSET ${(page - 1) * MARKETLY_PAGE_SIZE}
+  `)) as unknown as Array<{ slug: string }>;
+  const slugs = idRows.map((r) => r.slug);
+
+  let entries: MarketlyEntry[] = [];
+  if (slugs.length > 0) {
+    // Reuse the catalogue hydration (compatibility, tags, versions) and keep SQL order.
+    const { tools, dbConnected } = await listPublishedTools({ slugs });
+    if (!dbConnected) throw new Error("catalogue hydration fell back to snapshot");
+    const bySlug = new Map(tools.map((t) => [t.slug, t]));
+    entries = slugs
+      .map((s) => bySlug.get(s))
+      .filter((t): t is CatalogTool => Boolean(t))
+      .map((tool) => ({
+        tool,
+        section: sectionForToolType(tool.toolType),
+        categories: tool.marketlyCategories.map((slug) => ({ slug, score: 0, matchedTerms: [] })),
+        metrics: deriveMetrics(tool),
+        score: tool.atlasScore,
+      }));
+  }
 
   return {
-    entries: sorted.slice(start, start + MARKETLY_PAGE_SIZE),
+    entries,
     totalCount,
     page,
     totalPages,
-    taxonomyCounts,
-    catalogTotal: snapshots.reduce((sum, s) => sum + s.entries.length, 0),
-    officialCount: snapshots.reduce((sum, s) => sum + s.entries.filter((e) => e.tool.isOfficial).length, 0),
-    communityCount: snapshots.reduce((sum, s) => sum + s.entries.filter((e) => !e.tool.isOfficial).length, 0),
+    taxonomyCounts: facets.taxonomyCounts,
+    catalogTotal: facets.catalogTotal,
+    officialCount: facets.officialCount,
+    communityCount: facets.communityCount,
     sortAvailability,
-    dbConnected: snapshots.every((s) => s.dbConnected),
-    truncated: snapshots.some((s) => s.truncated),
+    dbConnected: true,
+    truncated: false,
   };
+}
+
+/** Connection-level failures (fall back to the snapshot); anything else is a bug and is logged. */
+function isConnectionFailure(err: unknown): boolean {
+  for (let e: unknown = err, depth = 0; e && depth < 4; depth++) {
+    const code = (e as { code?: unknown }).code;
+    if (typeof code === "string") {
+      if (["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "CONNECT_TIMEOUT", "EAI_AGAIN"].includes(code)) return true;
+      if (code.startsWith("08") || code === "28P01" || code === "3D000" || code === "57P03") return true;
+    }
+    e = (e as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+export async function queryDirectory(query: DirectoryQuery): Promise<DirectoryResult> {
+  try {
+    return await queryDirectorySql(query);
+  } catch (err) {
+    if (!isConnectionFailure(err)) {
+      console.error("[marketly] SQL directory query failed; serving snapshot", err);
+    }
+    return queryDirectoryInMemory(query);
+  }
+}
+
+export interface MarketplaceCounts {
+  bySection: Record<MarketlySectionId, number>;
+  official: number;
+  community: number;
+  unverified: number;
+  total: number;
+  dbConnected: boolean;
+}
+
+/** Live catalogue counts (database is the source of truth; snapshot only if it is down). */
+export async function getMarketplaceCounts(): Promise<MarketplaceCounts> {
+  try {
+    const f = await loadFacets();
+    return {
+      bySection: Object.fromEntries(
+        MARKETLY_SECTION_ORDER.map((id) => [id, f.taxonomyCounts[id].total]),
+      ) as Record<MarketlySectionId, number>,
+      official: f.officialCount,
+      community: f.communityCount,
+      unverified: f.unverifiedCount,
+      total: f.catalogTotal,
+      dbConnected: true,
+    };
+  } catch {
+    const r = await queryDirectoryInMemory({
+      section: null, group: null, category: null, q: "", sort: "quality",
+      origin: "all", difficulty: "all", surface: "all", page: 1,
+    });
+    return {
+      bySection: Object.fromEntries(
+        MARKETLY_SECTION_ORDER.map((id) => [id, r.taxonomyCounts[id].total]),
+      ) as Record<MarketlySectionId, number>,
+      official: r.officialCount,
+      community: r.communityCount,
+      unverified: Math.max(0, r.catalogTotal - r.officialCount - r.communityCount),
+      total: r.catalogTotal,
+      dbConnected: false,
+    };
+  }
 }

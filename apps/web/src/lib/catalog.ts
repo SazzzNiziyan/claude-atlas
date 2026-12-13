@@ -73,6 +73,21 @@ export interface CatalogTool {
   latestVersion: string | null;
   compatibility: Array<{ surface: string; status: string; notes: string | null }>;
   tags: string[];
+  // Migration 0009 (null when the source did not provide the value).
+  imageUrl: string | null;
+  publisherName: string | null;
+  publisherUrl: string | null;
+  publisherAvatarUrl: string | null;
+  githubStars: number | null;
+  installCount: number | null;
+  installCountSource: string | null;
+  upstreamUpdatedAt: string | null;
+  publisherVerification: "official" | "community" | "unverified";
+  verificationEvidence: Array<{ type: string; detail: string; url?: string }>;
+  marketlyCategories: string[];
+  atlasScore: number;
+  /** Detail pages only: source facts (registry packages, plugin components, ...). */
+  sourceMetadata?: Record<string, unknown>;
 }
 
 export interface CatalogSource {
@@ -300,6 +315,24 @@ const VERIFIED_ECOSYSTEM_TOOLS: CatalogTool[] = verifiedCatalogData.resources.ma
       notes: `Indexed via ${r.source_name}.`,
     })),
     tags: r.tags,
+    imageUrl: null,
+    publisherName: null,
+    publisherUrl: null,
+    publisherAvatarUrl: null,
+    githubStars: null,
+    installCount: null,
+    installCountSource: null,
+    upstreamUpdatedAt: null,
+    publisherVerification: r.is_official ? "official" : r.repo_url ? "community" : "unverified",
+    verificationEvidence: [
+      {
+        type: r.is_official ? "official_source" : "source_listing",
+        detail: `Listed by ${r.source_name}${r.is_official ? " (an official Anthropic/MCP source)" : ""}.`,
+        url: r.source_base_url,
+      },
+    ],
+    marketlyCategories: [],
+    atlasScore: 0,
   }),
 );
 
@@ -491,6 +524,18 @@ export async function listPublishedTools(filters?: {
         ratingCount: tools.ratingCount,
         bookmarkCount: tools.bookmarkCount,
         evidenceSummary: tools.evidenceSummary,
+        imageUrl: tools.imageUrl,
+        publisherName: tools.publisherName,
+        publisherUrl: tools.publisherUrl,
+        publisherAvatarUrl: tools.publisherAvatarUrl,
+        githubStars: tools.githubStars,
+        installCount: tools.installCount,
+        installCountSource: tools.installCountSource,
+        upstreamUpdatedAtRaw: tools.upstreamUpdatedAt,
+        publisherVerification: tools.publisherVerification,
+        verificationEvidence: tools.verificationEvidence,
+        marketlyCategories: tools.marketlyCategories,
+        atlasScore: tools.atlasScore,
       })
       .from(tools)
       .innerJoin(categories, eq(tools.categoryId, categories.id))
@@ -553,8 +598,9 @@ export async function listPublishedTools(filters?: {
       tagsByTool.set(t.toolId, list);
     }
 
-    const hydrated: CatalogTool[] = rows.map(({ discoveredAt, createdAt, ...r }) => ({
+    const hydrated: CatalogTool[] = rows.map(({ discoveredAt, createdAt, upstreamUpdatedAtRaw, ...r }) => ({
       ...r,
+      upstreamUpdatedAt: upstreamUpdatedAtRaw ? upstreamUpdatedAtRaw.toISOString() : null,
       verifiedAt: r.verifiedAt ? r.verifiedAt.toISOString() : null,
       addedAt: (discoveredAt ?? createdAt)?.toISOString() ?? null,
       latestVersion: latestVersionByTool.get(r.id) ?? null,
@@ -805,6 +851,19 @@ export async function getToolDetailBySlug(slug: string): Promise<{
         ratingCount: tools.ratingCount,
         bookmarkCount: tools.bookmarkCount,
         evidenceSummary: tools.evidenceSummary,
+        imageUrl: tools.imageUrl,
+        publisherName: tools.publisherName,
+        publisherUrl: tools.publisherUrl,
+        publisherAvatarUrl: tools.publisherAvatarUrl,
+        githubStars: tools.githubStars,
+        installCount: tools.installCount,
+        installCountSource: tools.installCountSource,
+        upstreamUpdatedAtRaw: tools.upstreamUpdatedAt,
+        publisherVerification: tools.publisherVerification,
+        verificationEvidence: tools.verificationEvidence,
+        marketlyCategories: tools.marketlyCategories,
+        atlasScore: tools.atlasScore,
+        sourceMetadata: tools.sourceMetadata,
       })
       .from(tools)
       .innerJoin(categories, eq(tools.categoryId, categories.id))
@@ -860,10 +919,11 @@ export async function getToolDetailBySlug(slug: string): Promise<{
     const sameCat = await listPublishedTools({ category: row.categorySlug, limit: 6 });
     const relatedTools = sameCat.tools.filter((t) => t.slug !== row.slug).slice(0, 3);
 
-    const { discoveredAt, createdAt, ...rowRest } = row;
+    const { discoveredAt, createdAt, upstreamUpdatedAtRaw, ...rowRest } = row;
     return {
       tool: {
         ...rowRest,
+        upstreamUpdatedAt: upstreamUpdatedAtRaw ? upstreamUpdatedAtRaw.toISOString() : null,
         verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
         addedAt: (discoveredAt ?? createdAt)?.toISOString() ?? null,
         latestVersion: versions.find((v) => v.isLatest)?.version ?? versions[0]?.version ?? null,

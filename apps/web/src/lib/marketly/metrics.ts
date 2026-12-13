@@ -37,8 +37,25 @@ const INSTALL_SOURCES: Array<{ match: (name: string) => boolean; label: string; 
 ];
 
 export function deriveMetrics(
-  tool: Pick<CatalogTool, "sourceName" | "popularityScore" | "verifiedAt">,
+  tool: Pick<CatalogTool, "sourceName" | "popularityScore" | "verifiedAt"> &
+    Partial<Pick<CatalogTool, "githubStars" | "installCount" | "installCountSource">>,
 ): ResourceMetrics {
+  // Explicit, source-attributed columns written by the catalogue sync take precedence.
+  const stars = tool.githubStars ?? null;
+  const installs = tool.installCount ?? null;
+  if (stars !== null || installs !== null) {
+    const parts = [
+      stars !== null ? "GitHub stars of the source repository (GitHub API)" : null,
+      installs !== null ? `${tool.installCountSource ?? "Installs"} as reported by the listing source` : null,
+    ].filter(Boolean);
+    return {
+      githubStars: stars,
+      installs,
+      installsLabel: installs !== null ? (tool.installCountSource ?? "installs") : null,
+      provenance: parts.join("; "),
+      capturedAt: tool.verifiedAt,
+    };
+  }
   const name = tool.sourceName ?? "";
   const value = tool.popularityScore > 0 ? tool.popularityScore : null;
   const empty: ResourceMetrics = {

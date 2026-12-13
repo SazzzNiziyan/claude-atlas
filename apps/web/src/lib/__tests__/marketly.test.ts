@@ -41,6 +41,18 @@ function makeTool(overrides: Partial<CatalogTool>): CatalogTool {
     latestVersion: null,
     compatibility: [],
     tags: [],
+    imageUrl: null,
+    publisherName: null,
+    publisherUrl: null,
+    publisherAvatarUrl: null,
+    githubStars: null,
+    installCount: null,
+    installCountSource: null,
+    upstreamUpdatedAt: null,
+    publisherVerification: overrides.isOfficial ? "official" : overrides.originKind === "user_submitted" ? "unverified" : "community",
+    verificationEvidence: [],
+    marketlyCategories: [],
+    atlasScore: 0,
     ...overrides,
   };
 }
@@ -68,7 +80,7 @@ vi.mock("@/lib/catalog", async (importOriginal) => {
 });
 
 import { classifyTool, UNCATEGORIZED } from "@/lib/marketly/classify";
-import { clearMarketlyCache, queryDirectory } from "@/lib/marketly/directory";
+import { clearMarketlyCache, queryDirectoryInMemory as queryDirectory } from "@/lib/marketly/directory-memory";
 import { deriveMetrics } from "@/lib/marketly/metrics";
 import {
   buildMarketlyHref,
@@ -202,7 +214,11 @@ describe("Marketly metrics, trust and ranking", () => {
   it("distinguishes official, community and member-submitted resources", () => {
     expect(getTrustInfo(FIXTURES[1]).level).toBe("official");
     expect(getTrustInfo(FIXTURES[0]).level).toBe("community");
-    expect(getTrustInfo(makeTool({ originKind: "user_submitted" })).level).toBe("submitted");
+    const submitted = getTrustInfo(makeTool({ originKind: "user_submitted" }));
+    expect(submitted.level).toBe("unverified");
+    expect(submitted.label).toBe("Member submission");
+    // Official status is never inferred from popularity.
+    expect(getTrustInfo(makeTool({ githubStars: 999_999, installCount: 5_000_000 })).level).toBe("community");
   });
 
   it("uses weights that sum to 100 and excludes signals without data", () => {
@@ -323,7 +339,9 @@ describe("Marketly directory queries (shared by /marketly and /discover)", () =>
     const q = await queryDirectory(query({ section: "skills", q: "postgres" }));
     expect(q.entries.map((e) => e.tool.slug)).toEqual(["pg-skill"]);
     const off = await queryDirectory(query({ section: "skills", origin: "official" }));
-    expect(off.entries.every((e) => e.tool.isOfficial)).toBe(true);
+    expect(off.entries.map((e) => e.tool.slug)).toEqual(["pg-skill"]);
+    const unv = await queryDirectory(query({ section: null, origin: "unverified" }));
+    expect(unv.totalCount).toBe(0);
     const adv = await queryDirectory(query({ section: null, difficulty: "advanced" }));
     expect(adv.totalCount).toBe(0);
     const surf = await queryDirectory(query({ section: null, surface: "claude_code" }));
@@ -332,7 +350,7 @@ describe("Marketly directory queries (shared by /marketly and /discover)", () =>
 
   it("disables sorts without reliable data and falls back to quality", async () => {
     const skills = await queryDirectory(query({ section: "skills", sort: "installed" }));
-    expect(skills.sortAvailability).toMatchObject({ installed: false, popular: false, updated: false, quality: true });
+    expect(skills.sortAvailability).toMatchObject({ installed: false, popular: false, quality: true });
     const mcp = await queryDirectory(query({ section: "mcp", sort: "installed" }));
     expect(mcp.sortAvailability.installed).toBe(true);
     expect(mcp.entries[0].tool.slug).toBe("pg-mcp");

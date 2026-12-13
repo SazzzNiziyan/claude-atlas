@@ -1,7 +1,7 @@
 import type { CatalogTool } from "@/lib/catalog";
 import { getOriginBadgeLabel } from "@/lib/resource-links";
 
-export type TrustLevel = "official" | "community" | "submitted";
+export type TrustLevel = "official" | "community" | "unverified";
 
 export interface TrustInfo {
   level: TrustLevel;
@@ -10,35 +10,47 @@ export interface TrustInfo {
   explanation: string;
 }
 
+type TrustInput = Pick<CatalogTool, "isOfficial" | "originKind" | "sourceName"> &
+  Partial<Pick<CatalogTool, "publisherVerification" | "verificationEvidence">>;
+
 /**
- * Distinguish official resources from community listings and member submissions.
- * "Verified" in Claude Atlas means the listing and canonical URL were confirmed
- * at the source; it never means the software was installed, tested or audited.
+ * Evidence-based publisher classification:
+ *  - Official: verifiable evidence the publisher is the authentic owner (platform
+ *    organisation, MCP Registry domain-verified namespace, GitHub-verified
+ *    organisation, or Anthropic's official marketplace).
+ *  - Community: publisher identity is known (e.g. a GitHub account) but not an
+ *    official vendor publication.
+ *  - Unverified: no evidence of publisher identity.
+ * Never inferred from popularity. Claude Atlas does not test or audit listings.
  */
-export function getTrustInfo(
-  tool: Pick<CatalogTool, "isOfficial" | "originKind" | "sourceName">,
-): TrustInfo {
-  if (tool.isOfficial) {
+export function getTrustInfo(tool: TrustInput): TrustInfo {
+  const level: TrustLevel =
+    tool.publisherVerification ??
+    (tool.isOfficial ? "official" : tool.originKind === "user_submitted" ? "unverified" : "community");
+  const evidence = tool.verificationEvidence?.[0]?.detail;
+  if (level === "official") {
     return {
-      level: "official",
+      level,
       label: getOriginBadgeLabel(true, tool.originKind),
       tone: "terracotta",
-      explanation: `Published in an official source${tool.sourceName ? ` (${tool.sourceName})` : ""}. Claude Atlas has not installed or security-reviewed it.`,
+      explanation: `${evidence ?? `Published in an official source${tool.sourceName ? ` (${tool.sourceName})` : ""}.`} Not installed or security-reviewed by Claude Atlas.`,
     };
   }
-  if (tool.originKind === "user_submitted") {
+  if (level === "community") {
     return {
-      level: "submitted",
-      label: "Member submission",
-      tone: "warning",
-      explanation:
-        "Submitted by a Claude Atlas member and approved by a moderator. Not independently verified or tested.",
+      level,
+      label: "Community",
+      tone: "neutral",
+      explanation: `${evidence ?? `Listed in ${tool.sourceName ?? "a community directory"}.`} Publisher identity is known but this is not an official vendor publication.`,
     };
   }
   return {
-    level: "community",
-    label: "Community listing",
-    tone: "neutral",
-    explanation: `Listed in ${tool.sourceName ?? "a community directory"}. Imported with attribution; not installed or tested by Claude Atlas.`,
+    level,
+    label: tool.originKind === "user_submitted" ? "Member submission" : "Unverified",
+    tone: "warning",
+    explanation:
+      tool.originKind === "user_submitted"
+        ? "Submitted by a Claude Atlas member and approved by a moderator. Publisher not verified."
+        : `${evidence ?? "Listed by a third-party directory."} No evidence of the publisher's identity was found.`,
   };
 }

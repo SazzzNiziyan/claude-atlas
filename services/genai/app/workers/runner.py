@@ -86,6 +86,8 @@ def process_job_payload(payload: dict[str, Any], redis_client: Any | None = None
             stale_days=int(payload.get("stale_days", 30)),
             limit=int(payload.get("limit", 50)),
         )
+    elif job_type == "catalog_sync":
+        outcome = run_catalog_sync_job(payload)
     elif job_type == "scheduled_refresh":
         outcome = run_scheduled_source_refresh(
             force=bool(payload.get("force", False)),
@@ -98,6 +100,57 @@ def process_job_payload(payload: dict[str, Any], redis_client: Any | None = None
         redis_client.setex(f"{IDEMPOTENCY_PREFIX}{job_id}", 86400, json.dumps(outcome))
 
     return outcome
+
+
+CATALOG_SOURCES = ("mcp-registry", "smithery", "skills-sh", "plugin-marketplaces", "github-enrich")
+CATALOG_SCHEDULE_KEY = "atlas:catalog_sync:scheduled"
+
+
+def run_catalog_sync_job(payload: dict[str, Any]) -> dict[str, Any]:
+    """Run catalogue connectors (resumable) then ask the web app to reindex Marketly."""
+    import os
+
+    import httpx
+
+    from app.catalog_sync import cli as catalog_cli
+
+    source = payload.get("source", "all")
+    if source != "all" and source not in CATALOG_SOURCES:
+        raise ValueError(f"Unknown catalogue source: {source}")
+    max_items = payload.get("max_items")
+    sources = list(CATALOG_SOURCES) if source == "all" else [source]
+    codes = {s: catalog_cli.run(s, int(max_items) if max_items else None, reset=False) for s in sources}
+
+    reindex: dict[str, Any] = {"status": "skipped"}
+    web_url = os.environ.get("WEB_INTERNAL_URL", "http://web:3000").rstrip("/")
+    token = get_settings().internal_service_token
+    if token:
+        try:
+            resp = httpx.post(
+                f"{web_url}/api/internal/marketly-reindex",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=900,
+            )
+            reindex = {"status": resp.status_code}
+        except httpx.HTTPError as exc:
+            reindex = {"status": "error", "error": type(exc).__name__}
+    return {"sources": codes, "reindex": reindex}
+
+
+def maybe_schedule_catalog_sync(client: Any) -> None:
+    """Enqueue a full catalogue sync every CATALOG_SYNC_INTERVAL_HOURS (disabled when unset/0)."""
+    import os
+
+    try:
+        hours = float(os.environ.get("CATALOG_SYNC_INTERVAL_HOURS", "0") or 0)
+    except ValueError:
+        hours = 0
+    if hours <= 0:
+        return
+    # SET NX with TTL: only one enqueue per interval across all worker replicas.
+    if client.set(CATALOG_SCHEDULE_KEY, "1", nx=True, ex=int(hours * 3600)):
+        enqueue_job({"job_type": "catalog_sync", "source": "all"}, redis_client=client)
+        logger.info("Scheduled catalogue sync enqueued (every %.1fh)", hours)
 
 
 def enqueue_job(payload: dict[str, Any], redis_client: Any | None = None) -> None:
@@ -120,6 +173,7 @@ def run_worker_loop() -> None:
     logger.info("Claude Atlas Redis worker listening on %s", QUEUE_KEY)
 
     while running:
+        maybe_schedule_catalog_sync(client)
         item = client.blpop(QUEUE_KEY, timeout=5)
         if not item:
             continue

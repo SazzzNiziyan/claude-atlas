@@ -12,7 +12,8 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:reindex-marketly": "tsx src/db/marketly-reindex.ts"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.8.0",

@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -9,6 +10,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -423,6 +425,29 @@ export const tools = pgTable(
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    // Migration 0009: marketplace catalogue at scale.
+    canonicalKey: text("canonical_key"),
+    imageUrl: text("image_url"),
+    publisherName: text("publisher_name"),
+    publisherUrl: text("publisher_url"),
+    publisherAvatarUrl: text("publisher_avatar_url"),
+    githubStars: integer("github_stars"),
+    installCount: bigint("install_count", { mode: "number" }),
+    installCountSource: text("install_count_source"),
+    upstreamUpdatedAt: timestamp("upstream_updated_at", { withTimezone: true }),
+    publisherVerification: text("publisher_verification")
+      .$type<"official" | "community" | "unverified">()
+      .default("unverified")
+      .notNull(),
+    verificationEvidence: jsonb("verification_evidence")
+      .$type<Array<{ type: string; detail: string; url?: string }>>()
+      .default([])
+      .notNull(),
+    sourceMetadata: jsonb("source_metadata").$type<Record<string, unknown>>().default({}).notNull(),
+    marketlyCategories: text("marketly_categories").array().default(sql`'{}'::text[]`).notNull(),
+    atlasScore: smallint("atlas_score").default(0).notNull(),
+    marketlyIndexedAt: timestamp("marketly_indexed_at", { withTimezone: true }),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("tools_slug_idx").on(t.slug),
@@ -1495,3 +1520,31 @@ export const automationBlueprints = pgTable(
   },
   (t) => [index("automation_blueprints_sort_idx").on(t.isPublished, t.sortOrder)],
 );
+
+// Migration 0009: catalogue synchronisation bookkeeping.
+export const catalogSyncRuns = pgTable(
+  "catalog_sync_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sourceKey: text("source_key").notNull(),
+    status: text("status").$type<"running" | "completed" | "partial" | "failed">().default("running").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    discoveredCount: integer("discovered_count").default(0).notNull(),
+    insertedCount: integer("inserted_count").default(0).notNull(),
+    updatedCount: integer("updated_count").default(0).notNull(),
+    unchangedCount: integer("unchanged_count").default(0).notNull(),
+    duplicateCount: integer("duplicate_count").default(0).notNull(),
+    rejectedCount: integer("rejected_count").default(0).notNull(),
+    failedCount: integer("failed_count").default(0).notNull(),
+    notes: jsonb("notes").$type<Record<string, unknown>>().default({}).notNull(),
+    error: text("error"),
+  },
+  (t) => [index("catalog_sync_runs_source_idx").on(t.sourceKey, t.startedAt)],
+);
+
+export const catalogSyncCheckpoints = pgTable("catalog_sync_checkpoints", {
+  sourceKey: text("source_key").primaryKey(),
+  cursor: jsonb("cursor").$type<Record<string, unknown>>().default({}).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
