@@ -115,7 +115,7 @@ export default async function HomePage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* 1. Editorial Search-First Hero (with exclusive PixelBlast WebGL2 background) */}
       <MotionReveal>
-        <section className="relative overflow-hidden rounded-2xl border border-edge bg-surface p-6 shadow-[var(--shadow-card)] sm:p-10 lg:p-12">
+        <section className="relative overflow-hidden rounded-2xl border border-edge bg-surface p-6 shadow-(--shadow-card) sm:p-10 lg:p-12">
           <HomeHeroPixelBlast />
           <div className="relative z-10 grid items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">

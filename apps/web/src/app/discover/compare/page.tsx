@@ -79,8 +79,8 @@ export default async function CompareToolsPage({
           Select up to 3 tools above to compare them side by side.
         </Card>
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-xl border border-edge bg-surface shadow-[var(--shadow-card)]">
-          <table className="w-full min-w-[680px] text-left text-sm">
+        <div className="mt-6 overflow-x-auto rounded-xl border border-edge bg-surface shadow-(--shadow-card)">
+          <table className="w-full min-w-170 text-left text-sm">
             <thead className="border-b border-edge bg-elevated">
               <tr>
                 <th className="p-4 font-semibold text-ink-muted">Attribute</th>

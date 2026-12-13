@@ -86,7 +86,7 @@ export function MarketlyHero({
 
       <section
         aria-labelledby="marketly-hero-heading"
-        className="relative overflow-hidden rounded-2xl border border-edge bg-surface p-6 shadow-[var(--shadow-card)] sm:p-10"
+        className="relative overflow-hidden rounded-2xl border border-edge bg-surface p-6 shadow-(--shadow-card) sm:p-10"
       >
         <AeroShardsBackground />
 
