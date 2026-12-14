@@ -16,7 +16,7 @@ import { WorkflowVisualizer } from "@/components/interactive/WorkflowVisualizer"
 import { CodeBlock } from "@/components/ui/code-block";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
-import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
+import { listTutorialsMetadata, listTopPublishedTools } from "@/lib/catalog";
 import { enrichStagesWithMarketly } from "@/lib/build-disciplines";
 import { CREATIVE_CATEGORIES, getCreativeCategoryBySlug } from "@/lib/creative-studio";
 import { listWorkflowSummariesForCategory } from "@/lib/creative-workflows";
@@ -37,7 +37,7 @@ export default async function CreativeCategoryDetailPage({
 
   const [session, { tools: allTools }, { tutorials }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
-    listPublishedTools({ sort: "popular" }),
+    listTopPublishedTools(),
     listTutorialsMetadata(),
     getRelatedVideosForTopic(category.videoKeywords, { limit: 3 }),
   ]);

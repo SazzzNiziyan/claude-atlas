@@ -19,7 +19,7 @@ import {
   getBuildDisciplineBySlug,
   matchMarketlyResourcesForStage,
 } from "@/lib/build-disciplines";
-import { listPublishedTools } from "@/lib/catalog";
+import { listTopPublishedTools } from "@/lib/catalog";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export default async function BuildDisciplineDetailPage({
 
   const [session, { tools }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
-    listPublishedTools({}),
+    listTopPublishedTools(),
     getRelatedVideosForTopic(discipline.videoTopics, { limit: 3 }),
   ]);
 

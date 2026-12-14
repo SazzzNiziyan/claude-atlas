@@ -12,7 +12,7 @@ import {
   toWorkflowVisualizerStages,
 } from "@/lib/automation-blueprints";
 import { enrichStagesWithMarketly } from "@/lib/build-disciplines";
-import { listPublishedTools } from "@/lib/catalog";
+import { listTopPublishedTools } from "@/lib/catalog";
 import { buildMetadata } from "@/lib/seo";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
@@ -35,7 +35,7 @@ export default async function BuildAutomationStudioPage() {
   const [session, { blueprints }, { tools }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
     listAutomationBlueprints(),
-    listPublishedTools({}),
+    listTopPublishedTools(),
     getRelatedVideosForTopic(["n8n", "automation", "workflow", "webhook", "agent"], { limit: 3 }),
   ]);
 

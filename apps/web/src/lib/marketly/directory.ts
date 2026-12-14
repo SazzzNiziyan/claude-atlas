@@ -12,6 +12,7 @@
  * bundled JSON snapshot (directory-memory.ts) with a visible banner.
  */
 import { sql, type SQL } from "drizzle-orm";
+import { cachedPublic, invalidatePublicCache } from "@/lib/public-cache";
 import { db } from "@/db";
 import { listPublishedTools, MAX_SEARCH_QUERY_LENGTH, escapeLikePattern, type CatalogTool } from "@/lib/catalog";
 import { deriveMetrics } from "@/lib/marketly/metrics";
@@ -35,7 +36,12 @@ import {
 export { MARKETLY_PAGE_SIZE, queryDirectoryInMemory };
 export type { DirectoryQuery, DirectoryResult, MarketlyEntry, SectionCounts };
 
-const FACET_TTL_MS = 60_000;
+/**
+ * Facet counts are full-table aggregations that no index can serve, so they are cached
+ * in memory (60s) and Redis (10 min, survives restarts). Catalogue changes invalidate
+ * both via clearMarketlyCache().
+ */
+const FACET_TTL_SECONDS = 600;
 
 interface Facets {
   taxonomyCounts: Record<MarketlySectionId, SectionCounts>;
@@ -48,16 +54,11 @@ interface Facets {
   loadedAt: number;
 }
 
-let facetCache: Facets | null = null;
-/** Bumped on clear so a load that started before the clear cannot repopulate the cache. */
-let facetGeneration = 0;
-let facetLoad: Promise<Facets> | null = null;
 
-export function clearMarketlyCache(): void {
-  facetCache = null;
-  facetLoad = null;
-  facetGeneration += 1;
+/** Clears in-process caches immediately; resolves once Redis entries are deleted too. */
+export function clearMarketlyCache(): Promise<void> {
   clearMemoryCache();
+  return invalidatePublicCache();
 }
 
 const PUBLISHED = sql`publication_status = 'published'`;
@@ -70,21 +71,11 @@ function typeArray(values: string[]): SQL {
   return sql`ARRAY[${sql.join(values.map((v) => sql`${v}`), sql`, `)}]::tool_type[]`;
 }
 
-async function loadFacets(): Promise<Facets> {
-  if (facetCache && Date.now() - facetCache.loadedAt < FACET_TTL_MS) return facetCache;
-  // Concurrent requests during a cold or expired cache share one in-flight load
-  // instead of each running the full-table aggregations.
-  if (!facetLoad) {
-    const load = queryFacets().finally(() => {
-      if (facetLoad === load) facetLoad = null;
-    });
-    facetLoad = load;
-  }
-  return facetLoad;
+function loadFacets(): Promise<Facets> {
+  return cachedPublic("marketly:facets:v1", FACET_TTL_SECONDS, queryFacets);
 }
 
 async function queryFacets(): Promise<Facets> {
-  const generation = facetGeneration;
   // Distinct tools per category group (a tool in two categories of a group counts once).
   const groupExprs: SQL[] = [];
   const groupKeys: Array<[MarketlySectionId, string]> = [];
@@ -157,7 +148,6 @@ async function queryFacets(): Promise<Facets> {
     metricCoverage,
     loadedAt: Date.now(),
   };
-  if (generation === facetGeneration) facetCache = facets;
   return facets;
 }
 

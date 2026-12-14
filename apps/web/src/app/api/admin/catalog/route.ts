@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   try {
     if (parsed.data.action === "reindex") {
       const stats = await reindexMarketly(pgClient, { all: parsed.data.all });
-      clearMarketlyCache();
+      await clearMarketlyCache();
       await recordAuditLog({ actorId: session.user.id, action: "catalog.reindex", resourceType: "catalog", resourceId: "marketly", metadata: { ...stats } });
       return NextResponse.json({ ok: true, ...stats });
     }

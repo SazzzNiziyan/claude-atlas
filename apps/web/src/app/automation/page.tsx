@@ -5,7 +5,7 @@ import { ToolCard } from "@/components/catalog/ToolCard";
 import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
-import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
+import { listTutorialsMetadata, listTopPublishedTools } from "@/lib/catalog";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +40,7 @@ const AUTOMATION_PILLARS = [
 export default async function AutomationPage() {
   const [session, { tools: allTools }, { tutorials }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
-    listPublishedTools({ sort: "popular" }),
+    listTopPublishedTools(),
     listTutorialsMetadata({ module: "automation" }),
     getRelatedVideosForTopic(["n8n", "automation", "workflow", "tools", "agent"], {
       limit: 3,

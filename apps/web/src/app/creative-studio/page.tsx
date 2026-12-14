@@ -24,7 +24,7 @@ import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { enrichStagesWithMarketly } from "@/lib/build-disciplines";
-import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
+import { listPublishedTools, listTutorialsMetadata, listTopPublishedTools } from "@/lib/catalog";
 import { CREATIVE_CATEGORIES } from "@/lib/creative-studio";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
@@ -90,7 +90,7 @@ export default async function CreativeStudioPage() {
     auth().catch(() => null),
     listTutorialsMetadata({ module: "creative_studio" }),
     listPublishedTools({ category: "creative-production", limit: 6 }),
-    listPublishedTools({}),
+    listTopPublishedTools(),
     getRelatedVideosForTopic(["design", "creative", "video", "blender", "claude"], {
       limit: 3,
     }),

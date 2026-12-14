@@ -1,4 +1,4 @@
-import { createClient } from "redis";
+import { getRedis } from "@/lib/redis";
 
 /**
  * Fixed-window rate limiter for abuse-prone endpoints (sign-in, registration).
@@ -7,33 +7,7 @@ import { createClient } from "redis";
  * back to a per-process in-memory window otherwise (still blocks a single
  * attacker hammering one instance). A Redis outage never blocks legitimate users.
  */
-type RedisClient = ReturnType<typeof createClient>;
-
-let client: RedisClient | null = null;
-let retryAfter = 0;
 const memory = new Map<string, { count: number; resetAt: number }>();
-
-async function getRedis(): Promise<RedisClient | null> {
-  const url = process.env.REDIS_URL;
-  if (!url || Date.now() < retryAfter) return null;
-  if (client?.isReady) return client;
-  try {
-    const c = createClient({
-      url,
-      socket: { connectTimeout: 1_000, reconnectStrategy: false },
-    });
-    c.on("error", () => {
-      // Handled by the fallback below; prevents unhandled 'error' events.
-    });
-    await c.connect();
-    client = c;
-    return c;
-  } catch {
-    client = null;
-    retryAfter = Date.now() + 30_000;
-    return null;
-  }
-}
 
 export type RateLimitResult = { allowed: boolean; retryAfterSeconds: number };
 

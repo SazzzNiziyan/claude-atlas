@@ -24,6 +24,7 @@ import { MarketlyResourceRow } from "@/components/marketly/MarketlyResourceRow";
 import { MarketlySectionTabs } from "@/components/marketly/MarketlySectionTabs";
 import { Card } from "@/components/ui/primitives";
 import { getMarketplaceCounts } from "@/lib/marketly/directory";
+import { cachedPublic } from "@/lib/public-cache";
 import { buildMetadata } from "@/lib/seo";
 import {
   getPublishedToolCountsByType,
@@ -132,8 +133,18 @@ export default async function MarketlyHomepage({
   }
 
   const [{ tools: popularTools, totalCount }, { tools: recentTools }, counts, marketCounts] = await Promise.all([
-    listPublishedTools({ sort: "popular", limit: 200 }),
-    listPublishedTools({ sort: "recent", limit: 36, withCount: false }),
+    // Public listings, cached in memory only for 2 minutes: the rows are large (~0.5 MB),
+    // so Redis would cost bandwidth without beating an indexed Postgres read.
+    cachedPublic("marketly:popular200:v1", 120, () => listPublishedTools({ sort: "popular", limit: 200 }), {
+      l2: false,
+      shouldCache: (r) => r.dbConnected,
+    }),
+    cachedPublic(
+      "marketly:recent36:v1",
+      120,
+      () => listPublishedTools({ sort: "recent", limit: 36, withCount: false }),
+      { l2: false, shouldCache: (r) => r.dbConnected },
+    ),
     getPublishedToolCountsByType(),
     getMarketplaceCounts(),
   ]);

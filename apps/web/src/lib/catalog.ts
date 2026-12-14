@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, exists, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { cachedPublic } from "@/lib/public-cache";
 import verifiedCatalogRaw from "@/db/data/verified_ecosystem_catalog.json";
 import {
   categories,
@@ -1142,7 +1143,15 @@ export interface HomepageHighlights {
  * but the 500-row ranking scan selects only five narrow columns, and full hydration
  * (compatibility, versions, tags, large text/JSON columns) runs for the ≤13 tools shown.
  */
-export async function getHomepageHighlights(): Promise<HomepageHighlights> {
+export function getHomepageHighlights(): Promise<HomepageHighlights> {
+  // Public, identical for every visitor: cache for 5 minutes (memory + Redis).
+  // Snapshot fallbacks are not cached, so recovery from a DB outage is immediate.
+  return cachedPublic("home:highlights:v1", 300, loadHomepageHighlights, {
+    shouldCache: (r) => r.dbConnected,
+  });
+}
+
+async function loadHomepageHighlights(): Promise<HomepageHighlights> {
   try {
     const published = eq(tools.publicationStatus, "published");
     const [candidates, [{ n: totalCount }]] = await Promise.all([
@@ -1192,4 +1201,20 @@ export async function getHomepageHighlights(): Promise<HomepageHighlights> {
     const { tools: list, totalCount, dbConnected } = await listPublishedTools({ sort: "popular" });
     return { ...pickHomepageHighlights(list), totalCount, dbConnected };
   }
+}
+
+/**
+ * The DEFAULT_LIST_CAP most popular published tools, used by Build, Creative Studio and
+ * Automation pages to match workflow stages to real catalogue tools. The list is the
+ * same for every visitor and route, so one shared copy is cached in memory for 5 minutes
+ * instead of each request loading ~500 hydrated rows plus an unused COUNT(*).
+ * Memory only: ~1.3 MB of rows would cost more to move through Redis than to re-query.
+ */
+export function listTopPublishedTools(): ReturnType<typeof listPublishedTools> {
+  return cachedPublic(
+    "catalog:top-popular:v1",
+    300,
+    () => listPublishedTools({ sort: "popular", withCount: false }),
+    { l2: false, shouldCache: (r) => r.dbConnected },
+  );
 }

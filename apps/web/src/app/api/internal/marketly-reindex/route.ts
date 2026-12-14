@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   }
   try {
     const stats = await reindexMarketly(pgClient);
-    clearMarketlyCache();
+    await clearMarketlyCache();
     return NextResponse.json({ ok: true, ...stats });
   } catch (err) {
     return errorResponse(err, "internal/marketly-reindex");
