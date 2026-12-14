@@ -47,7 +47,7 @@ def test_capabilities_structured_output_pass_and_fail_cases():
     # PASS
     parsed_mock = MagicMock()
     parsed_mock.model_dump.return_value = {"name": "Claude Atlas Probe", "category": "mcp", "score": 95}
-    with patch("app.diagnostics.invoke_structured", return_value=parsed_mock):
+    with patch("app.diagnostics.invoke_structured_with_meta", return_value=(parsed_mock, 1)):
         res = client.post(
             "/v1/diagnostics/capabilities",
             headers=headers,
@@ -57,11 +57,23 @@ def test_capabilities_structured_output_pass_and_fail_cases():
     so = res.json()["checks"]["structured_output"]
     assert so["status"] == "PASS"
     assert so["validated"] is True
+    assert so["attempts"] == 1
     assert so["parsed"]["score"] == 95
+
+    # PASS after 1 retry (attempts == 2)
+    with patch("app.diagnostics.invoke_structured_with_meta", return_value=(parsed_mock, 2)):
+        res_retry = client.post(
+            "/v1/diagnostics/capabilities",
+            headers=headers,
+            json={"structured_output": True},
+        )
+    so_retry = res_retry.json()["checks"]["structured_output"]
+    assert so_retry["status"] == "PASS"
+    assert so_retry["attempts"] == 2
 
     # FAIL: malformed structured output
     with patch(
-        "app.diagnostics.invoke_structured",
+        "app.diagnostics.invoke_structured_with_meta",
         side_effect=StructuredOutputError("bad json", attempts=2, last_error="Expecting value"),
     ):
         res_bad = client.post(
@@ -76,7 +88,7 @@ def test_capabilities_structured_output_pass_and_fail_cases():
 
     # FAIL: provider error
     with patch(
-        "app.diagnostics.invoke_structured",
+        "app.diagnostics.invoke_structured_with_meta",
         side_effect=LLMProviderError("rate limited", category="rate_limited", status_code=429, provider="openrouter"),
     ):
         res_err = client.post(

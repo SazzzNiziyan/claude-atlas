@@ -24,7 +24,7 @@ from app.llm import (
     classify_provider_exception,
     get_chat_model,
     invoke_chat,
-    invoke_structured,
+    invoke_structured_with_meta,
     stream_chat,
 )
 from app.rag.embeddings import (
@@ -301,7 +301,7 @@ def lookup_test_item(item_id: str) -> str:
 def run_structured_output_check() -> dict[str, Any]:
     t0 = time.perf_counter()
     try:
-        parsed = invoke_structured(
+        parsed, attempts = invoke_structured_with_meta(
             None,
             [
                 {
@@ -321,7 +321,7 @@ def run_structured_output_check() -> dict[str, Any]:
             "status": "PASS",
             "validated": True,
             "parsed": parsed.model_dump(),
-            "attempts": 1,
+            "attempts": attempts,
             "latency_ms": int((time.perf_counter() - t0) * 1000),
         }
     except StructuredOutputError as exc:

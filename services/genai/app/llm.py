@@ -227,7 +227,7 @@ def extract_json_object(raw_text: str) -> dict[str, Any]:
     return parsed
 
 
-def invoke_structured[TModel: BaseModel](
+def invoke_structured_with_meta[TModel: BaseModel](
     model: str | None,
     messages: list[dict[str, str]],
     schema: type[TModel],
@@ -237,13 +237,9 @@ def invoke_structured[TModel: BaseModel](
     temperature: float = 0.0,
     max_tokens: int | None = None,
     invoke_fn: Callable[[list[dict[str, str]]], str] | None = None,
-) -> TModel:
+) -> tuple[TModel, int]:
     """
-    Application-level structured-output adapter for models without strict response_format
-    support (e.g. nvidia/nemotron-3-ultra-550b-a55b:free on OpenRouter).
-
-    Injects the Pydantic JSON Schema into the prompt, extracts JSON safely, validates
-    with Pydantic, and retries with sanitized validation feedback up to a bounded limit.
+    Application-level structured-output adapter returning `(validated_model, attempts)`.
     """
     schema_json = json.dumps(schema.model_json_schema(), indent=2)
     schema_instruction = (
@@ -274,7 +270,7 @@ def invoke_structured[TModel: BaseModel](
 
         try:
             parsed = extract_json_object(raw_text)
-            return schema.model_validate(parsed)
+            return schema.model_validate(parsed), attempt
         except (json.JSONDecodeError, ValueError, ValidationError) as exc:
             last_error = str(exc)[:400]
             if attempt >= total_attempts:
@@ -296,6 +292,31 @@ def invoke_structured[TModel: BaseModel](
         attempts=total_attempts,
         last_error=last_error,
     )
+
+
+def invoke_structured[TModel: BaseModel](
+    model: str | None,
+    messages: list[dict[str, str]],
+    schema: type[TModel],
+    *,
+    provider: ProviderName | None = None,
+    max_validation_retries: int = 2,
+    temperature: float = 0.0,
+    max_tokens: int | None = None,
+    invoke_fn: Callable[[list[dict[str, str]]], str] | None = None,
+) -> TModel:
+    """Validate structured JSON output with bounded retries, returning the Pydantic model."""
+    result, _attempts = invoke_structured_with_meta(
+        model,
+        messages,
+        schema,
+        provider=provider,
+        max_validation_retries=max_validation_retries,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        invoke_fn=invoke_fn,
+    )
+    return result
 
 
 def stream_chat(
