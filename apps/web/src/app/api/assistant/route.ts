@@ -72,7 +72,7 @@ export async function POST(request: Request) {
       {
         error: "GENAI_SERVICE_UNAVAILABLE",
         detail: {
-          message: `Could not connect to the FastAPI GenAI service at ${genaiUrl}. Start services/genai and configure ANTHROPIC_API_KEY and OPENAI_API_KEY.`,
+          message: `Could not connect to the FastAPI GenAI service at ${genaiUrl}. Verify the Render GenAI service and its OPENROUTER_API_KEY, GEMINI_API_KEY, DATABASE_URL, and shared INTERNAL_SERVICE_TOKEN configuration.`,
         },
       },
       { status: 503 },
