@@ -1,6 +1,10 @@
+import * as React from "react";
 import { Suspense, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Vitest's node environment uses classic React.createElement transform for .tsx imports.
+(globalThis as unknown as { React?: typeof React }).React = React;
 
 const mockListTutorialsMetadata = vi.fn();
 const mockListPublishedTools = vi.fn();
