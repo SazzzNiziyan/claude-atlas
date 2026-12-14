@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.cost.tracker import (
     SemanticCache,
-    build_anthropic_cached_messages,
+    build_chat_messages,
     count_tokens,
     estimate_cost_usd,
     reduce_context_chunks,
@@ -26,7 +26,7 @@ def test_chunking_and_hash_reuse():
     assert compute_content_hash("Hello   world") == compute_content_hash("Hello world")
 
 
-def test_context_reduction_and_prompt_cache_breakpoints():
+def test_context_reduction_and_openrouter_chat_messages():
     chunks = [
         {"chunk_id": "1", "content": "Duplicate snippet about MCP."},
         {"chunk_id": "2", "content": "Duplicate snippet about MCP."},
@@ -37,11 +37,14 @@ def test_context_reduction_and_prompt_cache_breakpoints():
     assert reduced.dropped_count == 1
 
     long_context = "Claude Code skill guidelines. " * 250
-    msgs = build_anthropic_cached_messages("System prompt", long_context, "User question")
+    msgs = build_chat_messages("System prompt", long_context, "User question")
     assert count_tokens(long_context) >= 1024
-    assert msgs[0]["content"][1]["cache_control"] == {"type": "ephemeral"}
+    assert msgs == [
+        {"role": "system", "content": f"System prompt\n\n{long_context}"},
+        {"role": "user", "content": "User question"},
+    ]
     assert select_model("classification") != select_model("complex")
-    assert estimate_cost_usd("claude-sonnet-4-5-20250929", 1000, 200, 800) > 0
+    assert estimate_cost_usd("openai/gpt-oss-120b", 1000, 200, 800) > 0
 
 
 def test_hybrid_rrf_and_reranking():
@@ -104,7 +107,9 @@ def test_fastapi_honestly_reports_missing_credentials():
     client = TestClient(app)
     health = client.get("/health")
     assert health.status_code == 200
-    assert health.json()["providers"]["anthropic_configured"] is False
+    providers = health.json()["providers"]
+    assert providers["openrouter_configured"] is False
+    assert providers["gemini_embeddings_configured"] is False
 
     resp = client.post(
         "/v1/assistant/query",
