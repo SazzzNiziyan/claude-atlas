@@ -21,7 +21,9 @@ class AssistantState(TypedDict, total=False):
 
 
 def classify_assistant_intent(query: str) -> tuple[str, str | None]:
-    q = query.lower()
+    q = query.lower().strip()
+    if q in {"hi", "hello", "hey", "hiya", "good morning", "good afternoon", "good evening", "howdy"}:
+        return "greeting", None
     if any(w in q for w in ("error", "fail", "debug", "broken", "troubleshoot", "fix")):
         return "troubleshooting", None
     if any(w in q for w in ("video", "youtube", "watch", "playlist")):
@@ -51,6 +53,24 @@ def build_user_assistant_graph(
 
     @traceable(name="UserAssistant.grounded_rag", run_type="chain")
     def grounded_rag(state: AssistantState) -> AssistantState:
+        if state.get("intent") == "greeting":
+            return {
+                "rag_response": {
+                    "intent": "greeting",
+                    "answer": "Hello! I’m Claude Atlas AI Assistant. I can help you understand Claude, MCP servers, AI agents, APIs, RAG, and developer workflows. What would you like to explore?",
+                    "citations": [],
+                    "model": "local-greeting",
+                    "cache_hit": False,
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "cached_input_tokens": 0,
+                    "estimated_cost_usd": 0.0,
+                    "latency_ms": 0,
+                    "citations_valid": False,
+                    "guardrail_flags": ["greeting_fast_path"],
+                    "video_recommendations": [],
+                }
+            }
         resp: RagAnswerResponse = answer_with_rag(
             state["query"],
             user_id=state.get("user_id"),
