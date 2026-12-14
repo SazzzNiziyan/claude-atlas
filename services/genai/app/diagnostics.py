@@ -13,9 +13,20 @@ import time
 from typing import Any, Literal
 
 import httpx
+from langchain_core.tools import tool
+from pydantic import BaseModel, Field
 
 from app.config import get_settings
-from app.llm import LLMProviderError, classify_provider_exception, invoke_chat
+from app.llm import (
+    LLMProviderError,
+    MissingLLMConfigError,
+    StructuredOutputError,
+    classify_provider_exception,
+    get_chat_model,
+    invoke_chat,
+    invoke_structured_with_meta,
+    stream_chat,
+)
 from app.rag.embeddings import (
     VECTOR_COLUMN_DIMENSIONS,
     MissingEmbeddingConfigError,
@@ -272,4 +283,208 @@ def run_provider_diagnostics(
         "active_llm_provider": settings.llm_provider,
         "run_inference": run_inference,
         "results": results,
+    }
+
+
+class _CapabilityProbeItem(BaseModel):
+    name: str = Field(..., min_length=1)
+    category: str = Field(..., min_length=1)
+    score: int = Field(..., ge=0, le=100)
+
+
+@tool
+def lookup_test_item(item_id: str) -> str:
+    """Deterministic local test tool for capability diagnostics."""
+    return f"item:{item_id}:ok"
+
+
+def run_structured_output_check() -> dict[str, Any]:
+    t0 = time.perf_counter()
+    try:
+        parsed, attempts = invoke_structured_with_meta(
+            None,
+            [
+                {
+                    "role": "user",
+                    "content": (
+                        "Return a JSON object for a sample MCP tool with "
+                        "name='Claude Atlas Probe', category='mcp', and score=95."
+                    ),
+                }
+            ],
+            _CapabilityProbeItem,
+            max_validation_retries=1,
+            temperature=0.0,
+            max_tokens=256,
+        )
+        return {
+            "status": "PASS",
+            "validated": True,
+            "parsed": parsed.model_dump(),
+            "attempts": attempts,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+    except StructuredOutputError as exc:
+        return {
+            "status": "FAIL",
+            "validated": False,
+            "error_category": "structured_output_invalid",
+            "attempts": exc.attempts,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+    except MissingLLMConfigError:
+        return {
+            "status": "FAIL",
+            "validated": False,
+            "error_category": "missing_api_key",
+            "attempts": 0,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+    except LLMProviderError as exc:
+        return {
+            "status": "FAIL",
+            "validated": False,
+            "error_category": exc.category,
+            "attempts": 1,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+    except Exception as exc:
+        category, _ = classify_provider_exception(exc)
+        return {
+            "status": "FAIL",
+            "validated": False,
+            "error_category": category,
+            "attempts": 1,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+
+
+def run_tool_calling_check() -> dict[str, Any]:
+    t0 = time.perf_counter()
+    try:
+        llm = get_chat_model(None, temperature=0.0, max_tokens=256)
+        bound = llm.bind_tools([lookup_test_item])
+        msg = bound.invoke(
+            [
+                {
+                    "role": "user",
+                    "content": "Call the lookup_test_item tool with item_id='atlas-probe-1'.",
+                }
+            ]
+        )
+        tool_calls = getattr(msg, "tool_calls", None) or []
+        matching = [tc for tc in tool_calls if isinstance(tc, dict) and tc.get("name") == "lookup_test_item"]
+        if not matching:
+            return {
+                "status": "FAIL",
+                "error_category": "no_tool_call_returned",
+                "latency_ms": int((time.perf_counter() - t0) * 1000),
+            }
+        args = matching[0].get("args")
+        if not isinstance(args, dict) or not isinstance(args.get("item_id"), str) or not args["item_id"].strip():
+            return {
+                "status": "FAIL",
+                "tool_name": "lookup_test_item",
+                "error_category": "invalid_tool_arguments",
+                "latency_ms": int((time.perf_counter() - t0) * 1000),
+            }
+        result = lookup_test_item.invoke({"item_id": args["item_id"]})
+        return {
+            "status": "PASS",
+            "tool_name": "lookup_test_item",
+            "arguments": {"item_id": args["item_id"]},
+            "tool_result": result,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+    except MissingLLMConfigError:
+        return {
+            "status": "FAIL",
+            "error_category": "missing_api_key",
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+    except Exception as exc:
+        category, _ = classify_provider_exception(exc)
+        return {
+            "status": "FAIL",
+            "error_category": category,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+
+
+def run_streaming_check() -> dict[str, Any]:
+    t0 = time.perf_counter()
+    chunk_count = 0
+    total_chars = 0
+    try:
+        for chunk in stream_chat(
+            None,
+            [{"role": "user", "content": "Count from 1 to 5 separated by spaces."}],
+            temperature=0.0,
+            max_tokens=64,
+        ):
+            chunk_count += 1
+            total_chars += len(chunk)
+        if chunk_count == 0 or total_chars == 0:
+            return {
+                "status": "FAIL",
+                "chunk_count": chunk_count,
+                "total_chars": total_chars,
+                "error_category": "empty_stream",
+                "latency_ms": int((time.perf_counter() - t0) * 1000),
+            }
+        return {
+            "status": "PASS",
+            "chunk_count": chunk_count,
+            "total_chars": total_chars,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+    except MissingLLMConfigError:
+        return {
+            "status": "FAIL",
+            "chunk_count": chunk_count,
+            "total_chars": total_chars,
+            "error_category": "missing_api_key",
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+    except LLMProviderError as exc:
+        return {
+            "status": "FAIL",
+            "chunk_count": chunk_count,
+            "total_chars": total_chars,
+            "error_category": exc.category,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+    except Exception as exc:
+        category, _ = classify_provider_exception(exc)
+        return {
+            "status": "FAIL",
+            "chunk_count": chunk_count,
+            "total_chars": total_chars,
+            "error_category": category,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+
+
+def run_capability_diagnostics(
+    *,
+    structured_output: bool = False,
+    tool_calling: bool = False,
+    streaming: bool = False,
+) -> dict[str, Any]:
+    settings = get_settings()
+    checks: dict[str, Any] = {}
+    if structured_output:
+        checks["structured_output"] = run_structured_output_check()
+    if tool_calling:
+        checks["tool_calling"] = run_tool_calling_check()
+    if streaming:
+        checks["streaming"] = run_streaming_check()
+    return {
+        "active_llm_provider": settings.llm_provider,
+        "model": (
+            settings.openai_model
+            if settings.llm_provider == "openai"
+            else settings.effective_openrouter_model
+        ),
+        "checks": checks,
     }

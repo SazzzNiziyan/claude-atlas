@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.db import get_db_connection
-from app.diagnostics import run_provider_diagnostics
+from app.diagnostics import run_capability_diagnostics, run_provider_diagnostics
 from app.evals.runner import run_reproducible_evals
 from app.graphs.assistant_graph import build_user_assistant_graph
 from app.graphs.course_graph import build_course_recommendation_graph
@@ -184,6 +184,12 @@ class ProviderDiagnosticsRequest(BaseModel):
     run_inference: bool = False
 
 
+class CapabilityDiagnosticsRequest(BaseModel):
+    structured_output: bool = False
+    tool_calling: bool = False
+    streaming: bool = False
+
+
 # Shared in-process discovery graph instance (uses PostgresSaver in production when configured)
 _discovery_graph = build_discovery_graph()
 
@@ -264,6 +270,15 @@ def diagnostics_providers(req: ProviderDiagnosticsRequest) -> dict[str, Any]:
     return run_provider_diagnostics(
         providers=req.providers,
         run_inference=req.run_inference,
+    )
+
+
+@app.post("/v1/diagnostics/capabilities", dependencies=[Depends(require_internal_auth)])
+def diagnostics_capabilities(req: CapabilityDiagnosticsRequest) -> dict[str, Any]:
+    return run_capability_diagnostics(
+        structured_output=req.structured_output,
+        tool_calling=req.tool_calling,
+        streaming=req.streaming,
     )
 
 
