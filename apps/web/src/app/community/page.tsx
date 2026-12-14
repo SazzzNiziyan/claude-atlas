@@ -1,14 +1,24 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { MessageSquare, Users } from "lucide-react";
 import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
+import { GridPageSkeleton } from "@/components/ui/skeletons";
 import { db } from "@/db";
 import { comments, users } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
 
-export default async function CommunityPage() {
+export default function CommunityPage() {
+  return (
+    <Suspense fallback={<GridPageSkeleton variant="community" cards={6} />}>
+      <CommunityContent />
+    </Suspense>
+  );
+}
+
+async function CommunityContent() {
   let contributors: Array<{
     name: string;
     username: string;

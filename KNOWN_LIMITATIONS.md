@@ -38,7 +38,7 @@ See `docs/CATALOG_SYNC.md` for the pipeline and verification rules.
 5. **Categories** for Skills / MCP / Plugins come from keyword rules (not editorial review); entries with thin descriptions land in "Not yet categorized".
 6. **Install commands** are text only and never executed; commands with unquoted shell control characters are rejected at import and hidden in the UI.
 7. **Local port**: a non-project Postgres uses 5432 on the dev machine; Compose binds the project database to `POSTGRES_HOST_PORT` (55432 locally), and `apps/web/.env.local` must point `DATABASE_URL` at it.
-8. **Same-route navigation with `loading.tsx`** (production, Next 15.5.29): filter/pagination clicks on `/videos`, `/blog`, `/learn`, `/community`, `/build/automation` can fail to navigate; fixed for `/discover` and `/marketly` by removing their loading boundaries.
+8. ~~**Same-route navigation with `loading.tsx`**~~ **Fixed 2026-12-14**: removed segment-level `loading.tsx` boundaries on `/videos`, `/blog`, `/learn`, `/community`, and `/build/automation` (matching `/discover` and `/marketly`) and moved their loading skeletons into explicit `<Suspense>` boundaries (keyed by `searchParams` on `/learn` and `/blog`) inside `page.tsx`, preserving loading feedback without blocking same-route filter/search navigation.
 
 
 ## Render deployment handoff (2026-12-14)

@@ -1,15 +1,34 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { BookOpen, Clock, ExternalLink, GraduationCap, Newspaper, PlayCircle, Sparkles } from "lucide-react";
 import { auth } from "@/auth";
 import { OpenAssistantButton } from "@/components/assistant/OpenAssistantButton";
 import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { LearnSearchClient } from "@/components/learn/LearnSearchClient";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Badge, Card, LoadingSkeleton } from "@/components/ui/primitives";
+import { CourseCardSkeleton } from "@/components/ui/skeletons";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
+
+function LearnFilteredSkeleton() {
+  return (
+    <div className="mt-6" aria-busy="true" aria-label="Loading filtered courses and tutorials">
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <LoadingSkeleton key={i} className="h-8 w-24 rounded-full" />
+        ))}
+      </div>
+      <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <CourseCardSkeleton key={i} />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default async function LearnPage({
   searchParams,
@@ -19,13 +38,6 @@ export default async function LearnPage({
   const params = await searchParams;
   const difficulty = params.difficulty ?? "all";
   const contentType = params.type ?? "all";
-
-  const [session, { tutorials }, { tools: academyCourses }, relatedVideos] = await Promise.all([
-    auth().catch(() => null),
-    listTutorialsMetadata({ difficulty, contentType }),
-    listPublishedTools({ toolType: "course", difficulty, withCount: false }),
-    getRelatedVideosForTopic(["academy", "claude", "claude code", "langchain"], { limit: 3 }),
-  ]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -78,7 +90,32 @@ export default async function LearnPage({
         sectionNav="learn"
       />
 
+      {/* Keep recommender outside keyed Suspense so filter navigation preserves user input & results */}
       <LearnSearchClient />
+
+      <Suspense key={`${difficulty}:${contentType}`} fallback={<LearnFilteredSkeleton />}>
+        <LearnFilteredCatalog difficulty={difficulty} contentType={contentType} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function LearnFilteredCatalog({
+  difficulty,
+  contentType,
+}: {
+  difficulty: string;
+  contentType: string;
+}) {
+  const [session, { tutorials }, { tools: academyCourses }, relatedVideos] = await Promise.all([
+    auth().catch(() => null),
+    listTutorialsMetadata({ difficulty, contentType }),
+    listPublishedTools({ toolType: "course", difficulty, withCount: false }),
+    getRelatedVideosForTopic(["academy", "claude", "claude code", "langchain"], { limit: 3 }),
+  ]);
+
+  return (
+    <>
 
       <div className="mt-6 flex flex-wrap gap-2">
         {["all", "beginner", "intermediate", "advanced"].map((lvl) => (
@@ -200,6 +237,6 @@ export default async function LearnPage({
           isAuthenticated={Boolean(session?.user?.id)}
         />
       </div>
-    </div>
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, Clock, Layers, ShieldCheck, Wrench, Workflow } from "lucide-react";
 import { auth } from "@/auth";
@@ -5,7 +6,8 @@ import { OpenAssistantButton } from "@/components/assistant/OpenAssistantButton"
 import { AUTOMATION_ICON_MAP } from "@/components/automation/AutomationIcons";
 import { WorkflowVisualizer } from "@/components/interactive/WorkflowVisualizer";
 import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Badge, Card, LoadingSkeleton } from "@/components/ui/primitives";
+import { ResourceCardSkeleton, WorkflowGraphSkeleton } from "@/components/ui/skeletons";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import {
   listAutomationBlueprints,
@@ -31,7 +33,35 @@ const DIFFICULTY_TONE: Record<"beginner" | "intermediate" | "advanced", "verifie
   advanced: "warning",
 };
 
-export default async function BuildAutomationStudioPage() {
+function AutomationStudioSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <LoadingSkeleton className="h-4 w-44" />
+      <div className="mt-4 space-y-3 border-b border-edge pb-7">
+        <LoadingSkeleton className="h-5 w-32 rounded-full" />
+        <LoadingSkeleton className="h-10 w-2/3" />
+      </div>
+      <div className="mt-8">
+        <WorkflowGraphSkeleton />
+      </div>
+      <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <ResourceCardSkeleton key={i} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function BuildAutomationStudioPage() {
+  return (
+    <Suspense fallback={<AutomationStudioSkeleton />}>
+      <BuildAutomationStudioContent />
+    </Suspense>
+  );
+}
+
+async function BuildAutomationStudioContent() {
   const [session, { blueprints }, { tools }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
     listAutomationBlueprints(),

@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, ListVideo, PlayCircle, Search, ShieldCheck, Users } from "lucide-react";
 import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { VideoCard } from "@/components/videos/VideoCard";
 import { AlertBanner, Badge, Card } from "@/components/ui/primitives";
+import { GridPageSkeleton } from "@/components/ui/skeletons";
 import {
   listPublishedVideos,
   listVideoLearningPaths,
@@ -12,7 +14,15 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function VideosHubPage() {
+export default function VideosHubPage() {
+  return (
+    <Suspense fallback={<GridPageSkeleton variant="video" cards={6} />}>
+      <VideosHubContent />
+    </Suspense>
+  );
+}
+
+async function VideosHubContent() {
   const [{ videos, dbConnected }, topics, playlists, learningPaths] = await Promise.all([
     listPublishedVideos({ sort: "popular" }),
     listVideoTopics(),
