@@ -820,7 +820,7 @@ export async function recommendVideosAndContentForQuery(
         channelId: options?.channelId,
         sort: "popular",
       }),
-      listPublishedTools({ difficulty: options?.difficulty, sort: "popular", limit: 200 }),
+      listPublishedTools({ difficulty: options?.difficulty, sort: "popular", limit: 200, withCount: false }),
       listTutorialsMetadata({ difficulty: options?.difficulty }),
       listVideoLearningPaths(),
     ]);

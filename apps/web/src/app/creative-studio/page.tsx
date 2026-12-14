@@ -89,7 +89,7 @@ export default async function CreativeStudioPage() {
   const [session, { tutorials }, { tools }, { tools: allTools }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
     listTutorialsMetadata({ module: "creative_studio" }),
-    listPublishedTools({ category: "creative-production", limit: 6 }),
+    listPublishedTools({ category: "creative-production", limit: 6, withCount: false }),
     listTopPublishedTools(),
     getRelatedVideosForTopic(["design", "creative", "video", "blender", "claude"], {
       limit: 3,

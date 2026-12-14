@@ -30,9 +30,9 @@ export default async function CompareToolsPage({
   // Bounded queries: 12 presets plus at most 3 requested slugs (previously every
   // published tool was loaded on each request).
   const [{ tools: presets }, { tools: requested }] = await Promise.all([
-    listPublishedTools({ sort: "popular", limit: 12 }),
+    listPublishedTools({ sort: "popular", limit: 12, withCount: false }),
     requestedSlugs.length > 0
-      ? listPublishedTools({ slugs: requestedSlugs })
+      ? listPublishedTools({ slugs: requestedSlugs, withCount: false })
       : Promise.resolve({ tools: [] as Awaited<ReturnType<typeof listPublishedTools>>["tools"] }),
   ]);
   const allTools = presets;

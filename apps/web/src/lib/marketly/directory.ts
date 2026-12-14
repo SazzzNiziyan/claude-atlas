@@ -218,23 +218,31 @@ export async function queryDirectorySql(query: DirectoryQuery): Promise<Director
   const sort = sortAvailability[query.sort] ? query.sort : "quality";
 
   const where = buildWhere(query);
-  const [{ n: totalCount }] = (await db.execute(
-    sql`SELECT count(*)::int AS n FROM tools WHERE ${where}`,
-  )) as unknown as Array<{ n: number }>;
-  const totalPages = Math.max(1, Math.ceil(totalCount / MARKETLY_PAGE_SIZE));
-  const page = Math.min(Math.max(1, query.page), totalPages);
+  const pageSlugs = async (p: number) =>
+    ((await db.execute(sql`
+      SELECT slug FROM tools WHERE ${where}
+      ORDER BY ${ORDER_BY[sort]}
+      LIMIT ${MARKETLY_PAGE_SIZE} OFFSET ${(p - 1) * MARKETLY_PAGE_SIZE}
+    `)) as unknown as Array<{ slug: string }>).map((r) => r.slug);
 
-  const idRows = (await db.execute(sql`
-    SELECT slug FROM tools WHERE ${where}
-    ORDER BY ${ORDER_BY[sort]}
-    LIMIT ${MARKETLY_PAGE_SIZE} OFFSET ${(page - 1) * MARKETLY_PAGE_SIZE}
-  `)) as unknown as Array<{ slug: string }>;
-  const slugs = idRows.map((r) => r.slug);
+  // Count and page run concurrently for the requested page. Only an out-of-range page
+  // (rare: stale links) needs a second query for the clamped last page.
+  const requestedPage = Math.max(1, query.page);
+  const [countRows, requestedSlugs] = await Promise.all([
+    db.execute(sql`SELECT count(*)::int AS n FROM tools WHERE ${where}`) as unknown as Promise<
+      Array<{ n: number }>
+    >,
+    pageSlugs(requestedPage),
+  ]);
+  const totalCount = countRows[0].n;
+  const totalPages = Math.max(1, Math.ceil(totalCount / MARKETLY_PAGE_SIZE));
+  const page = Math.min(requestedPage, totalPages);
+  const slugs = page === requestedPage ? requestedSlugs : await pageSlugs(page);
 
   let entries: MarketlyEntry[] = [];
   if (slugs.length > 0) {
     // Reuse the catalogue hydration (compatibility, tags, versions) and keep SQL order.
-    const { tools, dbConnected } = await listPublishedTools({ slugs });
+    const { tools, dbConnected } = await listPublishedTools({ slugs, limit: slugs.length, withCount: false });
     if (!dbConnected) throw new Error("catalogue hydration fell back to snapshot");
     const bySlug = new Map(tools.map((t) => [t.slug, t]));
     entries = slugs

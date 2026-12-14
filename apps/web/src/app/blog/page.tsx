@@ -28,7 +28,7 @@ export default async function BlogHomePage({
   const [session, articles, { tools }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
     listPublishedArticles({ q, limit: 30 }),
-    listPublishedTools({ sort: "popular", limit: 6 }),
+    listPublishedTools({ sort: "popular", limit: 6, withCount: false }),
     getRelatedVideosForTopic(["claude", "mcp", "agent", "rag"], { limit: 3 }),
   ]);
 

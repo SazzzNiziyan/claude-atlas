@@ -904,48 +904,48 @@ export async function getToolDetailBySlug(slug: string): Promise<{
       return { tool: null, relatedTools: [], versions: [], reviewsList: [], commentsList: [], dbConnected: true };
     }
 
-    const compat = await db.select().from(toolCompatibility).where(eq(toolCompatibility.toolId, row.id));
-    const versions = await db
-      .select()
-      .from(toolVersions)
-      .where(eq(toolVersions.toolId, row.id))
-      .orderBy(desc(toolVersions.releasedAt));
-    const tagRows = await db
-      .select({ slug: tags.slug })
-      .from(toolTags)
-      .innerJoin(tags, eq(toolTags.tagId, tags.id))
-      .where(eq(toolTags.toolId, row.id));
-
-    const reviewsList = await db
-      .select({
-        id: reviews.id,
-        title: reviews.title,
-        body: reviews.body,
-        pros: reviews.pros,
-        cons: reviews.cons,
-        authorName: users.name,
-        authorUsername: users.username,
-        createdAt: reviews.createdAt,
-      })
-      .from(reviews)
-      .innerJoin(users, eq(reviews.userId, users.id))
-      .where(and(eq(reviews.toolId, row.id), eq(reviews.moderationStatus, "visible")))
-      .orderBy(desc(reviews.createdAt));
-
-    const commentsList = await db
-      .select({
-        id: comments.id,
-        body: comments.body,
-        authorName: users.name,
-        authorUsername: users.username,
-        createdAt: comments.createdAt,
-      })
-      .from(comments)
-      .innerJoin(users, eq(comments.userId, users.id))
-      .where(and(eq(comments.toolId, row.id), eq(comments.moderationStatus, "visible")))
-      .orderBy(desc(comments.createdAt));
-
-    const sameCat = await listPublishedTools({ category: row.categorySlug, limit: 6 });
+    // Everything below depends only on `row`: run the six lookups concurrently.
+    const [compat, versions, tagRows, reviewsList, commentsList, sameCat] = await Promise.all([
+      db.select().from(toolCompatibility).where(eq(toolCompatibility.toolId, row.id)),
+      db
+        .select()
+        .from(toolVersions)
+        .where(eq(toolVersions.toolId, row.id))
+        .orderBy(desc(toolVersions.releasedAt)),
+      db
+        .select({ slug: tags.slug })
+        .from(toolTags)
+        .innerJoin(tags, eq(toolTags.tagId, tags.id))
+        .where(eq(toolTags.toolId, row.id)),
+      db
+        .select({
+          id: reviews.id,
+          title: reviews.title,
+          body: reviews.body,
+          pros: reviews.pros,
+          cons: reviews.cons,
+          authorName: users.name,
+          authorUsername: users.username,
+          createdAt: reviews.createdAt,
+        })
+        .from(reviews)
+        .innerJoin(users, eq(reviews.userId, users.id))
+        .where(and(eq(reviews.toolId, row.id), eq(reviews.moderationStatus, "visible")))
+        .orderBy(desc(reviews.createdAt)),
+      db
+        .select({
+          id: comments.id,
+          body: comments.body,
+          authorName: users.name,
+          authorUsername: users.username,
+          createdAt: comments.createdAt,
+        })
+        .from(comments)
+        .innerJoin(users, eq(comments.userId, users.id))
+        .where(and(eq(comments.toolId, row.id), eq(comments.moderationStatus, "visible")))
+        .orderBy(desc(comments.createdAt)),
+      listPublishedTools({ category: row.categorySlug, limit: 6, withCount: false }),
+    ]);
     const relatedTools = sameCat.tools.filter((t) => t.slug !== row.slug).slice(0, 3);
 
     const { discoveredAt, createdAt, upstreamUpdatedAtRaw, ...rowRest } = row;
@@ -1086,9 +1086,13 @@ export async function listPublishedToolsIncluding(
   const wanted = Array.from(new Set(slugs.filter(Boolean)));
   const chunks: string[][] = [];
   for (let i = 0; i < wanted.length; i += 50) chunks.push(wanted.slice(i, i + 50));
+  // The default pool (no filters, popular order) is the shared cached top list.
+  const isDefaultPool = Object.entries(filters).every(
+    ([k, v]) => v === undefined || (k === "sort" && v === "popular"),
+  );
   const [pool, ...extra] = await Promise.all([
-    listPublishedTools(filters),
-    ...chunks.map((c) => listPublishedTools({ slugs: c, limit: c.length })),
+    isDefaultPool ? listTopPublishedTools() : listPublishedTools(filters),
+    ...chunks.map((c) => listPublishedTools({ slugs: c, limit: c.length, withCount: false })),
   ]);
   const seen = new Set(pool.tools.map((t) => t.slug));
   const merged = [...pool.tools];

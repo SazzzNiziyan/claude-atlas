@@ -60,8 +60,8 @@ export default async function DevelopmentPage() {
     await Promise.all([
       auth().catch(() => null),
       listTutorialsMetadata({ module: "development" }),
-      listPublishedTools({ toolType: "sdk", sort: "popular", limit: 3 }),
-      listPublishedTools({ toolType: "repository", sort: "popular", limit: 3 }),
+      listPublishedTools({ toolType: "sdk", sort: "popular", limit: 3, withCount: false }),
+      listPublishedTools({ toolType: "repository", sort: "popular", limit: 3, withCount: false }),
       getRelatedVideosForTopic(["claude code", "mcp", "agent", "rag", "eval"], {
         limit: 3,
       }),

@@ -47,7 +47,7 @@ export default async function CreativeWorkflowDetailPage({
 
   const [session, { tools: allTools }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
-    listPublishedTools({ sort: "popular", limit: 150 }),
+    listPublishedTools({ sort: "popular", limit: 150, withCount: false }),
     getRelatedVideosForTopic(workflow.videoKeywords, { limit: 3 }),
   ]);
 

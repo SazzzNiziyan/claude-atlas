@@ -23,7 +23,7 @@ export default async function LearnPage({
   const [session, { tutorials }, { tools: academyCourses }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
     listTutorialsMetadata({ difficulty, contentType }),
-    listPublishedTools({ toolType: "course", difficulty }),
+    listPublishedTools({ toolType: "course", difficulty, withCount: false }),
     getRelatedVideosForTopic(["academy", "claude", "claude code", "langchain"], { limit: 3 }),
   ]);
 

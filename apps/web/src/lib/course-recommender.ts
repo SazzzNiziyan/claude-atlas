@@ -219,8 +219,8 @@ export async function recommendCoursesForQuery(
   const [{ tutorials }, { tools: academyCourses }, { tools: docs }, { videos }, learningPaths] =
     await Promise.all([
       listTutorialsMetadata(),
-      listPublishedTools({ toolType: "course" }),
-      listPublishedTools({ toolType: "documentation", limit: 30 }),
+      listPublishedTools({ toolType: "course", withCount: false }),
+      listPublishedTools({ toolType: "documentation", limit: 30, withCount: false }),
       listPublishedVideos({ sort: "popular" }),
       listVideoLearningPaths(),
     ]);
