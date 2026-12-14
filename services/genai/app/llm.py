@@ -65,26 +65,51 @@ def ensure_llm_configured(provider: ProviderName | None = None) -> ProviderName:
     return active_provider
 
 
-def classify_provider_exception(exc: Exception) -> tuple[str, int | None]:
+def _extract_status_code(exc: BaseException) -> int | None:
+    """Safely extract an HTTP status code from an exception or its wrapped cause chain."""
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        raw = getattr(cur, "status_code", None) or getattr(cur, "code", None)
+        if raw is None:
+            resp = getattr(cur, "response", None)
+            raw = getattr(resp, "status_code", None) if resp is not None else None
+        if raw is not None:
+            try:
+                return int(raw)
+            except (TypeError, ValueError):
+                pass
+        cur = cur.__cause__ or cur.__context__
+    return None
+
+
+def classify_provider_exception(exc: BaseException) -> tuple[str, int | None]:
     """Classify HTTP/SDK exceptions into a sanitized diagnostic error category."""
-    status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
-    try:
-        status_int = int(status) if status is not None else None
-    except (TypeError, ValueError):
-        status_int = None
+    preset_category = getattr(exc, "category", None)
+    status_int = _extract_status_code(exc)
+    if isinstance(preset_category, str) and preset_category and preset_category != "unknown_error":
+        return preset_category, status_int
 
-    msg = str(exc).lower()
-    type_name = type(exc).__name__.lower()
+    parts: list[str] = []
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        parts.append(str(cur).lower())
+        parts.append(type(cur).__name__.lower())
+        cur = cur.__cause__ or cur.__context__
+    combined = " ".join(parts)
 
-    if status_int in (401, 403) or "api key" in msg or "authentication" in msg or "unauthorized" in msg:
+    if status_int in (401, 403) or "api key" in combined or "authentication" in combined or "unauthorized" in combined or "permission" in combined:
         return "invalid_api_key", status_int
-    if status_int == 402 or "insufficient_quota" in msg or "credit" in msg or "billing" in msg:
+    if status_int == 402 or "insufficient_quota" in combined or "quota" in combined or "credit" in combined or "billing" in combined:
         return "insufficient_quota", status_int
-    if status_int == 429 or "rate limit" in msg:
+    if status_int == 429 or "rate limit" in combined or "rate_limit" in combined or "resource_exhausted" in combined:
         return "rate_limited", status_int
-    if status_int == 404 or "model_not_found" in msg or "not found" in msg:
+    if status_int == 404 or "model_not_found" in combined or "not found" in combined:
         return "unsupported_model", status_int
-    if "timeout" in type_name or "connect" in type_name or "network" in msg or "dns" in msg:
+    if "timeout" in combined or "timed out" in combined or "connect" in combined or "network" in combined or "dns" in combined:
         return "network_error", status_int
     if status_int is not None and status_int >= 500:
         return "server_error", status_int

@@ -292,5 +292,85 @@ def test_gemini_embedding_success_failure_and_dimension_guard(monkeypatch):
     mock_client = MagicMock()
     mock_client.models.embed_content.side_effect = RuntimeError("quota exceeded")
     provider = GeminiEmbeddingProvider(api_key="gem-test", client=mock_client)
-    with pytest.raises(EmbeddingProviderError):
+    with pytest.raises(EmbeddingProviderError) as emb_exc:
         provider.embed_query("test")
+    assert emb_exc.value.category == "insufficient_quota"
+
+
+def test_gemini_diagnostics_preserves_wrapped_error_categories(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-secret-key-do-not-leak")
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "768")
+    get_settings.cache_clear()
+
+    class _FakeGeminiApiError(Exception):
+        def __init__(self, msg: str, code: int):
+            super().__init__(msg)
+            self.code = code
+
+    # 1. HTTP 429 rate limited (wrapped via GeminiEmbeddingProvider._embed)
+    mock_client_429 = MagicMock()
+    mock_client_429.models.embed_content.side_effect = _FakeGeminiApiError("rate limit", 429)
+    provider_429 = GeminiEmbeddingProvider(api_key="gem-secret-key-do-not-leak", client=mock_client_429)
+    with patch("app.diagnostics.get_live_embedder", return_value=provider_429):
+        res_429 = verify_gemini_embeddings(run_inference=True)
+    assert res_429["status"] == "FAILED"
+    assert res_429["error_category"] == "rate_limited"
+    assert res_429["http_status"] == 429
+    assert "gem-secret" not in json.dumps(res_429)
+
+    # 2. HTTP 401 and 403 auth/permission failure
+    for code in (401, 403):
+        mock_client_auth = MagicMock()
+        mock_client_auth.models.embed_content.side_effect = _FakeGeminiApiError("permission denied", code)
+        prov = GeminiEmbeddingProvider(api_key="gem-secret-key-do-not-leak", client=mock_client_auth)
+        with patch("app.diagnostics.get_live_embedder", return_value=prov):
+            res_auth = verify_gemini_embeddings(run_inference=True)
+        assert res_auth["status"] == "FAILED"
+        assert res_auth["error_category"] == "invalid_api_key"
+        assert res_auth["http_status"] == code
+
+    # 3. HTTP 503 provider unavailable
+    mock_client_503 = MagicMock()
+    mock_client_503.models.embed_content.side_effect = _FakeGeminiApiError("service unavailable", 503)
+    prov_503 = GeminiEmbeddingProvider(api_key="gem-secret-key-do-not-leak", client=mock_client_503)
+    with patch("app.diagnostics.get_live_embedder", return_value=prov_503):
+        res_503 = verify_gemini_embeddings(run_inference=True)
+    assert res_503["status"] == "FAILED"
+    assert res_503["error_category"] == "server_error"
+    assert res_503["http_status"] == 503
+
+    # 4. Network timeout (wrapped cause)
+    class _WrappedTimeout(Exception):
+        pass
+
+    try:
+        try:
+            raise TimeoutError("request timed out")
+        except TimeoutError as inner:
+            raise _WrappedTimeout("wrapper") from inner
+    except _WrappedTimeout as wrapped_exc:
+        mock_client_to = MagicMock()
+        mock_client_to.models.embed_content.side_effect = wrapped_exc
+        prov_to = GeminiEmbeddingProvider(api_key="gem-secret-key-do-not-leak", client=mock_client_to)
+        with patch("app.diagnostics.get_live_embedder", return_value=prov_to):
+            res_to = verify_gemini_embeddings(run_inference=True)
+        assert res_to["status"] == "FAILED"
+        assert res_to["error_category"] == "network_error"
+
+    # 5. Embedding dimension mismatch (wrong EMBEDDING_DIMENSIONS)
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "1536")
+    get_settings.cache_clear()
+    res_dim = verify_gemini_embeddings(run_inference=True)
+    assert res_dim["status"] == "FAILED"
+    assert res_dim["error_category"] == "dimension_mismatch"
+
+    # 6. Embedding normalization failure
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "768")
+    get_settings.cache_clear()
+    bad_norm_embedder = MagicMock()
+    bad_norm_embedder.embed_query.return_value = [1.0] * 768  # L2 norm = sqrt(768) != 1.0
+    with patch("app.diagnostics.get_live_embedder", return_value=bad_norm_embedder):
+        res_norm = verify_gemini_embeddings(run_inference=True)
+    assert res_norm["status"] == "FAILED"
+    assert res_norm["error_category"] == "normalization_failed"
+    assert res_norm["normalized"] is False

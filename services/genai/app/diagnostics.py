@@ -16,7 +16,11 @@ import httpx
 
 from app.config import get_settings
 from app.llm import LLMProviderError, classify_provider_exception, invoke_chat
-from app.rag.embeddings import VECTOR_COLUMN_DIMENSIONS, get_live_embedder
+from app.rag.embeddings import (
+    VECTOR_COLUMN_DIMENSIONS,
+    MissingEmbeddingConfigError,
+    get_live_embedder,
+)
 
 VerificationStatus = Literal[
     "VERIFIED",
@@ -209,6 +213,18 @@ def verify_gemini_embeddings(*, run_inference: bool = False) -> dict[str, Any]:
             "l2_norm": l2_norm,
             "normalized": norm_ok,
             "inference_verified": ok,
+        }
+    except MissingEmbeddingConfigError as exc:
+        msg = str(exc).lower()
+        return {
+            "provider": "gemini",
+            "model": settings.embedding_model,
+            "status": "FAILED",
+            "error_category": "dimension_mismatch" if "dimension" in msg else "configuration_error",
+            "http_status": None,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+            "dimensions": None,
+            "inference_verified": False,
         }
     except Exception as exc:
         category, status = classify_provider_exception(exc)
