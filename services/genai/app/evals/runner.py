@@ -206,7 +206,7 @@ def run_reproducible_evals(persist_to_db: bool = False) -> list[EvalMetricResult
     )
 
     # 5. Cost Estimation & Token Counting Sanity
-    sample_cost = estimate_cost_usd("claude-sonnet-4-5-20250929", input_tokens=2000, output_tokens=500, cached_input_tokens=1500)
+    sample_cost = estimate_cost_usd("openai/gpt-oss-120b", input_tokens=2000, output_tokens=500, cached_input_tokens=1500)
     cost_ok = 0.0 < sample_cost < 0.02
     results.append(
         EvalMetricResult(

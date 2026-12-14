@@ -6,7 +6,7 @@ from typing import Any
 
 from app.db import get_db_connection
 from app.rag.chunking import chunk_document, compute_content_hash
-from app.rag.embeddings import EmbeddingProvider
+from app.rag.embeddings import VECTOR_COLUMN, EmbeddingProvider
 from app.security.guardrails import validate_safe_external_url
 
 
@@ -49,6 +49,10 @@ def ingest_approved_document(
             existing = cur.fetchone()
 
             if existing and existing["content_hash"] == content_hash:
+                # Unchanged content: keep the chunks. Any chunk lacking a vector from the
+                # current model (e.g. only a legacy 1536-d OpenAI vector) is re-embedded in
+                # place; legacy columns are left untouched.
+                refreshed = reembed_document_chunks(cur, embedder, existing["id"])
                 cur.execute(
                     """
                     UPDATE knowledge_documents
@@ -61,8 +65,8 @@ def ingest_approved_document(
                 return IngestionResult(
                     document_id=existing["id"],
                     slug=slug,
-                    chunks_indexed=0,
-                    reused_existing_embeddings=True,
+                    chunks_indexed=refreshed,
+                    reused_existing_embeddings=refreshed == 0,
                 )
 
             cur.execute(
@@ -93,11 +97,12 @@ def ingest_approved_document(
             for chunk, vec in zip(chunks, vectors, strict=True):
                 chunk_meta = {**(metadata or {}), "section": chunk.section_heading, "slug": slug}
                 cur.execute(
-                    """
+                    f"""
                     INSERT INTO document_chunks (
-                        document_id, chunk_index, content, token_count, metadata, embedding
+                        document_id, chunk_index, content, token_count, metadata,
+                        {VECTOR_COLUMN}, embedding_model
                     )
-                    VALUES (%s::uuid, %s, %s, %s, %s::jsonb, %s::vector)
+                    VALUES (%s::uuid, %s, %s, %s, %s::jsonb, %s::vector, %s)
                     """,
                     (
                         doc_id,
@@ -106,6 +111,7 @@ def ingest_approved_document(
                         chunk.token_count,
                         json.dumps(chunk_meta),
                         vec,
+                        embedder.model_name,
                     ),
                 )
         conn.commit()
@@ -116,6 +122,38 @@ def ingest_approved_document(
         chunks_indexed=len(chunks),
         reused_existing_embeddings=False,
     )
+
+
+def reembed_document_chunks(cur: Any, embedder: EmbeddingProvider, document_id: str | None = None,
+                            limit: int = 500) -> int:
+    """
+    Fill the current vector column for chunks that lack a vector from `embedder`'s model,
+    reusing the stored chunk text (no source re-fetch). Updates rows in place, so legacy
+    vectors in other columns are preserved. Restrict to one document, or process up to
+    `limit` chunks catalogue-wide. Returns the number of chunks embedded.
+    """
+    doc_filter = "AND document_id = %(doc)s::uuid" if document_id else ""
+    cur.execute(
+        f"""
+        SELECT id::text AS id, content
+        FROM document_chunks
+        WHERE ({VECTOR_COLUMN} IS NULL OR embedding_model IS DISTINCT FROM %(model)s)
+          {doc_filter}
+        ORDER BY document_id, chunk_index
+        LIMIT %(limit)s
+        """,
+        {"model": embedder.model_name, "doc": document_id, "limit": limit},
+    )
+    rows = cur.fetchall()
+    if not rows:
+        return 0
+    vectors = embedder.embed_documents([r["content"] for r in rows])
+    for row, vec in zip(rows, vectors, strict=True):
+        cur.execute(
+            f"UPDATE document_chunks SET {VECTOR_COLUMN} = %s::vector, embedding_model = %s WHERE id = %s::uuid",
+            (vec, embedder.model_name, row["id"]),
+        )
+    return len(rows)
 
 
 def format_resource_rag_document(resource: dict[str, Any]) -> str:

@@ -17,13 +17,22 @@ class Settings(BaseSettings):
     )
     redis_url: str = Field(default="redis://localhost:6379/0")
 
-    # LLM & Embedding Providers
-    anthropic_api_key: str = Field(default="")
-    openai_api_key: str = Field(default="")
-    embedding_model: str = Field(default="text-embedding-3-small")
-    embedding_dimensions: int = Field(default=1536)
-    primary_chat_model: str = Field(default="claude-sonnet-4-5-20250929")
-    fast_chat_model: str = Field(default="claude-haiku-4-5-20251001")
+    # Chat / LLM: OpenRouter (OpenAI-compatible API)
+    openrouter_api_key: str = Field(default="")
+    openrouter_base_url: str = Field(default="https://openrouter.ai/api/v1")
+    primary_chat_model: str = Field(default="openai/gpt-oss-120b:free")
+    fast_chat_model: str = Field(default="openai/gpt-oss-20b:free")
+    llm_timeout_seconds: float = Field(default=60.0, gt=0)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
+
+    # Embeddings: Google Gemini
+    gemini_api_key: str = Field(default="")
+    embedding_model: str = Field(default="gemini-embedding-001")
+    # Must equal the pgvector column the service reads and writes
+    # (document_chunks.embedding_768, migration 0012); validated before use.
+    embedding_dimensions: int = Field(default=768)
+    embedding_timeout_seconds: float = Field(default=30.0, gt=0)
+    embedding_max_retries: int = Field(default=3, ge=0, le=5)
 
     # LangSmith
     langsmith_tracing: bool = Field(default=True)
@@ -59,12 +68,12 @@ class Settings(BaseSettings):
         ]
 
     @property
-    def has_anthropic(self) -> bool:
-        return bool(self.anthropic_api_key.strip())
+    def has_openrouter(self) -> bool:
+        return bool(self.openrouter_api_key.strip())
 
     @property
-    def has_openai(self) -> bool:
-        return bool(self.openai_api_key.strip())
+    def has_gemini(self) -> bool:
+        return bool(self.gemini_api_key.strip())
 
     @property
     def has_langsmith(self) -> bool:

@@ -10,13 +10,24 @@ import tiktoken
 
 from app.config import get_settings
 
-# USD per 1M tokens (documented reference rates for budget estimation)
+# USD per 1M tokens (documented reference rates for budget estimation).
+# OpenRouter ":free" model variants cost nothing (see _rates_for). Unknown models fall
+# back to a deliberately high rate so the daily budget cap stays protective if a paid
+# model is configured without a pricing entry.
 MODEL_PRICING_PER_1M: dict[str, dict[str, float]] = {
-    "claude-sonnet-4-5-20250929": {"input": 3.00, "cached_input": 0.30, "output": 15.00},
-    "claude-haiku-4-5-20251001": {"input": 0.80, "cached_input": 0.08, "output": 4.00},
-    "text-embedding-3-small": {"input": 0.02, "cached_input": 0.02, "output": 0.0},
-    "text-embedding-3-large": {"input": 0.13, "cached_input": 0.13, "output": 0.0},
+    "openai/gpt-oss-120b": {"input": 0.10, "cached_input": 0.10, "output": 0.50},
+    "openai/gpt-oss-20b": {"input": 0.05, "cached_input": 0.05, "output": 0.20},
+    "gemini-embedding-001": {"input": 0.15, "cached_input": 0.15, "output": 0.0},
 }
+UNKNOWN_MODEL_RATES = {"input": 3.00, "cached_input": 0.30, "output": 15.00}
+FREE_RATES = {"input": 0.0, "cached_input": 0.0, "output": 0.0}
+
+
+def _rates_for(model: str) -> dict[str, float]:
+    if model.endswith(":free"):
+        return FREE_RATES
+    return MODEL_PRICING_PER_1M.get(model, UNKNOWN_MODEL_RATES)
+
 
 _ENCODER = tiktoken.get_encoding("cl100k_base")
 
@@ -34,15 +45,14 @@ def estimate_cost_usd(
     cached_input_tokens: int = 0,
     embedding_tokens: int = 0,
 ) -> float:
-    rates = MODEL_PRICING_PER_1M.get(
-        model, {"input": 3.00, "cached_input": 0.30, "output": 15.00}
-    )
+    rates = _rates_for(model)
+    embedding_rate = _rates_for(get_settings().embedding_model)["input"]
     uncached_input = max(0, input_tokens - cached_input_tokens)
     cost = (
         (uncached_input / 1_000_000) * rates["input"]
         + (cached_input_tokens / 1_000_000) * rates["cached_input"]
         + (output_tokens / 1_000_000) * rates["output"]
-        + (embedding_tokens / 1_000_000) * MODEL_PRICING_PER_1M["text-embedding-3-small"]["input"]
+        + (embedding_tokens / 1_000_000) * embedding_rate
     )
     return round(cost, 6)
 
@@ -50,9 +60,9 @@ def estimate_cost_usd(
 def select_model(task_complexity: str, remaining_budget_usd: float | None = None) -> str:
     """
     Cost-aware model routing:
-    - Simple classification/verification/reranking -> FAST_CHAT_MODEL (Haiku)
+    - Simple classification/verification/reranking -> FAST_CHAT_MODEL
     - Low remaining budget (< $1.00) -> FAST_CHAT_MODEL
-    - Complex synthesis / architecture / troubleshooting -> PRIMARY_CHAT_MODEL (Sonnet)
+    - Complex synthesis / architecture / troubleshooting -> PRIMARY_CHAT_MODEL
     """
     settings = get_settings()
     if remaining_budget_usd is not None and remaining_budget_usd < 1.0:
@@ -106,29 +116,19 @@ def reduce_context_chunks(
     )
 
 
-def build_anthropic_cached_messages(
+def build_chat_messages(
     system_prompt: str,
     static_context: str,
     user_query: str,
-) -> list[dict[str, Any]]:
+) -> list[dict[str, str]]:
     """
-    Structure prompt prefix with Anthropic ephemeral prompt-caching markers
-    on the static system instruction + retrieved reference block when >= 1024 tokens.
+    OpenAI-format chat messages for the OpenRouter chat model. The static system
+    instruction and retrieved reference block form one stable leading system message,
+    so providers with automatic prefix caching can reuse it across similar queries.
     """
-    system_blocks: list[dict[str, Any]] = [
-        {
-            "type": "text",
-            "text": system_prompt,
-        }
-    ]
-    if static_context:
-        block: dict[str, Any] = {"type": "text", "text": static_context}
-        if count_tokens(system_prompt + "\n" + static_context) >= 1024:
-            block["cache_control"] = {"type": "ephemeral"}
-        system_blocks.append(block)
-
+    system = system_prompt if not static_context else f"{system_prompt}\n\n{static_context}"
     return [
-        {"role": "system", "content": system_blocks},
+        {"role": "system", "content": system},
         {"role": "user", "content": user_query},
     ]
 

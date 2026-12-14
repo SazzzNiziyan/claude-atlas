@@ -913,7 +913,12 @@ export const documentChunks = pgTable(
     content: text("content").notNull(),
     tokenCount: integer("token_count").notNull(),
     metadata: jsonb("metadata").$type<Record<string, unknown>>().default({}).notNull(),
+    /** Legacy 1536-d OpenAI vectors; no longer read or written (kept until re-embedding is confirmed). */
     embedding: vector("embedding", { dimensions: 1536 }),
+    /** 768-d Gemini `gemini-embedding-001` vectors (migration 0012). */
+    embedding768: vector("embedding_768", { dimensions: 768 }),
+    /** Model that produced `embedding768`; retrieval only compares vectors from one model. */
+    embeddingModel: text("embedding_model"),
     searchVector: tsvector("search_vector"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },

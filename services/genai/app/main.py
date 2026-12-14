@@ -6,7 +6,8 @@ import uuid
 from typing import Any, Literal
 
 import redis
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
@@ -15,9 +16,13 @@ from app.evals.runner import run_reproducible_evals
 from app.graphs.assistant_graph import build_user_assistant_graph
 from app.graphs.course_graph import build_course_recommendation_graph
 from app.graphs.discovery_graph import build_discovery_graph, resume_discovery_approval
-from app.rag.embeddings import MissingEmbeddingConfigError, get_live_embedder
+from app.llm import LLMProviderError, MissingLLMConfigError
+from app.rag.embeddings import (
+    EmbeddingProviderError,
+    MissingEmbeddingConfigError,
+    get_live_embedder,
+)
 from app.rag.ingestion import ingest_approved_document
-from app.rag.pipeline import MissingLLMConfigError
 from app.security.guardrails import (
     GuardrailViolation,
     is_internal_token_configured,
@@ -42,6 +47,17 @@ app = FastAPI(
     version="1.0.0",
     description="LangChain, LangGraph, pgvector RAG, Guardrails, Cost Optimization, and Evals API.",
 )
+
+
+@app.exception_handler(LLMProviderError)
+@app.exception_handler(EmbeddingProviderError)
+async def _provider_error_handler(_request: Request, exc: Exception) -> JSONResponse:
+    """Upstream AI provider failed after bounded retries: 502 with a sanitized message
+    (the exception text never includes credentials or provider response bodies)."""
+    return JSONResponse(
+        status_code=502,
+        content={"detail": {"error": "UPSTREAM_PROVIDER_ERROR", "message": str(exc)}},
+    )
 
 
 _REDIS_CLIENT: Any | None = None
@@ -173,8 +189,10 @@ def health_check() -> dict[str, Any]:
         "status": "ok",
         "service": "claude-atlas-genai",
         "providers": {
-            "anthropic_configured": settings.has_anthropic,
-            "openai_embeddings_configured": settings.has_openai,
+            "openrouter_configured": settings.has_openrouter,
+            "gemini_embeddings_configured": settings.has_gemini,
+            "chat_model": settings.primary_chat_model,
+            "embedding_model": settings.embedding_model,
             "langsmith_configured": settings.has_langsmith,
             "youtube_api_configured": settings.has_youtube_api,
             "youtube_fallback_provider": "public_oembed_atom",

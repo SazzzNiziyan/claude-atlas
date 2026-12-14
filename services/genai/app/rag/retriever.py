@@ -1,12 +1,17 @@
 from __future__ import annotations
 
+import logging
 import math
 import re
 from dataclasses import dataclass, field
 from typing import Any
 
+import psycopg
+
 from app.db import get_db_connection
-from app.rag.embeddings import EmbeddingProvider
+from app.rag.embeddings import VECTOR_COLUMN, EmbeddingProvider
+
+logger = logging.getLogger("claude_atlas.genai.retriever")
 
 
 @dataclass
@@ -144,6 +149,7 @@ def hybrid_retrieve_pg(
         "qvec": query_vec,
         "qtext": query,
         "limit": candidate_limit,
+        "embedding_model": embedder.model_name,
     }
     if source_type_filter:
         params["source_type"] = source_type_filter
@@ -159,13 +165,15 @@ def hybrid_retrieve_pg(
             dc.content,
             dc.token_count,
             dc.metadata,
-            1 - (dc.embedding <=> %(qvec)s::vector) AS dense_score
+            1 - (dc.{VECTOR_COLUMN} <=> %(qvec)s::vector) AS dense_score
         FROM document_chunks dc
         JOIN knowledge_documents kd ON kd.id = dc.document_id
         WHERE kd.is_approved = TRUE
-          AND dc.embedding IS NOT NULL
+          AND dc.{VECTOR_COLUMN} IS NOT NULL
+          -- Only compare against vectors from the same model as the query vector.
+          AND dc.embedding_model = %(embedding_model)s
           {filter_sql}
-        ORDER BY dc.embedding <=> %(qvec)s::vector ASC
+        ORDER BY dc.{VECTOR_COLUMN} <=> %(qvec)s::vector ASC
         LIMIT %(limit)s
     """
 
@@ -191,8 +199,19 @@ def hybrid_retrieve_pg(
     """
 
     with get_db_connection() as conn, conn.cursor() as cur:
-        cur.execute(dense_sql, params)
-        dense_rows = cur.fetchall()
+        dense_rows: list[dict[str, Any]] = []
+        try:
+            # Savepoint: if the vector column is missing (migration 0012 not yet applied),
+            # roll back just this query and continue with full-text retrieval.
+            with conn.transaction():
+                cur.execute(dense_sql, params)
+                dense_rows = cur.fetchall()
+        except psycopg.errors.UndefinedColumn:
+            logger.warning(
+                "Dense retrieval skipped: document_chunks.%s is missing (apply migration "
+                "0012_gemini_embeddings.sql). Serving full-text results only.",
+                VECTOR_COLUMN,
+            )
         cur.execute(lexical_sql, params)
         lexical_rows = cur.fetchall()
 

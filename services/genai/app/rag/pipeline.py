@@ -7,21 +7,20 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from langchain_anthropic import ChatAnthropic
-from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import traceable
 
 from app.config import get_settings
 from app.cost.budget import enforce_daily_budget
 from app.cost.tracker import (
     SemanticCache,
-    build_anthropic_cached_messages,
+    build_chat_messages,
     count_tokens,
     estimate_cost_usd,
     reduce_context_chunks,
     select_model,
 )
 from app.db import get_db_connection
+from app.llm import MissingLLMConfigError, invoke_chat
 from app.rag.embeddings import get_live_embedder
 from app.rag.retriever import RetrievedChunk, hybrid_retrieve_pg
 from app.security.guardrails import (
@@ -36,10 +35,6 @@ from app.security.guardrails import (
 from app.youtube.discovery import recommend_indexed_videos
 
 logger = logging.getLogger("claude_atlas.genai.rag")
-
-
-class MissingLLMConfigError(RuntimeError):
-    """Raised when live generation is requested without ANTHROPIC_API_KEY."""
 
 
 @dataclass
@@ -155,7 +150,7 @@ def answer_with_rag(
     3. Semantic cache lookup
     4. Hybrid pgvector + FTS retrieval & reranking
     5. Context reduction & prompt-cache block construction
-    6. Grounded generation via LangChain ChatAnthropic
+    6. Grounded generation via LangChain ChatOpenAI against OpenRouter
     7. Citation validation, secret redaction & usage logging
     """
     t0 = time.perf_counter()
@@ -252,27 +247,16 @@ def answer_with_rag(
             system_prompt, context_block, clean_query
         )
     else:
-        settings = get_settings()
-        if not settings.has_anthropic:
+        if not get_settings().has_openrouter:
             raise MissingLLMConfigError(
-                "ANTHROPIC_API_KEY is not configured. Live RAG synthesis requires ANTHROPIC_API_KEY."
+                "OPENROUTER_API_KEY is not configured. Live RAG synthesis requires OPENROUTER_API_KEY."
             )
         # Hard spend cap before any paid model call (fails closed).
         enforce_daily_budget()
-        messages_payload = build_anthropic_cached_messages(
-            system_prompt, context_block, clean_query
-        )
-        llm = ChatAnthropic(
-            model=model_name,
-            api_key=settings.anthropic_api_key,
+        ai_msg = invoke_chat(
+            model_name,
+            build_chat_messages(system_prompt, context_block, clean_query),
             temperature=0.2,
-            max_tokens=settings.max_output_tokens,
-        )
-        ai_msg = llm.invoke(
-            [
-                SystemMessage(content=messages_payload[0]["content"]),
-                HumanMessage(content=messages_payload[1]["content"]),
-            ]
         )
         raw_answer = ai_msg.content if isinstance(ai_msg.content, str) else str(ai_msg.content)
         usage = getattr(ai_msg, "usage_metadata", None) or {}
