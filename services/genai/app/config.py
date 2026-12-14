@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,11 +18,21 @@ class Settings(BaseSettings):
     )
     redis_url: str = Field(default="redis://localhost:6379/0")
 
-    # Chat / LLM: OpenRouter (OpenAI-compatible API)
+    # Chat / LLM provider selection: "openrouter" or "openai"
+    llm_provider: Literal["openrouter", "openai"] = Field(default="openrouter")
+
+    # OpenRouter (OpenAI-compatible API)
     openrouter_api_key: str = Field(default="")
     openrouter_base_url: str = Field(default="https://openrouter.ai/api/v1")
+    openrouter_model: str = Field(default="")
     primary_chat_model: str = Field(default="openai/gpt-oss-120b:free")
     fast_chat_model: str = Field(default="openai/gpt-oss-20b:free")
+
+    # OpenAI (Official API)
+    openai_api_key: str = Field(default="")
+    openai_base_url: str = Field(default="https://api.openai.com/v1")
+    openai_model: str = Field(default="gpt-4o-mini")
+
     llm_timeout_seconds: float = Field(default=60.0, gt=0)
     llm_max_retries: int = Field(default=2, ge=0, le=5)
 
@@ -70,6 +81,14 @@ class Settings(BaseSettings):
     @property
     def has_openrouter(self) -> bool:
         return bool(self.openrouter_api_key.strip())
+
+    @property
+    def has_openai(self) -> bool:
+        return bool(self.openai_api_key.strip())
+
+    @property
+    def effective_openrouter_model(self) -> str:
+        return self.openrouter_model.strip() or self.primary_chat_model
 
     @property
     def has_gemini(self) -> bool:

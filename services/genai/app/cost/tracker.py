@@ -17,6 +17,8 @@ from app.config import get_settings
 MODEL_PRICING_PER_1M: dict[str, dict[str, float]] = {
     "openai/gpt-oss-120b": {"input": 0.10, "cached_input": 0.10, "output": 0.50},
     "openai/gpt-oss-20b": {"input": 0.05, "cached_input": 0.05, "output": 0.20},
+    "gpt-4o-mini": {"input": 0.15, "cached_input": 0.075, "output": 0.60},
+    "gpt-4o": {"input": 2.50, "cached_input": 1.25, "output": 10.00},
     "gemini-embedding-001": {"input": 0.15, "cached_input": 0.15, "output": 0.0},
 }
 UNKNOWN_MODEL_RATES = {"input": 3.00, "cached_input": 0.30, "output": 15.00}
@@ -60,16 +62,19 @@ def estimate_cost_usd(
 def select_model(task_complexity: str, remaining_budget_usd: float | None = None) -> str:
     """
     Cost-aware model routing:
+    - When LLM_PROVIDER=openai -> OPENAI_MODEL
     - Simple classification/verification/reranking -> FAST_CHAT_MODEL
     - Low remaining budget (< $1.00) -> FAST_CHAT_MODEL
-    - Complex synthesis / architecture / troubleshooting -> PRIMARY_CHAT_MODEL
+    - Complex synthesis / architecture / troubleshooting -> effective OpenRouter model
     """
     settings = get_settings()
+    if settings.llm_provider == "openai":
+        return settings.openai_model
     if remaining_budget_usd is not None and remaining_budget_usd < 1.0:
         return settings.fast_chat_model
     if task_complexity in {"simple", "classification", "extraction", "fast"}:
         return settings.fast_chat_model
-    return settings.primary_chat_model
+    return settings.effective_openrouter_model
 
 
 @dataclass

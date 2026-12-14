@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.db import get_db_connection
+from app.diagnostics import run_provider_diagnostics
 from app.evals.runner import run_reproducible_evals
 from app.graphs.assistant_graph import build_user_assistant_graph
 from app.graphs.course_graph import build_course_recommendation_graph
@@ -178,6 +179,11 @@ class RefreshSourcesRequest(BaseModel):
     triggered_by_id: str | None = None
 
 
+class ProviderDiagnosticsRequest(BaseModel):
+    providers: list[Literal["openai", "openrouter", "gemini"]] | None = None
+    run_inference: bool = False
+
+
 # Shared in-process discovery graph instance (uses PostgresSaver in production when configured)
 _discovery_graph = build_discovery_graph()
 
@@ -188,16 +194,77 @@ def health_check() -> dict[str, Any]:
     return {
         "status": "ok",
         "service": "claude-atlas-genai",
+        "active_llm_provider": settings.llm_provider,
         "providers": {
             "openrouter_configured": settings.has_openrouter,
+            "openai_configured": settings.has_openai,
             "gemini_embeddings_configured": settings.has_gemini,
-            "chat_model": settings.primary_chat_model,
+            "chat_model": (
+                settings.openai_model
+                if settings.llm_provider == "openai"
+                else settings.effective_openrouter_model
+            ),
             "embedding_model": settings.embedding_model,
+            "embedding_dimensions": settings.embedding_dimensions,
             "langsmith_configured": settings.has_langsmith,
             "youtube_api_configured": settings.has_youtube_api,
             "youtube_fallback_provider": "public_oembed_atom",
         },
     }
+
+
+@app.get("/health/live")
+def health_live() -> dict[str, Any]:
+    return {"status": "ok", "service": "claude-atlas-genai"}
+
+
+@app.get("/health/ready")
+def health_ready() -> JSONResponse:
+    db_ok = False
+    db_latency_ms: int | None = None
+    t0 = time.perf_counter()
+    try:
+        with get_db_connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1")
+            cur.fetchone()
+        db_ok = True
+        db_latency_ms = int((time.perf_counter() - t0) * 1000)
+    except Exception:
+        db_ok = False
+
+    redis_ok = False
+    try:
+        client = _get_redis_client()
+        if client is not None:
+            client.ping()
+            redis_ok = True
+    except Exception:
+        redis_ok = False
+
+    settings = get_settings()
+    payload = {
+        "status": "ready" if db_ok else "not_ready",
+        "service": "claude-atlas-genai",
+        "checks": {
+            "database": {"ok": db_ok, "latency_ms": db_latency_ms},
+        },
+        "optional": {
+            "redis": {"ok": redis_ok, "fallback": "in_process"},
+            "active_llm_provider": settings.llm_provider,
+            "openrouter_configured": settings.has_openrouter,
+            "openai_configured": settings.has_openai,
+            "gemini_embeddings_configured": settings.has_gemini,
+        },
+    }
+    return JSONResponse(status_code=200 if db_ok else 503, content=payload)
+
+
+@app.post("/v1/diagnostics/providers", dependencies=[Depends(require_internal_auth)])
+def diagnostics_providers(req: ProviderDiagnosticsRequest) -> dict[str, Any]:
+    return run_provider_diagnostics(
+        providers=req.providers,
+        run_inference=req.run_inference,
+    )
 
 
 @app.post("/v1/assistant/query", dependencies=[Depends(require_internal_auth)])

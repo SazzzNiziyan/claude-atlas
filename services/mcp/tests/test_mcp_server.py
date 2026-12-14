@@ -95,6 +95,9 @@ def test_http_transport_requires_bearer_token():
 
     token = "mcp-test-token-0123456789"
     client = TestClient(protect(ok_app, host="0.0.0.0", token=token))
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
     assert client.get("/mcp").status_code == 401
     assert client.get("/mcp", headers={"Authorization": "Bearer wrong-token-0123456789"}).status_code == 401
     assert client.get("/mcp", headers={"Authorization": f"Bearer {token}"}).status_code == 200

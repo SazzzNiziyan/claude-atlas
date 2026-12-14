@@ -35,6 +35,21 @@ class BearerTokenASGI:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        if scope.get("method", "GET") == "GET" and scope.get("path") == "/health":
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 200,
+                    "headers": [(b"content-type", b"application/json")],
+                }
+            )
+            await send(
+                {
+                    "type": "http.response.body",
+                    "body": b'{"status":"ok","service":"claude-atlas-mcp"}',
+                }
+            )
+            return
         auth = b""
         for name, value in scope.get("headers", []):
             if name == b"authorization":

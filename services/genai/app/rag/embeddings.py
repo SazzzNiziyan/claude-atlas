@@ -6,6 +6,7 @@ import math
 from typing import Any, Protocol
 
 from app.config import get_settings
+from app.llm import classify_provider_exception
 
 logger = logging.getLogger("claude_atlas.genai.embeddings")
 
@@ -36,6 +37,17 @@ class MissingEmbeddingConfigError(RuntimeError):
 
 class EmbeddingProviderError(RuntimeError):
     """Raised when the embedding provider fails after retries. Never carries credentials."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        category: str | None = None,
+        status_code: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.category = category
+        self.status_code = status_code
 
 
 def _normalize(vec: list[float]) -> list[float]:
@@ -92,10 +104,17 @@ class GeminiEmbeddingProvider:
                     ),
                 )
             except Exception as exc:  # SDK raises several error types; normalise them.
-                status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
-                logger.warning("Gemini embedding request failed (status=%s, type=%s)", status, type(exc).__name__)
+                category, status = classify_provider_exception(exc)
+                logger.warning(
+                    "Gemini embedding request failed (category=%s, status=%s, type=%s)",
+                    category,
+                    status,
+                    type(exc).__name__,
+                )
                 raise EmbeddingProviderError(
-                    f"Embedding provider request failed (status={status or 'unknown'})."
+                    f"Embedding provider request failed (category={category}, status={status or 'unknown'}).",
+                    category=category,
+                    status_code=status,
                 ) from None  # do not chain: provider errors can echo request details
             embeddings = list(resp.embeddings or [])
             if len(embeddings) != len(batch):
