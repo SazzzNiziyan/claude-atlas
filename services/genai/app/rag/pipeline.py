@@ -9,7 +9,6 @@ from typing import Any
 
 from langsmith import traceable
 
-from app.config import get_settings
 from app.cost.budget import enforce_daily_budget
 from app.cost.tracker import (
     SemanticCache,
@@ -20,7 +19,7 @@ from app.cost.tracker import (
     select_model,
 )
 from app.db import get_db_connection
-from app.llm import MissingLLMConfigError, invoke_chat
+from app.llm import ensure_llm_configured, invoke_chat
 from app.rag.embeddings import get_live_embedder
 from app.rag.retriever import RetrievedChunk, hybrid_retrieve_pg
 from app.security.guardrails import (
@@ -247,10 +246,7 @@ def answer_with_rag(
             system_prompt, context_block, clean_query
         )
     else:
-        if not get_settings().has_openrouter:
-            raise MissingLLMConfigError(
-                "OPENROUTER_API_KEY is not configured. Live RAG synthesis requires OPENROUTER_API_KEY."
-            )
+        ensure_llm_configured()
         # Hard spend cap before any paid model call (fails closed).
         enforce_daily_budget()
         ai_msg = invoke_chat(

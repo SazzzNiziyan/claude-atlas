@@ -8,16 +8,24 @@ from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.cost.tracker import estimate_cost_usd, select_model
-from app.diagnostics import run_provider_diagnostics, verify_openai_compatible_provider
+from app.diagnostics import (
+    run_provider_diagnostics,
+    verify_gemini_embeddings,
+    verify_openai_compatible_provider,
+)
 from app.llm import (
     LLMProviderError,
     MissingLLMConfigError,
     classify_provider_exception,
+    ensure_llm_configured,
     get_chat_model,
     invoke_chat,
     resolve_provider,
 )
 from app.main import app
+from app.rag.embeddings import EmbeddingProviderError, GeminiEmbeddingProvider, get_live_embedder
+from app.rag.pipeline import answer_with_rag
+from app.rag.retriever import RetrievedChunk
 
 
 @pytest.fixture(autouse=True)
@@ -168,3 +176,121 @@ def test_health_live_ready_and_authenticated_diagnostics_endpoint(monkeypatch):
     # Direct run_provider_diagnostics helper check
     summary = run_provider_diagnostics(providers=["openai"], run_inference=False)
     assert summary["results"]["openai"]["status"] == "NOT_CONFIGURED"
+
+
+def _sample_chunk() -> RetrievedChunk:
+    return RetrievedChunk(
+        chunk_id="chunk-1",
+        document_id="doc-1",
+        title="Claude Code Docs",
+        slug="claude-code-docs",
+        source_type="official_doc",
+        source_url="https://code.claude.com/docs/en/overview",
+        content="Claude Code is an agentic coding tool.",
+        token_count=8,
+    )
+
+
+def test_rag_pipeline_openrouter_success_and_error_cases(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "openrouter")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    get_settings.cache_clear()
+
+    # 1. Missing OpenRouter key fails closed in RAG pipeline
+    with pytest.raises(MissingLLMConfigError, match="OPENROUTER_API_KEY"):
+        answer_with_rag(
+            "What is Claude Code?",
+            rate_limit_key="test-rag-missing",
+            retriever_fn=lambda _q: [_sample_chunk()],
+            video_recommender_fn=lambda _q: [],
+        )
+
+    # 2. OpenRouter configured and working
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test-key-123456")
+    get_settings.cache_clear()
+    fake_msg = MagicMock(
+        content="Claude Code is an agentic coding tool [chunk:chunk-1].",
+        usage_metadata={"input_tokens": 20, "output_tokens": 12, "input_token_details": {"cache_read": 0}},
+    )
+    with (
+        patch("app.rag.pipeline.enforce_daily_budget", return_value=25.0),
+        patch("app.rag.pipeline.invoke_chat", return_value=fake_msg),
+        patch("app.rag.pipeline._record_usage_best_effort"),
+    ):
+        resp = answer_with_rag(
+            "What is Claude Code?",
+            rate_limit_key="test-rag-ok",
+            retriever_fn=lambda _q: [_sample_chunk()],
+            video_recommender_fn=lambda _q: [],
+        )
+        assert resp.citations_valid is True
+        assert "Claude Code" in resp.answer
+
+    # 3. OpenRouter auth (401), rate limit (429), and quota (402) errors normalize cleanly
+    for status, expected_cat in [
+        (401, "invalid_api_key"),
+        (429, "rate_limited"),
+        (402, "insufficient_quota"),
+    ]:
+        class _StatusErr(Exception):
+            def __init__(self, code: int):
+                super().__init__(f"status {code}")
+                self.status_code = code
+
+        fake_llm = MagicMock()
+        fake_llm.invoke.side_effect = _StatusErr(status)
+        with (
+            patch("app.rag.pipeline.enforce_daily_budget", return_value=25.0),
+            patch("app.llm.get_chat_model", return_value=fake_llm),
+            pytest.raises(LLMProviderError) as exc_info,
+        ):
+            answer_with_rag(
+                f"What is Claude Code? ({status})",
+                rate_limit_key=f"test-rag-{status}",
+                retriever_fn=lambda _q: [_sample_chunk()],
+                video_recommender_fn=lambda _q: [],
+            )
+        assert exc_info.value.category == expected_cat
+        assert exc_info.value.provider == "openrouter"
+
+
+def test_rag_preflight_respects_selected_provider(monkeypatch):
+    # Regression guard for Codex P1: selecting openai with only OPENAI_API_KEY passes preflight
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-test-123456")
+    get_settings.cache_clear()
+    assert ensure_llm_configured() == "openai"
+
+
+def test_gemini_embedding_success_failure_and_dimension_guard(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-test-key-123456")
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "768")
+    get_settings.cache_clear()
+
+    # 1. Success: 768-d normalized vector via diagnostics
+    raw_vec = [0.5] * 768
+    fake_embedder = MagicMock()
+    fake_embedder.embed_query.return_value = [
+        v / (sum(x * x for x in raw_vec) ** 0.5) for v in raw_vec
+    ]
+    with patch("app.diagnostics.get_live_embedder", return_value=fake_embedder):
+        res = verify_gemini_embeddings(run_inference=True)
+    assert res["status"] == "VERIFIED"
+    assert res["dimensions"] == 768
+    assert res["normalized"] is True
+
+    # 2. Incorrect dimensions fail closed
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "1536")
+    get_settings.cache_clear()
+    with pytest.raises(Exception, match="does not match"):
+        get_live_embedder()
+
+    # 3. Gemini provider failure normalizes to EmbeddingProviderError
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "768")
+    get_settings.cache_clear()
+    mock_client = MagicMock()
+    mock_client.models.embed_content.side_effect = RuntimeError("quota exceeded")
+    provider = GeminiEmbeddingProvider(api_key="gem-test", client=mock_client)
+    with pytest.raises(EmbeddingProviderError):
+        provider.embed_query("test")

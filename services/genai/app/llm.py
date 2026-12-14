@@ -49,6 +49,22 @@ def resolve_provider(provider: str | None = None) -> ProviderName:
     return selected  # type: ignore[return-value]
 
 
+def ensure_llm_configured(provider: ProviderName | None = None) -> ProviderName:
+    """Validate that the active LLM provider has its API key configured."""
+    settings = get_settings()
+    active_provider = resolve_provider(provider)
+    if active_provider == "openai":
+        if not settings.has_openai:
+            raise MissingLLMConfigError(
+                "OPENAI_API_KEY is not configured. Live OpenAI generation requires OPENAI_API_KEY."
+            )
+    elif not settings.has_openrouter:
+        raise MissingLLMConfigError(
+            "OPENROUTER_API_KEY is not configured. Live OpenRouter generation requires OPENROUTER_API_KEY."
+        )
+    return active_provider
+
+
 def classify_provider_exception(exc: Exception) -> tuple[str, int | None]:
     """Classify HTTP/SDK exceptions into a sanitized diagnostic error category."""
     status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
@@ -83,13 +99,9 @@ def get_chat_model(
     max_tokens: int | None = None,
 ) -> ChatOpenAI:
     settings = get_settings()
-    active_provider = resolve_provider(provider)
+    active_provider = ensure_llm_configured(provider)
 
     if active_provider == "openai":
-        if not settings.has_openai:
-            raise MissingLLMConfigError(
-                "OPENAI_API_KEY is not configured. Live OpenAI generation requires OPENAI_API_KEY."
-            )
         chosen_model = (model or settings.openai_model).strip()
         return ChatOpenAI(
             model=chosen_model,
@@ -101,10 +113,6 @@ def get_chat_model(
             max_retries=settings.llm_max_retries,
         )
 
-    if not settings.has_openrouter:
-        raise MissingLLMConfigError(
-            "OPENROUTER_API_KEY is not configured. Live OpenRouter generation requires OPENROUTER_API_KEY."
-        )
     chosen_model = (model or settings.effective_openrouter_model).strip()
     return ChatOpenAI(
         model=chosen_model,

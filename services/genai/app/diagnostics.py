@@ -8,6 +8,7 @@ GenAI service without exposing API keys, headers, or stack traces.
 
 from __future__ import annotations
 
+import math
 import time
 from typing import Any, Literal
 
@@ -188,15 +189,26 @@ def verify_gemini_embeddings(*, run_inference: bool = False) -> dict[str, Any]:
             }
 
         vec = embedder.embed_query("ping")
+        l2_norm = round(math.sqrt(sum(v * v for v in vec)), 6)
+        dims_ok = len(vec) == VECTOR_COLUMN_DIMENSIONS
+        norm_ok = abs(l2_norm - 1.0) < 1e-4
+        ok = dims_ok and norm_ok
+        error_category = None
+        if not dims_ok:
+            error_category = "dimension_mismatch"
+        elif not norm_ok:
+            error_category = "normalization_failed"
         return {
             "provider": "gemini",
             "model": settings.embedding_model,
-            "status": "VERIFIED" if len(vec) == VECTOR_COLUMN_DIMENSIONS else "FAILED",
-            "error_category": None if len(vec) == VECTOR_COLUMN_DIMENSIONS else "dimension_mismatch",
+            "status": "VERIFIED" if ok else "FAILED",
+            "error_category": error_category,
             "http_status": 200,
             "latency_ms": int((time.perf_counter() - t0) * 1000),
             "dimensions": len(vec),
-            "inference_verified": len(vec) == VECTOR_COLUMN_DIMENSIONS,
+            "l2_norm": l2_norm,
+            "normalized": norm_ok,
+            "inference_verified": ok,
         }
     except Exception as exc:
         category, status = classify_provider_exception(exc)
