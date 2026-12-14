@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { RelatedContentSection } from "@/components/discovery/RelatedContentSection";
 import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { Badge, Card } from "@/components/ui/primitives";
-import { GridPageSkeleton } from "@/components/ui/skeletons";
+import { ArticleCardSkeleton } from "@/components/ui/skeletons";
 import { BLOG_CATEGORIES, listPublishedArticles } from "@/lib/blog";
 import { listPublishedTools } from "@/lib/catalog";
 import { buildMetadata } from "@/lib/seo";
@@ -20,30 +20,22 @@ export const metadata = buildMetadata({
   path: "/blog",
 });
 
+function BlogArticlesSkeleton() {
+  return (
+    <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading blog articles">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <ArticleCardSkeleton key={i} />
+      ))}
+    </div>
+  );
+}
+
 export default async function BlogHomePage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
   const { q = "" } = await searchParams;
-
-  return (
-    <Suspense key={q} fallback={<GridPageSkeleton variant="article" cards={6} />}>
-      <BlogContent q={q} />
-    </Suspense>
-  );
-}
-
-async function BlogContent({ q }: { q: string }) {
-  const [session, articles, { tools }, relatedVideos] = await Promise.all([
-    auth().catch(() => null),
-    listPublishedArticles({ q, limit: 30 }),
-    listPublishedTools({ sort: "popular", limit: 6, withCount: false }),
-    getRelatedVideosForTopic(["claude", "mcp", "agent", "rag"], { limit: 3 }),
-  ]);
-
-  const featured = articles.filter((a) => a.isFeatured).slice(0, 3);
-  const latest = articles;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -116,6 +108,28 @@ async function BlogContent({ q }: { q: string }) {
         }
         sectionNav="learn"
       />
+
+      {/* Keep search form & hero mounted outside keyed Suspense so query updates only reload results */}
+      <Suspense key={q} fallback={<BlogArticlesSkeleton />}>
+        <BlogArticlesContent q={q} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function BlogArticlesContent({ q }: { q: string }) {
+  const [session, articles, { tools }, relatedVideos] = await Promise.all([
+    auth().catch(() => null),
+    listPublishedArticles({ q, limit: 30 }),
+    listPublishedTools({ sort: "popular", limit: 6, withCount: false }),
+    getRelatedVideosForTopic(["claude", "mcp", "agent", "rag"], { limit: 3 }),
+  ]);
+
+  const featured = articles.filter((a) => a.isFeatured).slice(0, 3);
+  const latest = articles;
+
+  return (
+    <>
 
       {/* Featured Stories */}
       {!q.trim() && featured.length > 0 && (
@@ -242,6 +256,6 @@ async function BlogContent({ q }: { q: string }) {
           isAuthenticated={Boolean(session?.user?.id)}
         />
       </div>
-    </div>
+    </>
   );
 }
