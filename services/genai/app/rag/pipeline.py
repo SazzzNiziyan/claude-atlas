@@ -211,7 +211,7 @@ def answer_with_rag(
             cached_input_tokens=0,
             estimated_cost_usd=0.0,
             latency_ms=latency_ms,
-            citations_valid=True,
+            citations_valid=False,
             guardrail_flags=["no_approved_context"],
         )
 
