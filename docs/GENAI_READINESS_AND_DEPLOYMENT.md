@@ -62,3 +62,13 @@ This document reflects the actual implementation of `services/genai`, `services/
 ### Expected Free-Tier Limitations
 - Render Free Web Services spin down after 15 minutes of inactivity; cold starts on `claude-atlas-genai` can exceed 12–30 seconds and trigger timeouts on the first `/api/assistant` call after idle.
 - Render Free tier has no persistent local disk or always-on background worker.
+
+---
+
+## 4. RAG Retrieval & Controlled Fallback Strategy
+- **Intent Classification (`services/genai/app/graphs/assistant_graph.py`):** Broad learning queries (e.g. `"I want to learn MCP from beginner to advanced."`) keep `source_type_filter=None` so tutorials, official docs, MCP tools, and workflows are all eligible.
+- **3-Attempt Hybrid Retrieval (`services/genai/app/rag/retriever.py`, `hybrid_retrieve_pg_with_diagnostics`):**
+  1. **Strict Hybrid:** Dense (`document_chunks.embedding_768` matching `embedding_model='gemini-embedding-001'`) + `websearch_to_tsquery` lexical search, strictly restricted to `knowledge_documents.is_approved = TRUE`.
+  2. **Broadened Source Filter:** If a `source_type_filter` was set and Attempt 1 returns `< 2` chunks, retries without `source_type_filter` while preserving `is_approved = TRUE` and embedding-model compatibility.
+  3. **Explicit OR Lexical Fallback:** If lexical results are still empty, builds a parameterized stopword-filtered `to_tsquery('english', ...)` OR expression via `build_or_tsquery()` and fuses via RRF.
+- **Diagnostics & Limitations:** `RetrievalDiagnostics` logs sanitized counts and `fallback_strategy` without exposing SQL, credentials, or raw user queries. Production Neon `embedding_768` coverage remains unverified from offline workspaces without production `DATABASE_URL`.

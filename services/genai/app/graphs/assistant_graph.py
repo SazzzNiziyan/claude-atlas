@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from typing import Any, TypedDict
 
@@ -28,9 +29,18 @@ def classify_assistant_intent(query: str) -> tuple[str, str | None]:
         return "troubleshooting", None
     if any(w in q for w in ("video", "youtube", "watch", "playlist")):
         return "video_learning", None
-    if any(w in q for w in ("learn", "path", "course", "beginner", "start", "tutorial")):
+
+    has_tool_terms = any(w in q for w in ("mcp", "plugin", "skill", "connector", "agent", "tool", "discover", "server"))
+    has_broad_learning = any(w in q for w in ("learn", "path", "beginner", "advanced", "start", "roadmap", "from zero"))
+    has_tutorial_only = any(w in q for w in ("tutorial", "course"))
+
+    if has_broad_learning:
+        return "learning_recommendation", None
+    if has_tutorial_only and not has_tool_terms:
         return "learning_recommendation", "sanity_tutorial"
-    if any(w in q for w in ("mcp", "plugin", "skill", "connector", "agent", "tool", "discover")):
+    if has_tool_terms:
+        if re.search(r"\b(explain|how|what is|architecture|understand)\b", q):
+            return "tool_discovery", None
         return "tool_discovery", "tool_entry"
     return "tutorial_explanation", None
 

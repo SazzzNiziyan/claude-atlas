@@ -21,7 +21,7 @@ from app.cost.tracker import (
 from app.db import get_db_connection
 from app.llm import ensure_llm_configured, invoke_chat
 from app.rag.embeddings import get_live_embedder
-from app.rag.retriever import RetrievedChunk, hybrid_retrieve_pg
+from app.rag.retriever import RetrievedChunk, hybrid_retrieve_pg_with_diagnostics
 from app.security.guardrails import (
     GuardrailViolation,
     assess_output_quality,
@@ -191,7 +191,7 @@ def answer_with_rag(
         retrieved = retriever_fn(clean_query)
     else:
         embedder = get_live_embedder()
-        retrieved = hybrid_retrieve_pg(
+        retrieved, _diag = hybrid_retrieve_pg_with_diagnostics(
             clean_query, embedder, top_k=6, source_type_filter=source_type_filter
         )
 
