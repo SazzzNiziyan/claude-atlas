@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import {
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
+  getDefaultOgImage,
   getSiteUrl,
   serializeJsonLd,
 } from "@/lib/seo";
@@ -24,20 +25,48 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
 });
 
+const rootOgImage = getDefaultOgImage();
+
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: "Claude Atlas — Discover. Learn. Build. Automate.",
+  applicationName: "Claude Atlas",
+  title: {
+    default: "Claude Atlas — Discover. Learn. Build. Automate.",
+    template: "%s",
+  },
   description:
     "Independent educational ecosystem, verified MCP & tool directory, and GenAI engineering platform for mastering Claude capabilities.",
   alternates: {
     canonical: "/",
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", type: "image/png", sizes: "180x180" }],
+    shortcut: ["/favicon.ico"],
+  },
   openGraph: {
     title: "Claude Atlas — Discover. Learn. Build. Automate.",
     description:
       "Independent educational ecosystem, verified MCP & tool directory, and GenAI engineering platform for mastering Claude capabilities.",
+    url: getSiteUrl(),
     siteName: "Claude Atlas",
     type: "website",
+    images: [rootOgImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Claude Atlas — Discover. Learn. Build. Automate.",
+    description:
+      "Independent educational ecosystem, verified MCP & tool directory, and GenAI engineering platform for mastering Claude capabilities.",
+    images: [{ url: rootOgImage.url, alt: rootOgImage.alt }],
   },
 };
 

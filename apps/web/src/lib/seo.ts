@@ -1,17 +1,39 @@
 import type { Metadata } from "next";
 
+export const PRODUCTION_SITE_URL = "https://claude-atlas-web.onrender.com";
+export const OG_IMAGE_PATH = "/og-image.png";
+export const OG_IMAGE_WIDTH = 1200;
+export const OG_IMAGE_HEIGHT = 630;
+export const OG_IMAGE_ALT = "Claude Atlas — Discover. Learn. Build. Automate.";
+
 export function getSiteUrl(): string {
   const raw =
     process.env.NEXT_PUBLIC_SITE_URL ??
     process.env.SITE_URL ??
-    "https://claude-atlas.dev";
-  return raw.replace(/\/+$/, "");
+    PRODUCTION_SITE_URL;
+  const normalized = raw.replace(/\/+$/, "");
+  if (
+    process.env.NODE_ENV === "production" &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)
+  ) {
+    return PRODUCTION_SITE_URL;
+  }
+  return normalized;
 }
 
 export function buildCanonicalUrl(path: string): string {
   const base = getSiteUrl();
   const normalized = path.startsWith("/") ? path : `/${path}`;
   return `${base}${normalized}`;
+}
+
+export function getDefaultOgImage(alt = OG_IMAGE_ALT) {
+  return {
+    url: buildCanonicalUrl(OG_IMAGE_PATH),
+    width: OG_IMAGE_WIDTH,
+    height: OG_IMAGE_HEIGHT,
+    alt,
+  };
 }
 
 export function buildMetadata(options: {
@@ -23,8 +45,10 @@ export function buildMetadata(options: {
   modifiedTime?: string;
   authors?: string[];
   noIndex?: boolean;
+  imageAlt?: string;
 }): Metadata {
   const canonical = buildCanonicalUrl(options.path);
+  const ogImage = getDefaultOgImage(options.imageAlt ?? options.title);
   return {
     title: options.title,
     description: options.description,
@@ -40,6 +64,7 @@ export function buildMetadata(options: {
       url: canonical,
       siteName: "Claude Atlas",
       type: options.type ?? "website",
+      images: [ogImage],
       ...(options.publishedTime ? { publishedTime: options.publishedTime } : {}),
       ...(options.modifiedTime ? { modifiedTime: options.modifiedTime } : {}),
       ...(options.authors ? { authors: options.authors } : {}),
@@ -48,6 +73,7 @@ export function buildMetadata(options: {
       card: "summary_large_image",
       title: options.title,
       description: options.description,
+      images: [{ url: ogImage.url, alt: ogImage.alt }],
     },
   };
 }
@@ -59,6 +85,7 @@ export function buildOrganizationJsonLd() {
     "@type": "Organization",
     name: "Claude Atlas",
     url: siteUrl,
+    logo: buildCanonicalUrl("/images/claude-atlas-mark.png"),
     description:
       "Independent educational ecosystem, verified AI tool & MCP marketplace, and GenAI engineering platform. Not an official Anthropic product.",
   };

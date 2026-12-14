@@ -5,6 +5,7 @@ import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { VideoCard } from "@/components/videos/VideoCard";
 import { AlertBanner, Badge, Card } from "@/components/ui/primitives";
 import { GridPageSkeleton } from "@/components/ui/skeletons";
+import { buildMetadata } from "@/lib/seo";
 import {
   listPublishedVideos,
   listVideoLearningPaths,
@@ -13,6 +14,13 @@ import {
 } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "YouTube Learning Hub — Curated AI Engineering Videos | Claude Atlas",
+  description:
+    "Curated Anthropic, LangChain, n8n, and community engineering videos paired with tutorials, playlists, and structured video learning paths.",
+  path: "/videos",
+});
 
 export default function VideosHubPage() {
   return (

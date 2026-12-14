@@ -24,11 +24,19 @@ import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { HomeHeroPixelBlast } from "@/components/visuals/HomeHeroPixelBlast";
 import { getHomepageHighlights, listTutorialsMetadata } from "@/lib/catalog";
 import { getSession } from "@/lib/session";
+import { buildMetadata } from "@/lib/seo";
 import { CREATIVE_CATEGORIES } from "@/lib/creative-studio";
 import { CLAUDE_PRODUCTS, OFFICIAL_EXTERNAL_RESOURCES } from "@/lib/products";
 import { listPublishedVideos, listVideoLearningPaths } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Claude Atlas — Discover. Learn. Build. Automate.",
+  description:
+    "Independent educational ecosystem, verified MCP & AI tool marketplace, YouTube Learning Hub, Creative Studio, and Automation Blueprints.",
+  path: "/",
+});
 
 const MODULE_PILLARS = [
   {

@@ -9,9 +9,17 @@ import { Badge, Card, LoadingSkeleton } from "@/components/ui/primitives";
 import { CourseCardSkeleton } from "@/components/ui/skeletons";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
+import { buildMetadata } from "@/lib/seo";
 import { getRelatedVideosForTopic } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Learn Hub — Courses, Academy & Technical Guides | Claude Atlas",
+  description:
+    "Goal-based course recommender, official Claude Academy tracks, structured tutorials, and verified technical learning paths.",
+  path: "/learn",
+});
 
 function LearnFilteredSkeleton() {
   return (

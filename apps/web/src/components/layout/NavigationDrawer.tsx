@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { DropletStarIcon } from "@/components/assistant/DropletStarIcon";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { ThemeSelector } from "@/components/theme/ThemeProvider";
 import {
   isPrimaryDestinationActive,
@@ -74,6 +75,13 @@ export function NavigationDrawer({
           className="overflow-hidden border-t border-edge bg-surface md:hidden"
         >
           <div className="mx-auto max-w-7xl space-y-4 px-4 py-4">
+            <div className="flex items-center justify-between border-b border-edge pb-3">
+              <Link href="/" onClick={onClose} aria-label="Claude Atlas home" className="inline-flex items-center">
+                <BrandLogo size={24} wordmarkClassName="text-base" />
+              </Link>
+              <span className="text-[11px] font-medium text-ink-subtle">Navigation</span>
+            </div>
+
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"

@@ -1,4 +1,14 @@
 import Link from "next/link";
+import { Linkedin } from "lucide-react";
+import { BrandLogo } from "@/components/brand/BrandLogo";
+
+function XBrandIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  );
+}
 
 export function SiteFooter() {
   return (
@@ -6,9 +16,9 @@ export function SiteFooter() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-1">
-            <h3 className="font-editorial text-lg font-semibold text-ink">
-              Claude Atlas
-            </h3>
+            <Link href="/" aria-label="Claude Atlas home" className="inline-flex items-center">
+              <BrandLogo size={30} />
+            </Link>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
               Discover. Learn. Build. Automate. An independent educational
               platform, verified tool directory, and GenAI engineering hub.
@@ -18,6 +28,27 @@ export function SiteFooter() {
               educational platform and is <strong className="text-ink">not</strong> an official
               Anthropic product.
             </p>
+            <div className="mt-4 flex items-center gap-2.5" aria-label="Creator social profiles">
+              <span className="text-xs text-ink-subtle">Creator:</span>
+              <a
+                href="https://x.com/sazzz_niziyan"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Sajal Singh on X (opens in new tab)"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface text-ink-muted transition-colors hover:border-edge-strong hover:text-ink"
+              >
+                <XBrandIcon className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href="https://www.linkedin.com/in/sajal1806"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Sajal Singh on LinkedIn (opens in new tab)"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface text-ink-muted transition-colors hover:border-edge-strong hover:text-ink"
+              >
+                <Linkedin className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
           </div>
 
           <div>
