@@ -22,6 +22,14 @@ import { NewToClaudeOnboarding } from "@/components/build/NewToClaudeOnboarding"
 import { SectionNav } from "@/components/layout/SectionNav";
 import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { BUILD_DISCIPLINES, type BuildDisciplineCard } from "@/lib/build-disciplines";
+import { buildMetadata } from "@/lib/seo";
+
+export const metadata = buildMetadata({
+  title: "Build Hub — Claude Code, Agents, MCP & Automation | Claude Atlas",
+  description:
+    "Practical engineering guides and blueprints for Claude Code, API development, MCP servers, AI agents, Creative Studio, and n8n automation.",
+  path: "/build",
+});
 
 export const dynamic = "force-dynamic";
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { AlertBanner, Badge, Card, Input } from "@/components/ui/primitives";
 
@@ -37,7 +38,12 @@ export default function RegisterPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <Card className="p-8">
-        <Badge tone="terracotta">Join Community</Badge>
+        <Link href="/" aria-label="Claude Atlas home" className="mb-4 inline-flex items-center">
+          <BrandLogo size={32} />
+        </Link>
+        <div>
+          <Badge tone="terracotta">Join Community</Badge>
+        </div>
         <h1 className="font-editorial mt-3 text-3xl font-semibold text-ink">
           Create your Claude Atlas account
         </h1>

@@ -7,8 +7,16 @@ import { Badge, Breadcrumbs, Card } from "@/components/ui/primitives";
 import { GridPageSkeleton } from "@/components/ui/skeletons";
 import { db } from "@/db";
 import { comments, users } from "@/db/schema";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Community — Contributors, Discussions & Submissions | Claude Atlas",
+  description:
+    "Explore verified contributors, technical discussions, community submissions, and the AI Community Pulse on Claude Atlas.",
+  path: "/community",
+});
 
 export default function CommunityPage() {
   return (

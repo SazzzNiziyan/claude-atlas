@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { DropletStarIcon } from "@/components/assistant/DropletStarIcon";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { NavigationDrawer } from "@/components/layout/NavigationDrawer";
 import {
   isPrimaryDestinationActive,
@@ -142,20 +143,13 @@ export function SiteHeaderClient({
             scrolled ? "h-12" : "h-14",
           )}
         >
-          {/* Left: Minimalist Brand Identity */}
+          {/* Left: Official Claude Atlas Brand Identity */}
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg py-1 transition-opacity duration-150 hover:opacity-90 active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-2"
+            aria-label="Claude Atlas home"
+            className="flex shrink-0 items-center whitespace-nowrap rounded-lg py-1 transition-opacity duration-150 hover:opacity-90 active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-2"
           >
-            <span
-              aria-hidden="true"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-accent-border bg-accent-soft font-editorial text-sm font-bold text-accent-text"
-            >
-              C
-            </span>
-            <span className="font-editorial text-lg font-semibold tracking-tight text-ink whitespace-nowrap">
-              Claude Atlas
-            </span>
+            <BrandLogo size={28} priority />
           </Link>
 
           {/* Center: 4 Directly Navigable Primary Destinations w/ Animated Active Indicator */}
