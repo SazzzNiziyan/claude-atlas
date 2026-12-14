@@ -1,8 +1,20 @@
-# Deploying Claude Atlas: Render Free + Neon Free
+# Deploying Claude Atlas: Render + Neon + Upstash
 
-Scope: the **Next.js web app only**. Python services (GenAI, worker, MCP, A2A) are deferred; the web app runs without them (assistant and admin "sync" actions report the service as unavailable). Configuration lives in `render.yaml`.
+> **Deployment reality (2026-12-14):** The live environment now includes a Next.js web service and a separate FastAPI GenAI Docker service on Render. Neon PostgreSQL and Upstash Redis are external dependencies. This supersedes the older web-only deployment description below. The MCP and A2A services are present in the monorepo but are not separately deployed. Background jobs are planned through bounded GitHub Actions workflows; do not assume a persistent worker is running.
+
+The web service is `https://claude-atlas-web.onrender.com`; the GenAI service is `https://claude-atlas-genai.onrender.com`. The current live commit at the time of this update is `2fcaa4050b5d29ae3ea95310dadb0cf566d42d3d`. See [`DEPLOYMENT_STATUS.md`](./DEPLOYMENT_STATUS.md) for service IDs, current status, and the active deployment issue.
+
+`render.yaml` remains a **web-only Blueprint** and is not a complete representation of the manually configured GenAI service. Do not use it to infer that GenAI is absent or to recreate the entire live environment without reviewing this document.
 
 ## 1. Environment variables (Render → service → Environment)
+
+### Web service
+
+In addition to the variables below, set `GENAI_SERVICE_URL` to the GenAI service URL and `INTERNAL_SERVICE_TOKEN` to the same high-entropy secret configured on GenAI. The token must never be exposed to browser-side code.
+
+### GenAI service
+
+The Docker service root directory is `services/genai`; its health check path is `/health`. Required configuration includes `INTERNAL_SERVICE_TOKEN`, Neon `DATABASE_URL`, Upstash `REDIS_URL`, `OPENROUTER_API_KEY`, and `GEMINI_API_KEY`. Optional integrations include `LANGSMITH_API_KEY` and `YOUTUBE_API_KEY`. Chat completion uses OpenRouter (`OPENROUTER_BASE_URL`, default `https://openrouter.ai/api/v1`); embeddings use Gemini (`gemini-embedding-001`, 768 dimensions by default). Do not configure Anthropic/OpenAI keys as prerequisites for this current provider setup.
 
 | Variable | Required | Value |
 |---|---|---|
@@ -11,7 +23,7 @@ Scope: the **Next.js web app only**. Python services (GenAI, worker, MCP, A2A) a
 | `AUTH_SECRET` | **Yes** | ≥ 32 random characters (`render.yaml` generates one). Placeholders are rejected at startup. |
 | `AUTH_URL` | **Yes** | `https://<service>.onrender.com` (or custom domain) |
 | `AUTH_TRUST_HOST` | **Yes** | `true` (Render terminates TLS in front of the app) |
-| `NODE_VERSION` | **Yes** | `22` |
+| `NODE_VERSION` | **Yes** | `24.24.0` (current live web-service setting; keep in sync with Render) |
 | `DB_POOL_MAX` | Recommended | `3` (connections per instance) |
 | `NEXT_TELEMETRY_DISABLED` | Optional | `1` |
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`, `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Optional | OAuth sign-in; provider hidden when unset |
@@ -20,7 +32,7 @@ Scope: the **Next.js web app only**. Python services (GenAI, worker, MCP, A2A) a
 | `CSRF_TRUSTED_ORIGINS` | Optional | Extra allowed origins, comma-separated |
 | `DB_PREPARE`, `DB_CONNECT_TIMEOUT`, `DB_IDLE_TIMEOUT`, `DB_MAX_LIFETIME` | Optional | Overrides (see `apps/web/src/db/connection-options.ts`) |
 
-**Never set on Render:** `NODE_ENV` (breaks the build: devDependencies are skipped), `SKIP_ENV_CHECK`, `GENAI_SERVICE_URL`, `INTERNAL_SERVICE_TOKEN` (services deferred), `GITHUB_TOKEN` (only the local importer uses it).
+**Never set on Render:** `NODE_ENV` (breaks the build: devDependencies are skipped), `SKIP_ENV_CHECK`. The web service must set `GENAI_SERVICE_URL=https://claude-atlas-genai.onrender.com` and `INTERNAL_SERVICE_TOKEN`; the GenAI service must use the same internal token. Never put secret values in this document or commit them.
 
 ## 2. First deployment
 
@@ -91,3 +103,12 @@ Scope: the **Next.js web app only**. Python services (GenAI, worker, MCP, A2A) a
 | Catalogue freshness | No scheduled sync on Free | Refresh manually: run the importer locally, then `export-curated` + `db:reindex-marketly` against Neon. |
 
 Neither provider guarantees uninterrupted availability on free plans; treat this as a best-effort deployment.
+
+
+## 8. Current Render runtime notes (2026-12-14)
+
+- The web service uses the native Node runtime, Node.js `24.24.0`, and pnpm. Do **not** run `corepack enable` in either build or start commands: on this Render image it attempted to unlink `/usr/bin/pnpm` and failed with `EROFS` (read-only filesystem). Use the already available `pnpm` executable directly.
+- Current web build command: `pnpm install --frozen-lockfile && pnpm --filter @claude-atlas/web db:migrate && pnpm --filter @claude-atlas/web build`.
+- Current web start command: `pnpm --filter @claude-atlas/web start`.
+- The web deployment attempted with Node `24.24.0` on 2026-12-14 failed before dependency installation because the previous build command still contained `corepack enable`. Update both commands as above, redeploy, and verify the build reaches migrations and `next build` before calling it fixed.
+- The GenAI service is a separate Docker deployment rooted at `services/genai`; it was live and `/health` returned HTTP 200 at the time of this update. A health response confirms process health/config visibility, not successful live OpenRouter/Gemini inference or RAG retrieval.

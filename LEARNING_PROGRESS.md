@@ -3,7 +3,7 @@
 Tracks the project owner's technical progression through building **Claude Atlas**.
 
 ## Current Status
-All original 7 stages AND the **YouTube Research & Video Learning Hub Extension** (5 phases) are implemented and verified locally. Live external PostgreSQL/Redis/Anthropic/OpenAI/LangSmith/Sanity/YouTube Data API runtime verification is tracked honestly in `KNOWN_LIMITATIONS.md`.
+All original 7 stages AND the **YouTube Research & Video Learning Hub Extension** (5 phases) are implemented and verified locally. The project has since moved into live deployment: the Next.js web app and FastAPI GenAI service are deployed separately on Render, with Neon PostgreSQL, Upstash Redis, OpenRouter chat, and Gemini embeddings. Deployment state, known blockers, and end-to-end verification gaps are tracked in `docs/DEPLOYMENT_STATUS.md` and `KNOWN_LIMITATIONS.md`. Do not assume that a healthy service endpoint proves live model inference works.
 
 ## Completed Modules
 - [x] **Stages 1–7 (Core Claude Atlas)**: Monorepo, 32-table PostgreSQL + `pgvector` schema, Sanity CMS, FastAPI GenAI/RAG/Guardrails/Cost/LangGraph HITL/Evals, Read-Only MCP server, Standalone A2A Agent, Editorial Next.js App Router UI, Auth.js v5 + RBAC, Marketplace, Community, Dashboard, Admin Console, and E2E tests.
