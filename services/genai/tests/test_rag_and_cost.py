@@ -139,3 +139,18 @@ def test_assistant_endpoint_requires_server_computed_rate_limit_key():
         headers={"Authorization": f"Bearer {TEST_INTERNAL_TOKEN}"},
     )
     assert resp.status_code == 422
+
+
+def test_assistant_greeting_uses_local_fast_path_without_provider_calls():
+    graph = build_user_assistant_graph(
+        retriever_fn=lambda _query: (_ for _ in ()).throw(AssertionError("RAG should not run for greetings")),
+        llm_fn=lambda *_args: (_ for _ in ()).throw(AssertionError("LLM should not run for greetings")),
+    )
+    out = graph.invoke({"query": "Hello", "rate_limit_key": "test:greeting"})
+    reply = out["rag_response"]
+    assert reply["intent"] == "greeting"
+    assert "Hello" in reply["answer"]
+    assert reply["model"] == "local-greeting"
+    assert reply["citations"] == []
+    assert reply["citations_valid"] is False
+    assert "greeting_fast_path" in reply["guardrail_flags"]
