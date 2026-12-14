@@ -15,6 +15,7 @@ from app.config import get_settings
 # back to a deliberately high rate so the daily budget cap stays protective if a paid
 # model is configured without a pricing entry.
 MODEL_PRICING_PER_1M: dict[str, dict[str, float]] = {
+    "nvidia/nemotron-3-ultra-550b-a55b": {"input": 0.0, "cached_input": 0.0, "output": 0.0},
     "openai/gpt-oss-120b": {"input": 0.10, "cached_input": 0.10, "output": 0.50},
     "openai/gpt-oss-20b": {"input": 0.05, "cached_input": 0.05, "output": 0.20},
     "gpt-4o-mini": {"input": 0.15, "cached_input": 0.075, "output": 0.60},

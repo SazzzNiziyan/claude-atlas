@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     openrouter_api_key: str = Field(default="")
     openrouter_base_url: str = Field(default="https://openrouter.ai/api/v1")
     openrouter_model: str = Field(default="")
-    primary_chat_model: str = Field(default="openai/gpt-oss-120b:free")
+    primary_chat_model: str = Field(default="nvidia/nemotron-3-ultra-550b-a55b:free")
     fast_chat_model: str = Field(default="openai/gpt-oss-20b:free")
 
     # OpenAI (Official API)

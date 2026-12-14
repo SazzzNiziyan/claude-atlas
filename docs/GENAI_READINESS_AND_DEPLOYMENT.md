@@ -8,7 +8,7 @@ This document reflects the actual implementation of `services/genai`, `services/
 
 | Operation | Provider | Env Vars | Notes |
 | :--- | :--- | :--- | :--- |
-| **Primary / Fast Chat** (`LLM_PROVIDER=openrouter`, default) | OpenRouter (`https://openrouter.ai/api/v1`) | `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL` (optional override), `PRIMARY_CHAT_MODEL`, `FAST_CHAT_MODEL` | Uses `ChatOpenAI` with `reasoning.effort="low"` and `exclude=True`. |
+| **Primary / Fast Chat** (`LLM_PROVIDER=openrouter`, default) | OpenRouter (`https://openrouter.ai/api/v1`) | `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL` (optional override), `PRIMARY_CHAT_MODEL` (`nvidia/nemotron-3-ultra-550b-a55b:free`), `FAST_CHAT_MODEL` (`openai/gpt-oss-20b:free`) | Uses `ChatOpenAI` with `reasoning.effort="low"` and `exclude=True`; structured outputs use `invoke_structured()` (prompt-injected JSON Schema + Pydantic validation + bounded retries) because Nemotron 3 Ultra does not support `response_format`. |
 | **Primary Chat** (`LLM_PROVIDER=openai`) | OpenAI (`https://api.openai.com/v1`) | `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` (default `gpt-4o-mini`) | Independent `ChatOpenAI` configuration; never silently falls back to OpenRouter on failure. |
 | **Dense Embeddings** | Google Gemini (`gemini-embedding-001`) | `GEMINI_API_KEY`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` (`768`) | Truncated 768-d vectors are L2-normalized before storage/querying against `document_chunks.embedding_768` (migration `0012`). |
 
