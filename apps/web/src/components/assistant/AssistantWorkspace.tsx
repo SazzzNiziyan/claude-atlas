@@ -290,10 +290,9 @@ export function AssistantWorkspace({
               <p className="mt-1 leading-relaxed">{errorState.message}</p>
               {errorState.isBackendConfigError && (
                 <p className="mt-2 text-xs opacity-90">
-                  Note: Live AI synthesis requires the FastAPI GenAI service (`services/genai`)
-                  with configured `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and `DATABASE_URL` in
-                  `.env`. You can still explore verified resources directly using Global Search,
-                  Marketly, Learn, and Video Hub.
+                  The FastAPI GenAI service must be reachable and configured with `OPENROUTER_API_KEY`,
+                  `GEMINI_API_KEY`, `DATABASE_URL`, and the shared `INTERNAL_SERVICE_TOKEN`. You can
+                  still explore resources using Global Search, Marketly, Learn, and Video Hub.
                 </p>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -374,15 +373,26 @@ export function AssistantWorkspace({
             <div className="flex flex-wrap items-center gap-2 border-b border-edge pb-3">
               <Badge tone="terracotta">
                 <Sparkles className="h-3 w-3" aria-hidden="true" />
-                {activeTurn.reply.intent ?? "rag_answer"}
+                {{
+                  greeting: "Greeting",
+                  troubleshooting: "Troubleshooting",
+                  video_learning: "Video Learning",
+                  learning_recommendation: "Learning Recommendation",
+                  tool_discovery: "Tool Discovery",
+                  tutorial_explanation: "Tutorial Explanation",
+                }[activeTurn.reply.intent ?? ""] ?? "Knowledge Answer"}
               </Badge>
-              {activeTurn.reply.citations_valid ? (
+              {activeTurn.reply.citations.length > 0 && activeTurn.reply.citations_valid ? (
                 <Badge tone="verified">
                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                   Citations Verified
                 </Badge>
+              ) : activeTurn.reply.guardrail_flags?.includes("no_approved_context") ? (
+                <Badge tone="warning">No Approved Sources Found</Badge>
+              ) : activeTurn.reply.guardrail_flags?.includes("greeting_fast_path") ? (
+                <Badge tone="neutral">General Conversation</Badge>
               ) : (
-                <Badge tone="warning">Citation Warning</Badge>
+                <Badge tone="warning">Citation Check Needed</Badge>
               )}
               {activeTurn.reply.cache_hit && (
                 <Badge tone="verified">Semantic Cache Hit ($0.00)</Badge>
