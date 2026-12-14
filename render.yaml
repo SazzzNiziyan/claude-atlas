@@ -1,5 +1,5 @@
 # Render Blueprint: Claude Atlas web app (Render Free + Neon Free PostgreSQL).
-# Only the Next.js web app is deployed. Python services (GenAI, worker, MCP, A2A) are deferred.
+# This Blueprint provisions only the Next.js web service. The live GenAI Docker service is configured separately in Render; worker, MCP and A2A are not provisioned here.
 # Full procedure: docs/DEPLOYMENT_RENDER.md
 services:
   - type: web
@@ -17,17 +17,16 @@ services:
     # so the new version never starts. On a paid instance, move `db:migrate` to
     # preDeployCommand: corepack enable && pnpm --filter @claude-atlas/web db:migrate
     buildCommand: >-
-      corepack enable &&
       pnpm install --frozen-lockfile &&
       pnpm --filter @claude-atlas/web db:migrate &&
       pnpm --filter @claude-atlas/web build
     # `next start` binds all interfaces on $PORT (set by Render).
-    startCommand: corepack enable && pnpm --filter @claude-atlas/web start
+    startCommand: pnpm --filter @claude-atlas/web start
     # Liveness only: never touches PostgreSQL, so health checks do not wake Neon.
     healthCheckPath: /api/health/live
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "24.24.0"
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
       # Do NOT set NODE_ENV here: it would make pnpm skip devDependencies needed by the build.
@@ -48,4 +47,4 @@ services:
       # REDIS_URL                     (shared rate limits; in-memory per instance without it)
       # NEXT_PUBLIC_SANITY_PROJECT_ID, NEXT_PUBLIC_SANITY_DATASET, SANITY_API_READ_TOKEN, SANITY_WEBHOOK_SECRET
       # CSRF_TRUSTED_ORIGINS          (extra allowed origins, comma-separated)
-      # Never set on Render: GENAI_SERVICE_URL / INTERNAL_SERVICE_TOKEN (services deferred), SKIP_ENV_CHECK.
+      # Set GENAI_SERVICE_URL and INTERNAL_SERVICE_TOKEN on the web service when the separate GenAI service is deployed. Never set SKIP_ENV_CHECK.
