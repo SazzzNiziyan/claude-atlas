@@ -17,13 +17,13 @@ import {
   Wrench,
   Workflow,
 } from "lucide-react";
-import { auth } from "@/auth";
 import { ToolCard } from "@/components/catalog/ToolCard";
 import { MotionReveal } from "@/components/ui/motion-reveal";
 import { AlertBanner, Badge, Card, Input } from "@/components/ui/primitives";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { HomeHeroPixelBlast } from "@/components/visuals/HomeHeroPixelBlast";
-import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
+import { getHomepageHighlights, listTutorialsMetadata } from "@/lib/catalog";
+import { getSession } from "@/lib/session";
 import { CREATIVE_CATEGORIES } from "@/lib/creative-studio";
 import { CLAUDE_PRODUCTS, OFFICIAL_EXTERNAL_RESOURCES } from "@/lib/products";
 import { listPublishedVideos, listVideoLearningPaths } from "@/lib/videos";
@@ -81,35 +81,29 @@ const TOPIC_SUGGESTIONS = [
 ];
 
 export default async function HomePage() {
-  const [session, { tools, totalCount, dbConnected }, { tutorials }, { videos }, learningPaths] =
-    await Promise.all([
-      auth().catch(() => null),
-      listPublishedTools({ sort: "popular" }),
-      listTutorialsMetadata(),
-      listPublishedVideos({ sort: "recent" }),
-      listVideoLearningPaths(),
-    ]);
+  const [
+    session,
+    {
+      featured: featuredTools,
+      academy: academyCourses,
+      cookbook: cookbookUpdates,
+      automation: automationTools,
+      totalCount,
+      dbConnected,
+    },
+    { tutorials },
+    { videos },
+    learningPaths,
+  ] = await Promise.all([
+    getSession(),
+    getHomepageHighlights(),
+    listTutorialsMetadata(),
+    listPublishedVideos({ sort: "recent" }),
+    listVideoLearningPaths(),
+  ]);
 
-  const featuredTools = tools.filter((t) => t.isFeatured).slice(0, 3);
   const featuredTutorials = tutorials.slice(0, 3);
   const featuredVideos = videos.slice(0, 3);
-  const academyCourses = tools.filter((t) => t.toolType === "course").slice(0, 3);
-  const cookbookUpdates = tools
-    .filter(
-      (t) =>
-        t.sourceName?.includes("cookbooks") ||
-        t.slug.includes("code-review") ||
-        t.slug.includes("agent-sdk"),
-    )
-    .slice(0, 4);
-  const automationTools = tools
-    .filter(
-      (t) =>
-        t.toolType === "connector" ||
-        t.toolType === "agent" ||
-        t.name.toLowerCase().includes("n8n"),
-    )
-    .slice(0, 3);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

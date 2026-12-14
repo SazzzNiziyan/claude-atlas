@@ -133,7 +133,7 @@ export default async function MarketlyHomepage({
 
   const [{ tools: popularTools, totalCount }, { tools: recentTools }, counts, marketCounts] = await Promise.all([
     listPublishedTools({ sort: "popular", limit: 200 }),
-    listPublishedTools({ sort: "recent", limit: 36 }),
+    listPublishedTools({ sort: "recent", limit: 36, withCount: false }),
     getPublishedToolCountsByType(),
     getMarketplaceCounts(),
   ]);

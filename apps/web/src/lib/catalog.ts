@@ -389,6 +389,14 @@ function logCatalogFallback(context: string, err: unknown): void {
   }
 }
 
+/** Default "popular" ranking shared by listings and homepage highlights. */
+const POPULAR_ORDER = () => [
+  desc(tools.isFeatured),
+  desc(tools.atlasScore),
+  desc(tools.popularityScore),
+  desc(tools.averageRating),
+];
+
 export async function listPublishedTools(filters?: {
   q?: string;
   toolType?: string;
@@ -404,6 +412,8 @@ export async function listPublishedTools(filters?: {
   sort?: "popular" | "rating" | "recent";
   page?: number;
   limit?: number;
+  /** Skip the exact COUNT(*) when the caller does not use totalCount/totalPages. */
+  withCount?: boolean;
 }): Promise<{
   tools: CatalogTool[];
   totalCount: number;
@@ -497,7 +507,7 @@ export async function listPublishedTools(filters?: {
         ? [desc(tools.verifiedAt), desc(tools.createdAt)]
         : filters?.sort === "rating"
           ? [desc(tools.averageRating), desc(tools.popularityScore)]
-          : [desc(tools.isFeatured), desc(tools.atlasScore), desc(tools.popularityScore), desc(tools.averageRating)];
+          : POPULAR_ORDER();
 
     const whereClause = and(...conditions);
     const rowsQuery = db
@@ -559,17 +569,20 @@ export async function listPublishedTools(filters?: {
       .$dynamic();
 
     // Paginate in SQL rather than loading every published tool and slicing in JS.
-    const rows = limit > 0 ? await rowsQuery.limit(limit).offset((page - 1) * limit) : await rowsQuery;
-    const totalCount =
-      limit > 0
-        ? (
-            await db
-              .select({ n: sql<number>`count(*)::int` })
-              .from(tools)
-              .innerJoin(categories, eq(tools.categoryId, categories.id))
-              .where(whereClause)
-          )[0].n
-        : rows.length;
+    // The page and the total count are independent, so they run concurrently.
+    const wantCount = limit > 0 && filters?.withCount !== false;
+    const [rows, countRows] = await Promise.all([
+      limit > 0 ? rowsQuery.limit(limit).offset((page - 1) * limit) : rowsQuery,
+      wantCount
+        ? db
+            .select({ n: sql<number>`count(*)::int` })
+            .from(tools)
+            .innerJoin(categories, eq(tools.categoryId, categories.id))
+            .where(whereClause)
+        : Promise.resolve(null),
+    ]);
+    // Without a count query, the total is a lower bound: the rows on pages so far.
+    const totalCount = countRows ? countRows[0].n : (page - 1) * limit + rows.length;
 
     if (rows.length === 0) {
       // Keep the real total so an out-of-range page still reports the catalogue size.
@@ -579,22 +592,25 @@ export async function listPublishedTools(filters?: {
 
     const toolIds = rows.map((r) => r.id);
     // Hydrate in chunks so no query approaches PostgreSQL's 65,535 bind-parameter limit.
-    const compatRows = await inChunks(toolIds, (ids) =>
-      db.select().from(toolCompatibility).where(inArray(toolCompatibility.toolId, ids)),
-    );
-    const verRows = await inChunks(toolIds, (ids) =>
-      db
-        .select()
-        .from(toolVersions)
-        .where(and(inArray(toolVersions.toolId, ids), eq(toolVersions.isLatest, true))),
-    );
-    const tagRows = await inChunks(toolIds, (ids) =>
-      db
-        .select({ toolId: toolTags.toolId, slug: tags.slug })
-        .from(toolTags)
-        .innerJoin(tags, eq(toolTags.tagId, tags.id))
-        .where(inArray(toolTags.toolId, ids)),
-    );
+    // The three hydration lookups are independent: run them concurrently.
+    const [compatRows, verRows, tagRows] = await Promise.all([
+      inChunks(toolIds, (ids) =>
+        db.select().from(toolCompatibility).where(inArray(toolCompatibility.toolId, ids)),
+      ),
+      inChunks(toolIds, (ids) =>
+        db
+          .select()
+          .from(toolVersions)
+          .where(and(inArray(toolVersions.toolId, ids), eq(toolVersions.isLatest, true))),
+      ),
+      inChunks(toolIds, (ids) =>
+        db
+          .select({ toolId: toolTags.toolId, slug: tags.slug })
+          .from(toolTags)
+          .innerJoin(tags, eq(toolTags.tagId, tags.id))
+          .where(inArray(toolTags.toolId, ids)),
+      ),
+    ]);
 
     const latestVersionByTool = new Map(verRows.map((v) => [v.toolId, v.version]));
     const compatByTool = new Map<string, CatalogTool["compatibility"]>();
@@ -1084,4 +1100,96 @@ export async function listPublishedToolsIncluding(
     }
   }
   return { ...pool, tools: merged };
+}
+
+type HighlightCandidate = Pick<CatalogTool, "slug" | "name" | "toolType" | "isFeatured" | "sourceName">;
+
+/** Homepage selection rules, applied to the top DEFAULT_LIST_CAP tools by popularity. */
+function pickHomepageHighlights<T extends HighlightCandidate>(list: T[]) {
+  return {
+    featured: list.filter((t) => t.isFeatured).slice(0, 3),
+    academy: list.filter((t) => t.toolType === "course").slice(0, 3),
+    cookbook: list
+      .filter(
+        (t) =>
+          t.sourceName?.includes("cookbooks") ||
+          t.slug.includes("code-review") ||
+          t.slug.includes("agent-sdk"),
+      )
+      .slice(0, 4),
+    automation: list
+      .filter(
+        (t) =>
+          t.toolType === "connector" ||
+          t.toolType === "agent" ||
+          t.name.toLowerCase().includes("n8n"),
+      )
+      .slice(0, 3),
+  };
+}
+
+export interface HomepageHighlights {
+  featured: CatalogTool[];
+  academy: CatalogTool[];
+  cookbook: CatalogTool[];
+  automation: CatalogTool[];
+  totalCount: number;
+  dbConnected: boolean;
+}
+
+/**
+ * Homepage tool sections. Same result as filtering listPublishedTools({ sort: "popular" }),
+ * but the 500-row ranking scan selects only five narrow columns, and full hydration
+ * (compatibility, versions, tags, large text/JSON columns) runs for the ≤13 tools shown.
+ */
+export async function getHomepageHighlights(): Promise<HomepageHighlights> {
+  try {
+    const published = eq(tools.publicationStatus, "published");
+    const [candidates, [{ n: totalCount }]] = await Promise.all([
+      db
+        .select({
+          slug: tools.slug,
+          name: tools.name,
+          toolType: tools.toolType,
+          isFeatured: tools.isFeatured,
+          sourceName: sources.name,
+        })
+        .from(tools)
+        .innerJoin(categories, eq(tools.categoryId, categories.id))
+        .leftJoin(sources, eq(tools.sourceId, sources.id))
+        .where(published)
+        .orderBy(...POPULAR_ORDER(), asc(tools.id))
+        .limit(DEFAULT_LIST_CAP),
+      db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(tools)
+        .innerJoin(categories, eq(tools.categoryId, categories.id))
+        .where(published),
+    ]);
+
+    const picks = pickHomepageHighlights(candidates);
+    const slugs = [...new Set(Object.values(picks).flat().map((t) => t.slug))];
+    const bySlug = new Map<string, CatalogTool>();
+    if (slugs.length > 0) {
+      const full = await listPublishedTools({ slugs, limit: slugs.length, withCount: false });
+      if (!full.dbConnected) throw new Error("hydration fell back to snapshot");
+      for (const t of full.tools) bySlug.set(t.slug, t);
+    }
+    const resolve = (list: HighlightCandidate[]) =>
+      list.map((t) => bySlug.get(t.slug)).filter((t): t is CatalogTool => Boolean(t));
+
+    return {
+      featured: resolve(picks.featured),
+      academy: resolve(picks.academy),
+      cookbook: resolve(picks.cookbook),
+      automation: resolve(picks.automation),
+      totalCount,
+      dbConnected: true,
+    };
+  } catch (err) {
+    logCatalogFallback("getHomepageHighlights", err);
+    // listPublishedTools serves the verified snapshot when the database is unreachable.
+    const { tools: list, totalCount, dbConnected } = await listPublishedTools({ sort: "popular" });
+    return { ...pickHomepageHighlights(list), totalCount, dbConnected };
+  }
 }

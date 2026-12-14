@@ -1,9 +1,10 @@
-import { auth, signOut } from "@/auth";
+import { signOut } from "@/auth";
+import { getSession } from "@/lib/session";
 import { SiteHeaderClient } from "@/components/layout/SiteHeaderClient";
 import { hasAnyRole } from "@/lib/rbac";
 
 export async function SiteHeader() {
-  const session = await auth().catch(() => null);
+  const session = await getSession();
   const isAdminOrMod = hasAnyRole(session?.user?.roles, ["admin", "moderator"]);
 
   async function handleSignOut() {

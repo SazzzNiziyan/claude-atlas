@@ -49,9 +49,14 @@ interface Facets {
 }
 
 let facetCache: Facets | null = null;
+/** Bumped on clear so a load that started before the clear cannot repopulate the cache. */
+let facetGeneration = 0;
+let facetLoad: Promise<Facets> | null = null;
 
 export function clearMarketlyCache(): void {
   facetCache = null;
+  facetLoad = null;
+  facetGeneration += 1;
   clearMemoryCache();
 }
 
@@ -67,22 +72,19 @@ function typeArray(values: string[]): SQL {
 
 async function loadFacets(): Promise<Facets> {
   if (facetCache && Date.now() - facetCache.loadedAt < FACET_TTL_MS) return facetCache;
+  // Concurrent requests during a cold or expired cache share one in-flight load
+  // instead of each running the full-table aggregations.
+  if (!facetLoad) {
+    const load = queryFacets().finally(() => {
+      if (facetLoad === load) facetLoad = null;
+    });
+    facetLoad = load;
+  }
+  return facetLoad;
+}
 
-  const typeRows = (await db.execute(sql`
-    SELECT tool_type::text AS t, count(*)::int AS total,
-      count(*) FILTER (WHERE publisher_verification = 'official')::int AS official,
-      count(*) FILTER (WHERE publisher_verification = 'community')::int AS community,
-      count(*) FILTER (WHERE publisher_verification = 'unverified')::int AS unverified,
-      count(install_count)::int AS installs, count(github_stars)::int AS stars,
-      count(upstream_updated_at)::int AS updated
-    FROM tools WHERE ${PUBLISHED} GROUP BY 1
-  `)) as unknown as Array<Record<string, number | string>>;
-
-  const catRows = (await db.execute(sql`
-    SELECT tool_type::text AS t, c, count(*)::int AS n
-    FROM tools, unnest(marketly_categories) AS c WHERE ${PUBLISHED} GROUP BY 1, 2
-  `)) as unknown as Array<{ t: string; c: string; n: number }>;
-
+async function queryFacets(): Promise<Facets> {
+  const generation = facetGeneration;
   // Distinct tools per category group (a tool in two categories of a group counts once).
   const groupExprs: SQL[] = [];
   const groupKeys: Array<[MarketlySectionId, string]> = [];
@@ -95,9 +97,29 @@ async function loadFacets(): Promise<Facets> {
       );
     }
   }
-  const [groupRow] = (await db.execute(
-    sql`SELECT ${sql.join(groupExprs.map((e, i) => sql`${e} AS ${sql.raw(`g${i}`)}`), sql`, `)} FROM tools WHERE ${PUBLISHED}`,
-  )) as unknown as Array<Record<string, number>>;
+
+  // The three aggregations are independent: run them concurrently.
+  const [typeResult, catResult, groupResult] = await Promise.all([
+    db.execute(sql`
+      SELECT tool_type::text AS t, count(*)::int AS total,
+        count(*) FILTER (WHERE publisher_verification = 'official')::int AS official,
+        count(*) FILTER (WHERE publisher_verification = 'community')::int AS community,
+        count(*) FILTER (WHERE publisher_verification = 'unverified')::int AS unverified,
+        count(install_count)::int AS installs, count(github_stars)::int AS stars,
+        count(upstream_updated_at)::int AS updated
+      FROM tools WHERE ${PUBLISHED} GROUP BY 1
+    `),
+    db.execute(sql`
+      SELECT tool_type::text AS t, c, count(*)::int AS n
+      FROM tools, unnest(marketly_categories) AS c WHERE ${PUBLISHED} GROUP BY 1, 2
+    `),
+    db.execute(
+      sql`SELECT ${sql.join(groupExprs.map((e, i) => sql`${e} AS ${sql.raw(`g${i}`)}`), sql`, `)} FROM tools WHERE ${PUBLISHED}`,
+    ),
+  ]);
+  const typeRows = typeResult as unknown as Array<Record<string, number | string>>;
+  const catRows = catResult as unknown as Array<{ t: string; c: string; n: number }>;
+  const [groupRow] = groupResult as unknown as Array<Record<string, number>>;
 
   const taxonomyCounts = Object.fromEntries(
     MARKETLY_SECTION_ORDER.map((id) => [id, { total: 0, groupCounts: {}, categoryCounts: {} } as SectionCounts]),
@@ -126,7 +148,7 @@ async function loadFacets(): Promise<Facets> {
     taxonomyCounts[id].groupCounts[slug] = Number(groupRow?.[`g${i}`] ?? 0);
   });
 
-  facetCache = {
+  const facets: Facets = {
     taxonomyCounts,
     catalogTotal: total,
     officialCount: official,
@@ -135,7 +157,8 @@ async function loadFacets(): Promise<Facets> {
     metricCoverage,
     loadedAt: Date.now(),
   };
-  return facetCache;
+  if (generation === facetGeneration) facetCache = facets;
+  return facets;
 }
 
 function buildWhere(query: DirectoryQuery): SQL {

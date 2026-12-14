@@ -623,13 +623,32 @@ export async function listVideoPlaylists(): Promise<CatalogPlaylist[]> {
 
 export async function listVideoLearningPaths(): Promise<CatalogVideoLearningPath[]> {
   try {
-    const paths = await db.select().from(videoLearningPaths);
-    const steps = await db.select().from(videoLearningPathSteps);
-    const allVids = await db.select({ id: videos.id, slug: videos.slug }).from(videos);
-    const allTuts = await db
-      .select({ id: tutorialsMetadata.id, slug: tutorialsMetadata.slug })
-      .from(tutorialsMetadata);
-    const allTls = await db.select({ id: tools.id, slug: tools.slug }).from(tools);
+    const [paths, steps] = await Promise.all([
+      db.select().from(videoLearningPaths),
+      db.select().from(videoLearningPathSteps),
+    ]);
+    // Resolve slugs only for the ids the steps reference. (Previously this loaded every
+    // video, tutorial, and tool row; the tools table alone holds ~185k resources.)
+    const ids = (pick: (s: (typeof steps)[number]) => string | null) => [
+      ...new Set(steps.map(pick).filter((id): id is string => Boolean(id))),
+    ];
+    const videoIds = ids((s) => s.videoId);
+    const tutorialIds = ids((s) => s.tutorialMetadataId);
+    const toolIds = ids((s) => s.toolId);
+    const [allVids, allTuts, allTls] = await Promise.all([
+      videoIds.length
+        ? db.select({ id: videos.id, slug: videos.slug }).from(videos).where(inArray(videos.id, videoIds))
+        : [],
+      tutorialIds.length
+        ? db
+            .select({ id: tutorialsMetadata.id, slug: tutorialsMetadata.slug })
+            .from(tutorialsMetadata)
+            .where(inArray(tutorialsMetadata.id, tutorialIds))
+        : [],
+      toolIds.length
+        ? db.select({ id: tools.id, slug: tools.slug }).from(tools).where(inArray(tools.id, toolIds))
+        : [],
+    ]);
 
     const vSlug = new Map(allVids.map((v) => [v.id, v.slug]));
     const tSlug = new Map(allTuts.map((t) => [t.id, t.slug]));
