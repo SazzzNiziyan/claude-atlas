@@ -8,10 +8,14 @@ configured in one place without silent cross-provider fallback.
 
 from __future__ import annotations
 
+import json
 import logging
+import re
+from collections.abc import Callable, Iterator
 from typing import Any, Literal
 
 from langchain_openai import ChatOpenAI
+from pydantic import BaseModel, ValidationError
 
 from app.config import get_settings
 
@@ -190,3 +194,141 @@ def invoke_chat(
             provider=active_provider,
         )
     return msg
+
+
+class StructuredOutputError(RuntimeError):
+    """Raised when structured JSON extraction or Pydantic validation fails after retries."""
+
+    def __init__(self, message: str, *, attempts: int, last_error: str) -> None:
+        super().__init__(message)
+        self.attempts = attempts
+        self.last_error = last_error
+
+
+def extract_json_object(raw_text: str) -> dict[str, Any]:
+    """Safely extract a JSON object from raw model output (handles optional markdown fences)."""
+    text = (raw_text or "").strip()
+    if not text:
+        raise ValueError("Model returned empty output instead of a JSON object.")
+
+    fence_match = re.search(r"```(?:json)?\s*(\{[\s\S]*\})\s*```", text, flags=re.IGNORECASE)
+    candidate = fence_match.group(1).strip() if fence_match else text
+
+    if not candidate.startswith("{"):
+        start = candidate.find("{")
+        end = candidate.rfind("}")
+        if start == -1 or end == -1 or end <= start:
+            raise ValueError("No JSON object found in model output.")
+        candidate = candidate[start : end + 1]
+
+    parsed = json.loads(candidate)
+    if not isinstance(parsed, dict):
+        raise ValueError(f"Expected a JSON object, got {type(parsed).__name__}.")
+    return parsed
+
+
+def invoke_structured[TModel: BaseModel](
+    model: str | None,
+    messages: list[dict[str, str]],
+    schema: type[TModel],
+    *,
+    provider: ProviderName | None = None,
+    max_validation_retries: int = 2,
+    temperature: float = 0.0,
+    max_tokens: int | None = None,
+    invoke_fn: Callable[[list[dict[str, str]]], str] | None = None,
+) -> TModel:
+    """
+    Application-level structured-output adapter for models without strict response_format
+    support (e.g. nvidia/nemotron-3-ultra-550b-a55b:free on OpenRouter).
+
+    Injects the Pydantic JSON Schema into the prompt, extracts JSON safely, validates
+    with Pydantic, and retries with sanitized validation feedback up to a bounded limit.
+    """
+    schema_json = json.dumps(schema.model_json_schema(), indent=2)
+    schema_instruction = (
+        "You MUST respond with a single valid JSON object matching this JSON Schema. "
+        "Do not include markdown fences, explanations, or extra keys outside the schema.\n"
+        f"JSON Schema:\n{schema_json}"
+    )
+
+    working_messages: list[dict[str, str]] = [
+        {"role": "system", "content": schema_instruction},
+        *[dict(m) for m in messages],
+    ]
+
+    last_error = "unknown validation error"
+    total_attempts = max(1, max_validation_retries + 1)
+    for attempt in range(1, total_attempts + 1):
+        if invoke_fn is not None:
+            raw_text = invoke_fn(working_messages)
+        else:
+            msg = invoke_chat(
+                model,
+                working_messages,
+                provider=provider,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+            raw_text = msg.content if isinstance(msg.content, str) else str(msg.content or "")
+
+        try:
+            parsed = extract_json_object(raw_text)
+            return schema.model_validate(parsed)
+        except (json.JSONDecodeError, ValueError, ValidationError) as exc:
+            last_error = str(exc)[:400]
+            if attempt >= total_attempts:
+                break
+            working_messages.append({"role": "assistant", "content": raw_text[:1000]})
+            working_messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "Your previous response failed JSON/schema validation with this error:\n"
+                        f"{last_error}\n"
+                        "Return ONLY a corrected valid JSON object matching the schema."
+                    ),
+                }
+            )
+
+    raise StructuredOutputError(
+        f"Structured output validation failed after {total_attempts} attempt(s): {last_error}",
+        attempts=total_attempts,
+        last_error=last_error,
+    )
+
+
+def stream_chat(
+    model: str | None,
+    messages: list[dict[str, str]],
+    *,
+    provider: ProviderName | None = None,
+    **kwargs: Any,
+) -> Iterator[str]:
+    """Stream text tokens from the configured chat model, normalizing provider errors."""
+    active_provider = resolve_provider(provider)
+    llm = get_chat_model(model, provider=active_provider, **kwargs)
+    try:
+        for chunk in llm.stream(messages):
+            content = getattr(chunk, "content", "")
+            text = content if isinstance(content, str) else str(content or "")
+            if text:
+                yield text
+    except MissingLLMConfigError:
+        raise
+    except Exception as exc:
+        category, status = classify_provider_exception(exc)
+        logger.warning(
+            "Chat stream failed (provider=%s, model=%s, category=%s, status=%s, type=%s)",
+            active_provider,
+            model,
+            category,
+            status,
+            type(exc).__name__,
+        )
+        raise LLMProviderError(
+            f"Chat stream failed (provider={active_provider}, category={category}, status={status or 'unknown'}).",
+            category=category,
+            status_code=status,
+            provider=active_provider,
+        ) from None
