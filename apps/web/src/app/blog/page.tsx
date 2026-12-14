@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, Calendar, Newspaper, PlayCircle, Search, Tag } from "lucide-react";
 import { auth } from "@/auth";
 import { RelatedContentSection } from "@/components/discovery/RelatedContentSection";
 import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { Badge, Card } from "@/components/ui/primitives";
+import { GridPageSkeleton } from "@/components/ui/skeletons";
 import { BLOG_CATEGORIES, listPublishedArticles } from "@/lib/blog";
 import { listPublishedTools } from "@/lib/catalog";
 import { buildMetadata } from "@/lib/seo";
@@ -25,6 +27,14 @@ export default async function BlogHomePage({
 }) {
   const { q = "" } = await searchParams;
 
+  return (
+    <Suspense key={q} fallback={<GridPageSkeleton variant="article" cards={6} />}>
+      <BlogContent q={q} />
+    </Suspense>
+  );
+}
+
+async function BlogContent({ q }: { q: string }) {
   const [session, articles, { tools }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
     listPublishedArticles({ q, limit: 30 }),

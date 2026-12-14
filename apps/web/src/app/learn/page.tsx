@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { BookOpen, Clock, ExternalLink, GraduationCap, Newspaper, PlayCircle, Sparkles } from "lucide-react";
 import { auth } from "@/auth";
@@ -5,6 +6,7 @@ import { OpenAssistantButton } from "@/components/assistant/OpenAssistantButton"
 import { SectionHeroBanner } from "@/components/layout/SectionHeroBanner";
 import { LearnSearchClient } from "@/components/learn/LearnSearchClient";
 import { Badge, Card } from "@/components/ui/primitives";
+import { GridPageSkeleton } from "@/components/ui/skeletons";
 import { RelatedVideosSection } from "@/components/videos/RelatedVideosSection";
 import { listPublishedTools, listTutorialsMetadata } from "@/lib/catalog";
 import { getRelatedVideosForTopic } from "@/lib/videos";
@@ -20,6 +22,23 @@ export default async function LearnPage({
   const difficulty = params.difficulty ?? "all";
   const contentType = params.type ?? "all";
 
+  return (
+    <Suspense
+      key={`${difficulty}:${contentType}`}
+      fallback={<GridPageSkeleton variant="course" cards={6} />}
+    >
+      <LearnContent difficulty={difficulty} contentType={contentType} />
+    </Suspense>
+  );
+}
+
+async function LearnContent({
+  difficulty,
+  contentType,
+}: {
+  difficulty: string;
+  contentType: string;
+}) {
   const [session, { tutorials }, { tools: academyCourses }, relatedVideos] = await Promise.all([
     auth().catch(() => null),
     listTutorialsMetadata({ difficulty, contentType }),
