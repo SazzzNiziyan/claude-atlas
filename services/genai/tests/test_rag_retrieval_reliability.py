@@ -181,6 +181,30 @@ def test_reciprocal_rank_fusion_combines_dense_and_lexical():
     assert {c.chunk_id for c in fused} == {"c1", "c2"}
 
 
+def test_reciprocal_rank_fusion_does_not_accumulate_scores_across_repeated_calls():
+    c_dense = RetrievedChunk("c1", "d1", "Dense Only", "d1", "official_doc", "https://a.com", "mcp", 5, dense_score=0.9)
+    c_lex = RetrievedChunk("c2", "d2", "Lexical Match", "d2", "official_doc", "https://b.com", "mcp", 5, lexical_score=0.95)
+
+    # 1. Initial dense-only fusion
+    first = reciprocal_rank_fusion([c_dense], [], k=60, top_n=5)
+    assert first[0].rrf_score == pytest.approx(1.0 / 61)
+    assert c_dense.rrf_score == 0.0  # input chunk was not mutated
+
+    # 2. Repeated fusion with OR-lexical candidate: c_dense must NOT carry over previous rrf_score
+    second = reciprocal_rank_fusion([c_dense], [c_lex], k=60, top_n=5)
+    scores = {c.chunk_id: c.rrf_score for c in second}
+    assert scores["c1"] == pytest.approx(1.0 / 61)
+    assert scores["c2"] == pytest.approx(1.0 / 61)
+
+    # 3. Candidate appearing in both dense and lexical receives exact combined score
+    c_both_lex = RetrievedChunk("c1", "d1", "Dense Only", "d1", "official_doc", "https://a.com", "mcp", 5, lexical_score=0.85)
+    combined = reciprocal_rank_fusion([c_dense], [c_lex, c_both_lex], k=60, top_n=5)
+    combined_scores = {c.chunk_id: c.rrf_score for c in combined}
+    assert combined_scores["c1"] == pytest.approx((1.0 / 61) + (1.0 / 62))
+    assert combined_scores["c2"] == pytest.approx(1.0 / 61)
+    assert combined[0].chunk_id == "c1"
+
+
 def test_embedding_compatibility_and_pipeline_empty_guard(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "gem-test-key-123456")
     monkeypatch.setenv("EMBEDDING_DIMENSIONS", "1536")

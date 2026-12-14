@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import psycopg
@@ -91,12 +91,18 @@ def reciprocal_rank_fusion(
     by_id: dict[str, RetrievedChunk] = {}
 
     for rank, item in enumerate(dense_ranked, start=1):
-        entry = by_id.setdefault(item.chunk_id, item)
+        entry = by_id.get(item.chunk_id)
+        if entry is None:
+            entry = replace(item, rrf_score=0.0)
+            by_id[item.chunk_id] = entry
         entry.dense_score = max(entry.dense_score, item.dense_score)
         entry.rrf_score += 1.0 / (k + rank)
 
     for rank, item in enumerate(lexical_ranked, start=1):
-        entry = by_id.setdefault(item.chunk_id, item)
+        entry = by_id.get(item.chunk_id)
+        if entry is None:
+            entry = replace(item, rrf_score=0.0)
+            by_id[item.chunk_id] = entry
         entry.lexical_score = max(entry.lexical_score, item.lexical_score)
         entry.rrf_score += 1.0 / (k + rank)
 
